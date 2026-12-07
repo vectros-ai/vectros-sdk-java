@@ -10,6 +10,8 @@ import java.lang.Object;
 import java.lang.String;
 
 public final class IndexFailureCode {
+  public static final IndexFailureCode INDEXING_TOO_LARGE = new IndexFailureCode(Value.INDEXING_TOO_LARGE, "INDEXING_TOO_LARGE");
+
   public static final IndexFailureCode LOCATION_NOT_INDEXED = new IndexFailureCode(Value.LOCATION_NOT_INDEXED, "LOCATION_NOT_INDEXED");
 
   public static final IndexFailureCode INDEXING_FAILED = new IndexFailureCode(Value.INDEXING_FAILED, "INDEXING_FAILED");
@@ -17,6 +19,10 @@ public final class IndexFailureCode {
   public static final IndexFailureCode INTERNAL = new IndexFailureCode(Value.INTERNAL, "INTERNAL");
 
   public static final IndexFailureCode EMBEDDING_FAILED = new IndexFailureCode(Value.EMBEDDING_FAILED, "EMBEDDING_FAILED");
+
+  public static final IndexFailureCode INDEXING_DEADLINE_EXCEEDED = new IndexFailureCode(Value.INDEXING_DEADLINE_EXCEEDED, "INDEXING_DEADLINE_EXCEEDED");
+
+  public static final IndexFailureCode SUBSCRIPTION_LIMIT_EXCEEDED = new IndexFailureCode(Value.SUBSCRIPTION_LIMIT_EXCEEDED, "SUBSCRIPTION_LIMIT_EXCEEDED");
 
   public static final IndexFailureCode SOURCE_UNAVAILABLE = new IndexFailureCode(Value.SOURCE_UNAVAILABLE, "SOURCE_UNAVAILABLE");
 
@@ -56,6 +62,8 @@ public final class IndexFailureCode {
 
   public <T> T visit(Visitor<T> visitor) {
     switch (value) {
+      case INDEXING_TOO_LARGE:
+        return visitor.visitIndexingTooLarge();
       case LOCATION_NOT_INDEXED:
         return visitor.visitLocationNotIndexed();
       case INDEXING_FAILED:
@@ -64,6 +72,10 @@ public final class IndexFailureCode {
         return visitor.visitInternal();
       case EMBEDDING_FAILED:
         return visitor.visitEmbeddingFailed();
+      case INDEXING_DEADLINE_EXCEEDED:
+        return visitor.visitIndexingDeadlineExceeded();
+      case SUBSCRIPTION_LIMIT_EXCEEDED:
+        return visitor.visitSubscriptionLimitExceeded();
       case SOURCE_UNAVAILABLE:
         return visitor.visitSourceUnavailable();
       case TEXT_INDEX_FAILED:
@@ -81,6 +93,8 @@ public final class IndexFailureCode {
   )
   public static IndexFailureCode valueOf(String value) {
     switch (value) {
+      case "INDEXING_TOO_LARGE":
+        return INDEXING_TOO_LARGE;
       case "LOCATION_NOT_INDEXED":
         return LOCATION_NOT_INDEXED;
       case "INDEXING_FAILED":
@@ -89,6 +103,10 @@ public final class IndexFailureCode {
         return INTERNAL;
       case "EMBEDDING_FAILED":
         return EMBEDDING_FAILED;
+      case "INDEXING_DEADLINE_EXCEEDED":
+        return INDEXING_DEADLINE_EXCEEDED;
+      case "SUBSCRIPTION_LIMIT_EXCEEDED":
+        return SUBSCRIPTION_LIMIT_EXCEEDED;
       case "SOURCE_UNAVAILABLE":
         return SOURCE_UNAVAILABLE;
       case "TEXT_INDEX_FAILED":
@@ -115,6 +133,12 @@ public final class IndexFailureCode {
 
     LOCATION_NOT_INDEXED,
 
+    INDEXING_TOO_LARGE,
+
+    INDEXING_DEADLINE_EXCEEDED,
+
+    SUBSCRIPTION_LIMIT_EXCEEDED,
+
     UNKNOWN
   }
 
@@ -132,6 +156,12 @@ public final class IndexFailureCode {
     T visitInternal();
 
     T visitLocationNotIndexed();
+
+    T visitIndexingTooLarge();
+
+    T visitIndexingDeadlineExceeded();
+
+    T visitSubscriptionLimitExceeded();
 
     T visitUnknown(String unknownType);
   }

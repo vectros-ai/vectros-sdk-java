@@ -135,7 +135,7 @@ public final class DocumentRequest {
   }
 
   /**
-   * @return Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your account and context: posting again with the same <code>externalId</code> returns the existing document (idempotent ingest), and it is the key other records use to reference this one. Max 256 characters.
+   * @return Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your account and context: posting again with the same <code>externalId</code> returns the existing document (idempotent ingest), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.
    */
   @JsonProperty("externalId")
   public Optional<String> getExternalId() {
@@ -371,7 +371,7 @@ public final class DocumentRequest {
     }
 
     /**
-     * <p>Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your account and context: posting again with the same <code>externalId</code> returns the existing document (idempotent ingest), and it is the key other records use to reference this one. Max 256 characters.</p>
+     * <p>Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your account and context: posting again with the same <code>externalId</code> returns the existing document (idempotent ingest), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.</p>
      */
     @JsonSetter(
         value = "externalId",

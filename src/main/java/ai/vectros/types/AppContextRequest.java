@@ -48,6 +48,8 @@ public final class AppContextRequest {
 
   private final Optional<Integer> selfErasureGraceDays;
 
+  private final Optional<Integer> recoveryWindowDays;
+
   private final Optional<List<String>> identityProjectionClaims;
 
   private final Map<String, Object> additionalProperties;
@@ -56,8 +58,8 @@ public final class AppContextRequest {
       Optional<String> description, Optional<String> companyName, Optional<String> meteringAxis,
       Optional<Integer> principalBurstLimit, Optional<Integer> principalUsageCap,
       Optional<Boolean> readAccessLogDefault, Optional<Boolean> allowSelfErasure,
-      Optional<Integer> selfErasureGraceDays, Optional<List<String>> identityProjectionClaims,
-      Map<String, Object> additionalProperties) {
+      Optional<Integer> selfErasureGraceDays, Optional<Integer> recoveryWindowDays,
+      Optional<List<String>> identityProjectionClaims, Map<String, Object> additionalProperties) {
     this.contextId = contextId;
     this.name = name;
     this.description = description;
@@ -68,6 +70,7 @@ public final class AppContextRequest {
     this.readAccessLogDefault = readAccessLogDefault;
     this.allowSelfErasure = allowSelfErasure;
     this.selfErasureGraceDays = selfErasureGraceDays;
+    this.recoveryWindowDays = recoveryWindowDays;
     this.identityProjectionClaims = identityProjectionClaims;
     this.additionalProperties = additionalProperties;
   }
@@ -105,7 +108,7 @@ public final class AppContextRequest {
   }
 
   /**
-   * @return Declares the per-principal metering axis for this app context — enables visibility into and (with <code>principalUsageCap</code>) enforcement of per-principal usage within this context. Either <code>user</code> (per end-user) or <code>scope:&lt;namespace&gt;</code> (per declared namespace, e.g. <code>scope:org</code>). Only takes effect for an account with the corresponding feature enabled. When creating, omit it to keep context-only accounting (the default). When the context already exists, it is applied only with <code>?upsert=true</code> (otherwise the existing context is returned unchanged); when updating, or with <code>?upsert=true</code>, omit it to keep the current value.
+   * @return Declares the per-principal metering axis for this app context — enables visibility into and (with <code>principalUsageCap</code>) enforcement of per-principal usage within this context. Either <code>user</code> (per end-user) or <code>scope:&lt;namespace&gt;</code> (per declared namespace, e.g. <code>scope:org</code>). A <code>scope:&lt;namespace&gt;</code> value must name a namespace registered for this context (<code>POST /v1/namespaces</code>) when it is set or changed; a value the context already holds is kept. Only takes effect for an account with the corresponding feature enabled. When creating, omit it to keep context-only accounting (the default). When the context already exists, it is applied only with <code>?upsert=true</code> (otherwise the existing context is returned unchanged); when updating, or with <code>?upsert=true</code>, omit it to keep the current value.
    */
   @JsonProperty("meteringAxis")
   public Optional<String> getMeteringAxis() {
@@ -153,7 +156,15 @@ public final class AppContextRequest {
   }
 
   /**
-   * @return Declares which golden IdP-asserted identity claim names (from your issuer's <code>capturedClaims</code>) get projected, read-only, onto access profiles in this context. Filled in once per profile, the first time a sign-in for that principal can supply a value — usually at profile-creation, but for an invited member not until they actually accept and sign in, since there is nothing to project before that. Once filled, a profile's projection does not update again even if this declaration or the underlying identity data changes later — changing this declaration affects only profiles that haven't been filled yet. When creating, omit it to declare none. When the context already exists, it is applied only with <code>?upsert=true</code> (otherwise the existing context is returned unchanged); when updating, or with <code>?upsert=true</code>, omit it to keep the current declaration. Send an empty list to disable future projection. <strong>Requires the platform provisioning capability</strong> (the same authority your bootstrap credential already uses to declare namespaces and register trusted issuers) — an ordinary <code>app-contexts:u</code> credential may rename its own context but may not opt it into projecting IdP-golden identity data. Sending this field without that capability is refused even when the context already exists and nothing would be applied.
+   * @return How many days a replaced or deleted copy of this app context's stored objects is kept for recovery: record and document payloads, document text revisions, uploaded files and their extracted text. One of 0, 35, 90, 180 or 365; 0 keeps no recovery copy (a replaced or deleted object is removed by the next lifecycle run, usually within a day or two; database rows, including small inline bodies, are still covered by the platform's database backups). A schema's own setting overrides it; unset, the context inherits the account's setting, then 35 days. Fixed when each object is written: changing it never affects objects already stored. Applied on create, update and <code>?upsert=true</code>. On update, leaving it out and sending <code>null</code> both keep the current value, as for the context's other optional settings: the context's own value is removed in the developer portal, or set to the account's value (which then stays fixed if the account's value changes). Lengthening it needs only <code>app-contexts:u</code>; shortening it, or setting a shorter value than the one inherited, needs the account owner (a root API key, or the developer portal) and is otherwise refused with errorCode <code>RECOVERY_WINDOW_OWNER_ONLY</code>.
+   */
+  @JsonProperty("recoveryWindowDays")
+  public Optional<Integer> getRecoveryWindowDays() {
+    return recoveryWindowDays;
+  }
+
+  /**
+   * @return Declares which golden IdP-asserted identity claim names (from your issuer's <code>capturedClaims</code>) get projected, read-only, onto access profiles in this context. Each time a member signs in to this app context through its identity provider, their profile here is brought in line with this list and with the claims the provider asserts at that sign-in: a changed value is updated, a newly declared name is added, and a name you stop declaring, or the provider stops asserting, is removed. A profile changes at its member's next sign-in to this app context, not before; a profile whose member never signs in here keeps the values it was given, and an invited member has none until they accept and sign in. When creating, omit it to declare none. When the context already exists, it is applied only with <code>?upsert=true</code> (otherwise the existing context is returned unchanged); when updating, or with <code>?upsert=true</code>, omit it to keep the current declaration. Send an empty list to project nothing: each profile's projection is removed at its member's next sign-in here. <strong>Requires the platform provisioning capability</strong> (the same authority your bootstrap credential already uses to declare namespaces and register trusted issuers) — an ordinary <code>app-contexts:u</code> credential may rename its own context but may not opt it into projecting IdP-golden identity data. Sending this field without that capability is refused even when the context already exists and nothing would be applied.
    */
   @JsonProperty("identityProjectionClaims")
   public Optional<List<String>> getIdentityProjectionClaims() {
@@ -172,12 +183,12 @@ public final class AppContextRequest {
   }
 
   private boolean equalTo(AppContextRequest other) {
-    return contextId.equals(other.contextId) && name.equals(other.name) && description.equals(other.description) && companyName.equals(other.companyName) && meteringAxis.equals(other.meteringAxis) && principalBurstLimit.equals(other.principalBurstLimit) && principalUsageCap.equals(other.principalUsageCap) && readAccessLogDefault.equals(other.readAccessLogDefault) && allowSelfErasure.equals(other.allowSelfErasure) && selfErasureGraceDays.equals(other.selfErasureGraceDays) && identityProjectionClaims.equals(other.identityProjectionClaims);
+    return contextId.equals(other.contextId) && name.equals(other.name) && description.equals(other.description) && companyName.equals(other.companyName) && meteringAxis.equals(other.meteringAxis) && principalBurstLimit.equals(other.principalBurstLimit) && principalUsageCap.equals(other.principalUsageCap) && readAccessLogDefault.equals(other.readAccessLogDefault) && allowSelfErasure.equals(other.allowSelfErasure) && selfErasureGraceDays.equals(other.selfErasureGraceDays) && recoveryWindowDays.equals(other.recoveryWindowDays) && identityProjectionClaims.equals(other.identityProjectionClaims);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.contextId, this.name, this.description, this.companyName, this.meteringAxis, this.principalBurstLimit, this.principalUsageCap, this.readAccessLogDefault, this.allowSelfErasure, this.selfErasureGraceDays, this.identityProjectionClaims);
+    return Objects.hash(this.contextId, this.name, this.description, this.companyName, this.meteringAxis, this.principalBurstLimit, this.principalUsageCap, this.readAccessLogDefault, this.allowSelfErasure, this.selfErasureGraceDays, this.recoveryWindowDays, this.identityProjectionClaims);
   }
 
   @java.lang.Override
@@ -213,6 +224,8 @@ public final class AppContextRequest {
 
     private Optional<Integer> selfErasureGraceDays = Optional.empty();
 
+    private Optional<Integer> recoveryWindowDays = Optional.empty();
+
     private Optional<List<String>> identityProjectionClaims = Optional.empty();
 
     @JsonAnySetter
@@ -232,6 +245,7 @@ public final class AppContextRequest {
       readAccessLogDefault(other.getReadAccessLogDefault());
       allowSelfErasure(other.getAllowSelfErasure());
       selfErasureGraceDays(other.getSelfErasureGraceDays());
+      recoveryWindowDays(other.getRecoveryWindowDays());
       identityProjectionClaims(other.getIdentityProjectionClaims());
       return this;
     }
@@ -305,7 +319,7 @@ public final class AppContextRequest {
     }
 
     /**
-     * <p>Declares the per-principal metering axis for this app context — enables visibility into and (with <code>principalUsageCap</code>) enforcement of per-principal usage within this context. Either <code>user</code> (per end-user) or <code>scope:&lt;namespace&gt;</code> (per declared namespace, e.g. <code>scope:org</code>). Only takes effect for an account with the corresponding feature enabled. When creating, omit it to keep context-only accounting (the default). When the context already exists, it is applied only with <code>?upsert=true</code> (otherwise the existing context is returned unchanged); when updating, or with <code>?upsert=true</code>, omit it to keep the current value.</p>
+     * <p>Declares the per-principal metering axis for this app context — enables visibility into and (with <code>principalUsageCap</code>) enforcement of per-principal usage within this context. Either <code>user</code> (per end-user) or <code>scope:&lt;namespace&gt;</code> (per declared namespace, e.g. <code>scope:org</code>). A <code>scope:&lt;namespace&gt;</code> value must name a namespace registered for this context (<code>POST /v1/namespaces</code>) when it is set or changed; a value the context already holds is kept. Only takes effect for an account with the corresponding feature enabled. When creating, omit it to keep context-only accounting (the default). When the context already exists, it is applied only with <code>?upsert=true</code> (otherwise the existing context is returned unchanged); when updating, or with <code>?upsert=true</code>, omit it to keep the current value.</p>
      */
     @JsonSetter(
         value = "meteringAxis",
@@ -407,7 +421,24 @@ public final class AppContextRequest {
     }
 
     /**
-     * <p>Declares which golden IdP-asserted identity claim names (from your issuer's <code>capturedClaims</code>) get projected, read-only, onto access profiles in this context. Filled in once per profile, the first time a sign-in for that principal can supply a value — usually at profile-creation, but for an invited member not until they actually accept and sign in, since there is nothing to project before that. Once filled, a profile's projection does not update again even if this declaration or the underlying identity data changes later — changing this declaration affects only profiles that haven't been filled yet. When creating, omit it to declare none. When the context already exists, it is applied only with <code>?upsert=true</code> (otherwise the existing context is returned unchanged); when updating, or with <code>?upsert=true</code>, omit it to keep the current declaration. Send an empty list to disable future projection. <strong>Requires the platform provisioning capability</strong> (the same authority your bootstrap credential already uses to declare namespaces and register trusted issuers) — an ordinary <code>app-contexts:u</code> credential may rename its own context but may not opt it into projecting IdP-golden identity data. Sending this field without that capability is refused even when the context already exists and nothing would be applied.</p>
+     * <p>How many days a replaced or deleted copy of this app context's stored objects is kept for recovery: record and document payloads, document text revisions, uploaded files and their extracted text. One of 0, 35, 90, 180 or 365; 0 keeps no recovery copy (a replaced or deleted object is removed by the next lifecycle run, usually within a day or two; database rows, including small inline bodies, are still covered by the platform's database backups). A schema's own setting overrides it; unset, the context inherits the account's setting, then 35 days. Fixed when each object is written: changing it never affects objects already stored. Applied on create, update and <code>?upsert=true</code>. On update, leaving it out and sending <code>null</code> both keep the current value, as for the context's other optional settings: the context's own value is removed in the developer portal, or set to the account's value (which then stays fixed if the account's value changes). Lengthening it needs only <code>app-contexts:u</code>; shortening it, or setting a shorter value than the one inherited, needs the account owner (a root API key, or the developer portal) and is otherwise refused with errorCode <code>RECOVERY_WINDOW_OWNER_ONLY</code>.</p>
+     */
+    @JsonSetter(
+        value = "recoveryWindowDays",
+        nulls = Nulls.SKIP
+    )
+    public Builder recoveryWindowDays(Optional<Integer> recoveryWindowDays) {
+      this.recoveryWindowDays = recoveryWindowDays;
+      return this;
+    }
+
+    public Builder recoveryWindowDays(Integer recoveryWindowDays) {
+      this.recoveryWindowDays = Optional.ofNullable(recoveryWindowDays);
+      return this;
+    }
+
+    /**
+     * <p>Declares which golden IdP-asserted identity claim names (from your issuer's <code>capturedClaims</code>) get projected, read-only, onto access profiles in this context. Each time a member signs in to this app context through its identity provider, their profile here is brought in line with this list and with the claims the provider asserts at that sign-in: a changed value is updated, a newly declared name is added, and a name you stop declaring, or the provider stops asserting, is removed. A profile changes at its member's next sign-in to this app context, not before; a profile whose member never signs in here keeps the values it was given, and an invited member has none until they accept and sign in. When creating, omit it to declare none. When the context already exists, it is applied only with <code>?upsert=true</code> (otherwise the existing context is returned unchanged); when updating, or with <code>?upsert=true</code>, omit it to keep the current declaration. Send an empty list to project nothing: each profile's projection is removed at its member's next sign-in here. <strong>Requires the platform provisioning capability</strong> (the same authority your bootstrap credential already uses to declare namespaces and register trusted issuers) — an ordinary <code>app-contexts:u</code> credential may rename its own context but may not opt it into projecting IdP-golden identity data. Sending this field without that capability is refused even when the context already exists and nothing would be applied.</p>
      */
     @JsonSetter(
         value = "identityProjectionClaims",
@@ -424,7 +455,7 @@ public final class AppContextRequest {
     }
 
     public AppContextRequest build() {
-      return new AppContextRequest(contextId, name, description, companyName, meteringAxis, principalBurstLimit, principalUsageCap, readAccessLogDefault, allowSelfErasure, selfErasureGraceDays, identityProjectionClaims, additionalProperties);
+      return new AppContextRequest(contextId, name, description, companyName, meteringAxis, principalBurstLimit, principalUsageCap, readAccessLogDefault, allowSelfErasure, selfErasureGraceDays, recoveryWindowDays, identityProjectionClaims, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

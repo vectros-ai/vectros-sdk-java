@@ -64,7 +64,7 @@ public final class UserRequest {
   }
 
   /**
-   * @return Your own unique identifier for this user. Drives idempotent upsert: if a user with this <code>externalId</code> already exists, it is returned instead of creating a duplicate. Required when creating; on update, omit it to keep the current value.
+   * @return Your own unique identifier for this user. Drives idempotent upsert: if a user with this <code>externalId</code> already exists, it is returned instead of creating a duplicate. Required when creating; on update, omit it to keep the current value. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.
    */
   @JsonProperty("externalId")
   public Optional<String> getExternalId() {
@@ -72,7 +72,7 @@ public final class UserRequest {
   }
 
   /**
-   * @return The user's email address. Used for display and notifications only; it is not used for authentication to the Vectros API.
+   * @return The user's email address. Used for display and notifications only; it is not used for authentication to the Vectros API. Stored as you send it. Looking a user up by email (<code>GET /v1/users/exists-by-email</code>) and matching an invitation to a user ignore case.
    */
   @JsonProperty("email")
   public Optional<String> getEmail() {
@@ -206,7 +206,7 @@ public final class UserRequest {
     }
 
     /**
-     * <p>Your own unique identifier for this user. Drives idempotent upsert: if a user with this <code>externalId</code> already exists, it is returned instead of creating a duplicate. Required when creating; on update, omit it to keep the current value.</p>
+     * <p>Your own unique identifier for this user. Drives idempotent upsert: if a user with this <code>externalId</code> already exists, it is returned instead of creating a duplicate. Required when creating; on update, omit it to keep the current value. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.</p>
      */
     @JsonSetter(
         value = "externalId",
@@ -223,7 +223,7 @@ public final class UserRequest {
     }
 
     /**
-     * <p>The user's email address. Used for display and notifications only; it is not used for authentication to the Vectros API.</p>
+     * <p>The user's email address. Used for display and notifications only; it is not used for authentication to the Vectros API. Stored as you send it. Looking a user up by email (<code>GET /v1/users/exists-by-email</code>) and matching an invitation to a user ignore case.</p>
      */
     @JsonSetter(
         value = "email",

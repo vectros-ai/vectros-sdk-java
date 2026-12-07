@@ -5,6 +5,8 @@
 package ai.vectros.resources.public_.requests;
 
 import ai.vectros.core.ObjectMappers;
+import ai.vectros.resources.public_.types.SearchPublicRecordsRequestStopwords;
+import ai.vectros.resources.public_.types.SearchPublicRecordsRequestTextMode;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -44,6 +46,20 @@ public final class SearchPublicRecordsRequest {
 
   private final Optional<String> order;
 
+  private final Optional<SearchPublicRecordsRequestTextMode> textMode;
+
+  private final Optional<Integer> slop;
+
+  private final Optional<SearchPublicRecordsRequestStopwords> stopwords;
+
+  private final Optional<String> minSimilarity;
+
+  private final Optional<String> minTextRelevance;
+
+  private final Optional<String> publishedAfter;
+
+  private final Optional<String> publishedBefore;
+
   private final Optional<String> nearLat;
 
   private final Optional<String> nearLon;
@@ -54,9 +70,12 @@ public final class SearchPublicRecordsRequest {
 
   private SearchPublicRecordsRequest(String k, String type, Optional<String> q,
       Optional<String> mode, Optional<Integer> offset, Optional<Integer> limit,
-      Optional<String> sortBy, Optional<String> order, Optional<String> nearLat,
-      Optional<String> nearLon, Optional<Long> nearRadius,
-      Map<String, Object> additionalProperties) {
+      Optional<String> sortBy, Optional<String> order,
+      Optional<SearchPublicRecordsRequestTextMode> textMode, Optional<Integer> slop,
+      Optional<SearchPublicRecordsRequestStopwords> stopwords, Optional<String> minSimilarity,
+      Optional<String> minTextRelevance, Optional<String> publishedAfter,
+      Optional<String> publishedBefore, Optional<String> nearLat, Optional<String> nearLon,
+      Optional<Long> nearRadius, Map<String, Object> additionalProperties) {
     this.k = k;
     this.type = type;
     this.q = q;
@@ -65,6 +84,13 @@ public final class SearchPublicRecordsRequest {
     this.limit = limit;
     this.sortBy = sortBy;
     this.order = order;
+    this.textMode = textMode;
+    this.slop = slop;
+    this.stopwords = stopwords;
+    this.minSimilarity = minSimilarity;
+    this.minTextRelevance = minTextRelevance;
+    this.publishedAfter = publishedAfter;
+    this.publishedBefore = publishedBefore;
     this.nearLat = nearLat;
     this.nearLon = nearLon;
     this.nearRadius = nearRadius;
@@ -88,7 +114,7 @@ public final class SearchPublicRecordsRequest {
   }
 
   /**
-   * @return The text to search for, at most 256 characters. Required, except with <code>near.*</code>, a filter or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code>, leave it out to list the records that match the filters; with <code>sortBy</code> and no filter, leave it out to list the type's records in that field's order.
+   * @return The text to search for, at most 256 characters. Required, except with <code>near.*</code>, a filter, <code>publishedAfter</code>/<code>publishedBefore</code> or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code> or publish-time bound, leave it out to list the records that match; with <code>sortBy</code> and neither, leave it out to list the type's records in that field's order.
    */
   @JsonProperty("q")
   public Optional<String> getQ() {
@@ -136,6 +162,62 @@ public final class SearchPublicRecordsRequest {
   }
 
   /**
+   * @return How the words of <code>q</code> match in a <code>text</code> or <code>hybrid</code> search: <code>or</code> (any word, the default), <code>and</code> (every word) or <code>phrase</code> (the words in order). Needs <code>q</code>; refused on a <code>semantic</code> search.
+   */
+  @JsonProperty("textMode")
+  public Optional<SearchPublicRecordsRequestTextMode> getTextMode() {
+    return textMode;
+  }
+
+  /**
+   * @return With <code>textMode=phrase</code> only: how many positions apart the words may be, 0 (adjacent, the default) to 10.
+   */
+  @JsonProperty("slop")
+  public Optional<Integer> getSlop() {
+    return slop;
+  }
+
+  /**
+   * @return <code>en</code> (the default) leaves common English words, such as <code>and</code>, <code>the</code>, <code>of</code> and <code>to</code>, out of an <code>or</code> or <code>and</code> match, so they neither widen the match nor have to be present; a <code>q</code> made only of such words is searched as sent. <code>none</code> keeps every word. Needs <code>q</code>; refused with <code>textMode=phrase</code>, which always keeps every word, and on a <code>semantic</code> search.
+   */
+  @JsonProperty("stopwords")
+  public Optional<SearchPublicRecordsRequestStopwords> getStopwords() {
+    return stopwords;
+  }
+
+  /**
+   * @return On a <code>semantic</code> or <code>hybrid</code> search with a <code>q</code>: the lowest semantic similarity a result may have, from 0.15 (the default, the platform's floor) to 1, with at most 2 decimal places in its shortest form (for example <code>0.5</code>, not <code>0.50</code>). It can only raise the floor. In a <code>hybrid</code> search it removes only results found by meaning alone: a result the keyword match kept (see <code>minTextRelevance</code>) is not removed by it. Refused on a <code>text</code> search, and with <code>sortBy</code>.
+   */
+  @JsonProperty("minSimilarity")
+  public Optional<String> getMinSimilarity() {
+    return minSimilarity;
+  }
+
+  /**
+   * @return On a <code>hybrid</code> search with a <code>q</code>: how much of the keyword match is kept, as the lowest fraction of the best keyword match's relevance a keyword match may have, from 0 to 1 with at most 2 decimal places in its shortest form. The default is 0.3. A lower value keeps more keyword matches (<code>0</code> keeps every one) and a higher value fewer, and because the kept keyword matches are combined with the matches by meaning, it can also change the order of the results. Refused on a <code>text</code> or <code>semantic</code> search, and with <code>sortBy</code>.
+   */
+  @JsonProperty("minTextRelevance")
+  public Optional<String> getMinTextRelevance() {
+    return minTextRelevance;
+  }
+
+  /**
+   * @return Only records published at or after this moment: an instant in UTC, <code>YYYY-MM-DDTHH:MM:SS.sssZ</code> (for example <code>2026-11-20T00:00:00.000Z</code>) or, on a whole second, <code>YYYY-MM-DDTHH:MM:SSZ</code> (for example <code>2026-11-20T00:00:00Z</code>, the spelling a result's <code>publishedAt</code> has on a whole second). A record's publish time is the <code>publishedAt</code> its result carries. Works with or without <code>q</code>. With no <code>q</code> it filters a listing of the type's records, which comes in no meaningful order (not by publish time) and of which at most the first 240 can be paged (<code>offset</code> up to 200, <code>limit</code> up to 40): narrow the window or add a filter to reach the rest. Until the type is prepared for it, a search with a publish-time bound answers <code>400</code> <code>PUBLIC_SEARCH_WINDOW_NOT_READY</code>. A bound that changes on every request never hits the edge cache: round it, for example to the start of the hour.
+   */
+  @JsonProperty("publishedAfter")
+  public Optional<String> getPublishedAfter() {
+    return publishedAfter;
+  }
+
+  /**
+   * @return Only records published at or before this moment, in the same spelling as <code>publishedAfter</code> (for example <code>2026-11-20T23:59:59.999Z</code>). Must not be before <code>publishedAfter</code>.
+   */
+  @JsonProperty("publishedBefore")
+  public Optional<String> getPublishedBefore() {
+    return publishedBefore;
+  }
+
+  /**
    * @return The latitude of the place to search near, -90 to 90, written as a plain decimal with at most 6 decimal places (for example <code>38.7223</code> or <code>-0.5</code>; no exponent, no leading <code>+</code>, and not <code>-0</code>). Send with <code>near.lon</code> and <code>near.radius</code>.
    */
   @JsonProperty("near.lat")
@@ -171,12 +253,12 @@ public final class SearchPublicRecordsRequest {
   }
 
   private boolean equalTo(SearchPublicRecordsRequest other) {
-    return k.equals(other.k) && type.equals(other.type) && q.equals(other.q) && mode.equals(other.mode) && offset.equals(other.offset) && limit.equals(other.limit) && sortBy.equals(other.sortBy) && order.equals(other.order) && nearLat.equals(other.nearLat) && nearLon.equals(other.nearLon) && nearRadius.equals(other.nearRadius);
+    return k.equals(other.k) && type.equals(other.type) && q.equals(other.q) && mode.equals(other.mode) && offset.equals(other.offset) && limit.equals(other.limit) && sortBy.equals(other.sortBy) && order.equals(other.order) && textMode.equals(other.textMode) && slop.equals(other.slop) && stopwords.equals(other.stopwords) && minSimilarity.equals(other.minSimilarity) && minTextRelevance.equals(other.minTextRelevance) && publishedAfter.equals(other.publishedAfter) && publishedBefore.equals(other.publishedBefore) && nearLat.equals(other.nearLat) && nearLon.equals(other.nearLon) && nearRadius.equals(other.nearRadius);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.k, this.type, this.q, this.mode, this.offset, this.limit, this.sortBy, this.order, this.nearLat, this.nearLon, this.nearRadius);
+    return Objects.hash(this.k, this.type, this.q, this.mode, this.offset, this.limit, this.sortBy, this.order, this.textMode, this.slop, this.stopwords, this.minSimilarity, this.minTextRelevance, this.publishedAfter, this.publishedBefore, this.nearLat, this.nearLon, this.nearRadius);
   }
 
   @java.lang.Override
@@ -212,7 +294,7 @@ public final class SearchPublicRecordsRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>The text to search for, at most 256 characters. Required, except with <code>near.*</code>, a filter or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code>, leave it out to list the records that match the filters; with <code>sortBy</code> and no filter, leave it out to list the type's records in that field's order.</p>
+     * <p>The text to search for, at most 256 characters. Required, except with <code>near.*</code>, a filter, <code>publishedAfter</code>/<code>publishedBefore</code> or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code> or publish-time bound, leave it out to list the records that match; with <code>sortBy</code> and neither, leave it out to list the type's records in that field's order.</p>
      */
     _FinalStage q(Optional<String> q);
 
@@ -254,6 +336,55 @@ public final class SearchPublicRecordsRequest {
     _FinalStage order(String order);
 
     /**
+     * <p>How the words of <code>q</code> match in a <code>text</code> or <code>hybrid</code> search: <code>or</code> (any word, the default), <code>and</code> (every word) or <code>phrase</code> (the words in order). Needs <code>q</code>; refused on a <code>semantic</code> search.</p>
+     */
+    _FinalStage textMode(Optional<SearchPublicRecordsRequestTextMode> textMode);
+
+    _FinalStage textMode(SearchPublicRecordsRequestTextMode textMode);
+
+    /**
+     * <p>With <code>textMode=phrase</code> only: how many positions apart the words may be, 0 (adjacent, the default) to 10.</p>
+     */
+    _FinalStage slop(Optional<Integer> slop);
+
+    _FinalStage slop(Integer slop);
+
+    /**
+     * <p><code>en</code> (the default) leaves common English words, such as <code>and</code>, <code>the</code>, <code>of</code> and <code>to</code>, out of an <code>or</code> or <code>and</code> match, so they neither widen the match nor have to be present; a <code>q</code> made only of such words is searched as sent. <code>none</code> keeps every word. Needs <code>q</code>; refused with <code>textMode=phrase</code>, which always keeps every word, and on a <code>semantic</code> search.</p>
+     */
+    _FinalStage stopwords(Optional<SearchPublicRecordsRequestStopwords> stopwords);
+
+    _FinalStage stopwords(SearchPublicRecordsRequestStopwords stopwords);
+
+    /**
+     * <p>On a <code>semantic</code> or <code>hybrid</code> search with a <code>q</code>: the lowest semantic similarity a result may have, from 0.15 (the default, the platform's floor) to 1, with at most 2 decimal places in its shortest form (for example <code>0.5</code>, not <code>0.50</code>). It can only raise the floor. In a <code>hybrid</code> search it removes only results found by meaning alone: a result the keyword match kept (see <code>minTextRelevance</code>) is not removed by it. Refused on a <code>text</code> search, and with <code>sortBy</code>.</p>
+     */
+    _FinalStage minSimilarity(Optional<String> minSimilarity);
+
+    _FinalStage minSimilarity(String minSimilarity);
+
+    /**
+     * <p>On a <code>hybrid</code> search with a <code>q</code>: how much of the keyword match is kept, as the lowest fraction of the best keyword match's relevance a keyword match may have, from 0 to 1 with at most 2 decimal places in its shortest form. The default is 0.3. A lower value keeps more keyword matches (<code>0</code> keeps every one) and a higher value fewer, and because the kept keyword matches are combined with the matches by meaning, it can also change the order of the results. Refused on a <code>text</code> or <code>semantic</code> search, and with <code>sortBy</code>.</p>
+     */
+    _FinalStage minTextRelevance(Optional<String> minTextRelevance);
+
+    _FinalStage minTextRelevance(String minTextRelevance);
+
+    /**
+     * <p>Only records published at or after this moment: an instant in UTC, <code>YYYY-MM-DDTHH:MM:SS.sssZ</code> (for example <code>2026-11-20T00:00:00.000Z</code>) or, on a whole second, <code>YYYY-MM-DDTHH:MM:SSZ</code> (for example <code>2026-11-20T00:00:00Z</code>, the spelling a result's <code>publishedAt</code> has on a whole second). A record's publish time is the <code>publishedAt</code> its result carries. Works with or without <code>q</code>. With no <code>q</code> it filters a listing of the type's records, which comes in no meaningful order (not by publish time) and of which at most the first 240 can be paged (<code>offset</code> up to 200, <code>limit</code> up to 40): narrow the window or add a filter to reach the rest. Until the type is prepared for it, a search with a publish-time bound answers <code>400</code> <code>PUBLIC_SEARCH_WINDOW_NOT_READY</code>. A bound that changes on every request never hits the edge cache: round it, for example to the start of the hour.</p>
+     */
+    _FinalStage publishedAfter(Optional<String> publishedAfter);
+
+    _FinalStage publishedAfter(String publishedAfter);
+
+    /**
+     * <p>Only records published at or before this moment, in the same spelling as <code>publishedAfter</code> (for example <code>2026-11-20T23:59:59.999Z</code>). Must not be before <code>publishedAfter</code>.</p>
+     */
+    _FinalStage publishedBefore(Optional<String> publishedBefore);
+
+    _FinalStage publishedBefore(String publishedBefore);
+
+    /**
      * <p>The latitude of the place to search near, -90 to 90, written as a plain decimal with at most 6 decimal places (for example <code>38.7223</code> or <code>-0.5</code>; no exponent, no leading <code>+</code>, and not <code>-0</code>). Send with <code>near.lon</code> and <code>near.radius</code>.</p>
      */
     _FinalStage nearLat(Optional<String> nearLat);
@@ -289,6 +420,20 @@ public final class SearchPublicRecordsRequest {
 
     private Optional<String> nearLat = Optional.empty();
 
+    private Optional<String> publishedBefore = Optional.empty();
+
+    private Optional<String> publishedAfter = Optional.empty();
+
+    private Optional<String> minTextRelevance = Optional.empty();
+
+    private Optional<String> minSimilarity = Optional.empty();
+
+    private Optional<SearchPublicRecordsRequestStopwords> stopwords = Optional.empty();
+
+    private Optional<Integer> slop = Optional.empty();
+
+    private Optional<SearchPublicRecordsRequestTextMode> textMode = Optional.empty();
+
     private Optional<String> order = Optional.empty();
 
     private Optional<String> sortBy = Optional.empty();
@@ -317,6 +462,13 @@ public final class SearchPublicRecordsRequest {
       limit(other.getLimit());
       sortBy(other.getSortBy());
       order(other.getOrder());
+      textMode(other.getTextMode());
+      slop(other.getSlop());
+      stopwords(other.getStopwords());
+      minSimilarity(other.getMinSimilarity());
+      minTextRelevance(other.getMinTextRelevance());
+      publishedAfter(other.getPublishedAfter());
+      publishedBefore(other.getPublishedBefore());
       nearLat(other.getNearLat());
       nearLon(other.getNearLon());
       nearRadius(other.getNearRadius());
@@ -413,6 +565,167 @@ public final class SearchPublicRecordsRequest {
     )
     public _FinalStage nearLat(Optional<String> nearLat) {
       this.nearLat = nearLat;
+      return this;
+    }
+
+    /**
+     * <p>Only records published at or before this moment, in the same spelling as <code>publishedAfter</code> (for example <code>2026-11-20T23:59:59.999Z</code>). Must not be before <code>publishedAfter</code>.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage publishedBefore(String publishedBefore) {
+      this.publishedBefore = Optional.ofNullable(publishedBefore);
+      return this;
+    }
+
+    /**
+     * <p>Only records published at or before this moment, in the same spelling as <code>publishedAfter</code> (for example <code>2026-11-20T23:59:59.999Z</code>). Must not be before <code>publishedAfter</code>.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "publishedBefore",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage publishedBefore(Optional<String> publishedBefore) {
+      this.publishedBefore = publishedBefore;
+      return this;
+    }
+
+    /**
+     * <p>Only records published at or after this moment: an instant in UTC, <code>YYYY-MM-DDTHH:MM:SS.sssZ</code> (for example <code>2026-11-20T00:00:00.000Z</code>) or, on a whole second, <code>YYYY-MM-DDTHH:MM:SSZ</code> (for example <code>2026-11-20T00:00:00Z</code>, the spelling a result's <code>publishedAt</code> has on a whole second). A record's publish time is the <code>publishedAt</code> its result carries. Works with or without <code>q</code>. With no <code>q</code> it filters a listing of the type's records, which comes in no meaningful order (not by publish time) and of which at most the first 240 can be paged (<code>offset</code> up to 200, <code>limit</code> up to 40): narrow the window or add a filter to reach the rest. Until the type is prepared for it, a search with a publish-time bound answers <code>400</code> <code>PUBLIC_SEARCH_WINDOW_NOT_READY</code>. A bound that changes on every request never hits the edge cache: round it, for example to the start of the hour.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage publishedAfter(String publishedAfter) {
+      this.publishedAfter = Optional.ofNullable(publishedAfter);
+      return this;
+    }
+
+    /**
+     * <p>Only records published at or after this moment: an instant in UTC, <code>YYYY-MM-DDTHH:MM:SS.sssZ</code> (for example <code>2026-11-20T00:00:00.000Z</code>) or, on a whole second, <code>YYYY-MM-DDTHH:MM:SSZ</code> (for example <code>2026-11-20T00:00:00Z</code>, the spelling a result's <code>publishedAt</code> has on a whole second). A record's publish time is the <code>publishedAt</code> its result carries. Works with or without <code>q</code>. With no <code>q</code> it filters a listing of the type's records, which comes in no meaningful order (not by publish time) and of which at most the first 240 can be paged (<code>offset</code> up to 200, <code>limit</code> up to 40): narrow the window or add a filter to reach the rest. Until the type is prepared for it, a search with a publish-time bound answers <code>400</code> <code>PUBLIC_SEARCH_WINDOW_NOT_READY</code>. A bound that changes on every request never hits the edge cache: round it, for example to the start of the hour.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "publishedAfter",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage publishedAfter(Optional<String> publishedAfter) {
+      this.publishedAfter = publishedAfter;
+      return this;
+    }
+
+    /**
+     * <p>On a <code>hybrid</code> search with a <code>q</code>: how much of the keyword match is kept, as the lowest fraction of the best keyword match's relevance a keyword match may have, from 0 to 1 with at most 2 decimal places in its shortest form. The default is 0.3. A lower value keeps more keyword matches (<code>0</code> keeps every one) and a higher value fewer, and because the kept keyword matches are combined with the matches by meaning, it can also change the order of the results. Refused on a <code>text</code> or <code>semantic</code> search, and with <code>sortBy</code>.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage minTextRelevance(String minTextRelevance) {
+      this.minTextRelevance = Optional.ofNullable(minTextRelevance);
+      return this;
+    }
+
+    /**
+     * <p>On a <code>hybrid</code> search with a <code>q</code>: how much of the keyword match is kept, as the lowest fraction of the best keyword match's relevance a keyword match may have, from 0 to 1 with at most 2 decimal places in its shortest form. The default is 0.3. A lower value keeps more keyword matches (<code>0</code> keeps every one) and a higher value fewer, and because the kept keyword matches are combined with the matches by meaning, it can also change the order of the results. Refused on a <code>text</code> or <code>semantic</code> search, and with <code>sortBy</code>.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "minTextRelevance",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage minTextRelevance(Optional<String> minTextRelevance) {
+      this.minTextRelevance = minTextRelevance;
+      return this;
+    }
+
+    /**
+     * <p>On a <code>semantic</code> or <code>hybrid</code> search with a <code>q</code>: the lowest semantic similarity a result may have, from 0.15 (the default, the platform's floor) to 1, with at most 2 decimal places in its shortest form (for example <code>0.5</code>, not <code>0.50</code>). It can only raise the floor. In a <code>hybrid</code> search it removes only results found by meaning alone: a result the keyword match kept (see <code>minTextRelevance</code>) is not removed by it. Refused on a <code>text</code> search, and with <code>sortBy</code>.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage minSimilarity(String minSimilarity) {
+      this.minSimilarity = Optional.ofNullable(minSimilarity);
+      return this;
+    }
+
+    /**
+     * <p>On a <code>semantic</code> or <code>hybrid</code> search with a <code>q</code>: the lowest semantic similarity a result may have, from 0.15 (the default, the platform's floor) to 1, with at most 2 decimal places in its shortest form (for example <code>0.5</code>, not <code>0.50</code>). It can only raise the floor. In a <code>hybrid</code> search it removes only results found by meaning alone: a result the keyword match kept (see <code>minTextRelevance</code>) is not removed by it. Refused on a <code>text</code> search, and with <code>sortBy</code>.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "minSimilarity",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage minSimilarity(Optional<String> minSimilarity) {
+      this.minSimilarity = minSimilarity;
+      return this;
+    }
+
+    /**
+     * <p><code>en</code> (the default) leaves common English words, such as <code>and</code>, <code>the</code>, <code>of</code> and <code>to</code>, out of an <code>or</code> or <code>and</code> match, so they neither widen the match nor have to be present; a <code>q</code> made only of such words is searched as sent. <code>none</code> keeps every word. Needs <code>q</code>; refused with <code>textMode=phrase</code>, which always keeps every word, and on a <code>semantic</code> search.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage stopwords(SearchPublicRecordsRequestStopwords stopwords) {
+      this.stopwords = Optional.ofNullable(stopwords);
+      return this;
+    }
+
+    /**
+     * <p><code>en</code> (the default) leaves common English words, such as <code>and</code>, <code>the</code>, <code>of</code> and <code>to</code>, out of an <code>or</code> or <code>and</code> match, so they neither widen the match nor have to be present; a <code>q</code> made only of such words is searched as sent. <code>none</code> keeps every word. Needs <code>q</code>; refused with <code>textMode=phrase</code>, which always keeps every word, and on a <code>semantic</code> search.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "stopwords",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage stopwords(Optional<SearchPublicRecordsRequestStopwords> stopwords) {
+      this.stopwords = stopwords;
+      return this;
+    }
+
+    /**
+     * <p>With <code>textMode=phrase</code> only: how many positions apart the words may be, 0 (adjacent, the default) to 10.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage slop(Integer slop) {
+      this.slop = Optional.ofNullable(slop);
+      return this;
+    }
+
+    /**
+     * <p>With <code>textMode=phrase</code> only: how many positions apart the words may be, 0 (adjacent, the default) to 10.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "slop",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage slop(Optional<Integer> slop) {
+      this.slop = slop;
+      return this;
+    }
+
+    /**
+     * <p>How the words of <code>q</code> match in a <code>text</code> or <code>hybrid</code> search: <code>or</code> (any word, the default), <code>and</code> (every word) or <code>phrase</code> (the words in order). Needs <code>q</code>; refused on a <code>semantic</code> search.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage textMode(SearchPublicRecordsRequestTextMode textMode) {
+      this.textMode = Optional.ofNullable(textMode);
+      return this;
+    }
+
+    /**
+     * <p>How the words of <code>q</code> match in a <code>text</code> or <code>hybrid</code> search: <code>or</code> (any word, the default), <code>and</code> (every word) or <code>phrase</code> (the words in order). Needs <code>q</code>; refused on a <code>semantic</code> search.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "textMode",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage textMode(Optional<SearchPublicRecordsRequestTextMode> textMode) {
+      this.textMode = textMode;
       return this;
     }
 
@@ -532,7 +845,7 @@ public final class SearchPublicRecordsRequest {
     }
 
     /**
-     * <p>The text to search for, at most 256 characters. Required, except with <code>near.*</code>, a filter or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code>, leave it out to list the records that match the filters; with <code>sortBy</code> and no filter, leave it out to list the type's records in that field's order.</p>
+     * <p>The text to search for, at most 256 characters. Required, except with <code>near.*</code>, a filter, <code>publishedAfter</code>/<code>publishedBefore</code> or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code> or publish-time bound, leave it out to list the records that match; with <code>sortBy</code> and neither, leave it out to list the type's records in that field's order.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -542,7 +855,7 @@ public final class SearchPublicRecordsRequest {
     }
 
     /**
-     * <p>The text to search for, at most 256 characters. Required, except with <code>near.*</code>, a filter or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code>, leave it out to list the records that match the filters; with <code>sortBy</code> and no filter, leave it out to list the type's records in that field's order.</p>
+     * <p>The text to search for, at most 256 characters. Required, except with <code>near.*</code>, a filter, <code>publishedAfter</code>/<code>publishedBefore</code> or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code> or publish-time bound, leave it out to list the records that match; with <code>sortBy</code> and neither, leave it out to list the type's records in that field's order.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -556,7 +869,7 @@ public final class SearchPublicRecordsRequest {
 
     @java.lang.Override
     public SearchPublicRecordsRequest build() {
-      return new SearchPublicRecordsRequest(k, type, q, mode, offset, limit, sortBy, order, nearLat, nearLon, nearRadius, additionalProperties);
+      return new SearchPublicRecordsRequest(k, type, q, mode, offset, limit, sortBy, order, textMode, slop, stopwords, minSimilarity, minTextRelevance, publishedAfter, publishedBefore, nearLat, nearLon, nearRadius, additionalProperties);
     }
 
     @java.lang.Override

@@ -193,7 +193,7 @@ public final class RecordResponse {
   }
 
   /**
-   * @return True when THIS response returned only a PARTIAL payload — a large record's bulk fields are omitted from <code>payload</code> because you did not request them (a list or lookup without <code>includePayload=true</code>). Unlike <code>payloadExternalized</code> (which is also true on a by-id read that DID return the full payload), this tells you the payload in hand is incomplete. To get the full payload, fetch the record by id (<code>GET /v1/records/{id}</code>) or pass <code>includePayload=true</code>. To UPDATE such a record, use <code>PATCH</code> (which preserves omitted fields) — a <code>PUT</code> built from this response would clear the omitted fields unless you pass <code>?allowClear=true</code>. Null (omitted) when the payload is complete.
+   * @return True when THIS response returned only a PARTIAL payload — a large record's bulk fields are omitted from <code>payload</code> because you did not request them (a list or lookup without <code>includePayload=true</code>). Unlike <code>payloadExternalized</code> (which is also true on a by-id read that DID return the full payload), this tells you the payload in hand is incomplete. To get the full payload, fetch the record by id (<code>GET /v1/records/{id}</code>) or pass <code>includePayload=true</code>. To UPDATE such a record, use <code>PATCH</code> (which preserves omitted fields) — a <code>PUT</code> built from this response would clear the omitted fields unless you pass <code>?allowClear=true</code>. It is also true when the full payload could not be read for this response (a list, lookup or batch get with <code>includePayload=true</code>, a by-id read, or a create that returns an existing record); read the record by id again to get it. Null (omitted) when the payload is complete.
    */
   @JsonProperty("payloadPartial")
   public Optional<Boolean> getPayloadPartial() {
@@ -225,7 +225,7 @@ public final class RecordResponse {
   }
 
   /**
-   * @return The record's scope ownership as canonical <code>namespace:value</code> entries (at most 2). <code>org</code> and <code>client</code> are reserved namespace names; any other is one you registered yourself. Set at creation, either explicitly or automatically from the calling token's identity. Empty for a record owned by a user alone (or unowned). Filter lists by these values with <code>?scope=</code>.
+   * @return The record's scope ownership as canonical <code>namespace:value</code> entries (at most 2). <code>org</code> and <code>client</code> are reserved namespace names, registered like any other; others are namespaces you registered yourself. Set at creation, either explicitly or automatically from the calling token's identity. Empty for a record owned by a user alone (or unowned). Filter lists by these values with <code>?scope=</code>.
    */
   @JsonProperty("scopes")
   public Optional<List<String>> getScopes() {
@@ -254,7 +254,7 @@ public final class RecordResponse {
   }
 
   /**
-   * @return Read-only. For each <code>geo</code> field that is filled from an address (<code>geocode.from</code> on the schema), how its coordinates were obtained, keyed by field id. Absent when the record's type fills no field from an address. Geocoding runs only while the Geocoding waiver is signed for the tenant.
+   * @return Read-only. For each <code>geo</code> field that is filled from an address (<code>geocode.from</code> on the schema), how its coordinates were obtained, keyed by field id. Absent when the record's type fills no field from an address. Geocoding runs only on a paid plan, while the Geocoding waiver is signed for the tenant.
    */
   @JsonProperty("geocodeStatus")
   public Optional<Map<String, GeocodeStatusView>> getGeocodeStatus() {
@@ -589,7 +589,7 @@ public final class RecordResponse {
     }
 
     /**
-     * <p>True when THIS response returned only a PARTIAL payload — a large record's bulk fields are omitted from <code>payload</code> because you did not request them (a list or lookup without <code>includePayload=true</code>). Unlike <code>payloadExternalized</code> (which is also true on a by-id read that DID return the full payload), this tells you the payload in hand is incomplete. To get the full payload, fetch the record by id (<code>GET /v1/records/{id}</code>) or pass <code>includePayload=true</code>. To UPDATE such a record, use <code>PATCH</code> (which preserves omitted fields) — a <code>PUT</code> built from this response would clear the omitted fields unless you pass <code>?allowClear=true</code>. Null (omitted) when the payload is complete.</p>
+     * <p>True when THIS response returned only a PARTIAL payload — a large record's bulk fields are omitted from <code>payload</code> because you did not request them (a list or lookup without <code>includePayload=true</code>). Unlike <code>payloadExternalized</code> (which is also true on a by-id read that DID return the full payload), this tells you the payload in hand is incomplete. To get the full payload, fetch the record by id (<code>GET /v1/records/{id}</code>) or pass <code>includePayload=true</code>. To UPDATE such a record, use <code>PATCH</code> (which preserves omitted fields) — a <code>PUT</code> built from this response would clear the omitted fields unless you pass <code>?allowClear=true</code>. It is also true when the full payload could not be read for this response (a list, lookup or batch get with <code>includePayload=true</code>, a by-id read, or a create that returns an existing record); read the record by id again to get it. Null (omitted) when the payload is complete.</p>
      */
     @JsonSetter(
         value = "payloadPartial",
@@ -657,7 +657,7 @@ public final class RecordResponse {
     }
 
     /**
-     * <p>The record's scope ownership as canonical <code>namespace:value</code> entries (at most 2). <code>org</code> and <code>client</code> are reserved namespace names; any other is one you registered yourself. Set at creation, either explicitly or automatically from the calling token's identity. Empty for a record owned by a user alone (or unowned). Filter lists by these values with <code>?scope=</code>.</p>
+     * <p>The record's scope ownership as canonical <code>namespace:value</code> entries (at most 2). <code>org</code> and <code>client</code> are reserved namespace names, registered like any other; others are namespaces you registered yourself. Set at creation, either explicitly or automatically from the calling token's identity. Empty for a record owned by a user alone (or unowned). Filter lists by these values with <code>?scope=</code>.</p>
      */
     @JsonSetter(
         value = "scopes",
@@ -722,7 +722,7 @@ public final class RecordResponse {
     }
 
     /**
-     * <p>Read-only. For each <code>geo</code> field that is filled from an address (<code>geocode.from</code> on the schema), how its coordinates were obtained, keyed by field id. Absent when the record's type fills no field from an address. Geocoding runs only while the Geocoding waiver is signed for the tenant.</p>
+     * <p>Read-only. For each <code>geo</code> field that is filled from an address (<code>geocode.from</code> on the schema), how its coordinates were obtained, keyed by field id. Absent when the record's type fills no field from an address. Geocoding runs only on a paid plan, while the Geocoding waiver is signed for the tenant.</p>
      */
     @JsonSetter(
         value = "geocodeStatus",

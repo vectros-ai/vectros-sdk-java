@@ -54,6 +54,10 @@ public final class RagSearch {
 
   private final Optional<Boolean> requireComplete;
 
+  private final Optional<RagSearchStopwords> stopwords;
+
+  private final Optional<Boolean> stemming;
+
   private final Map<String, Object> additionalProperties;
 
   private RagSearch(Optional<RagSearchMode> mode, Optional<Integer> limit,
@@ -61,7 +65,8 @@ public final class RagSearch {
       Optional<List<String>> scopeFilters, Optional<List<RagSearchContentTypesItem>> contentTypes,
       Optional<String> folderId, Optional<String> rootFolderId, Optional<String> typeName,
       Optional<String> createdAfter, Optional<String> createdBefore,
-      Optional<Boolean> requireComplete, Map<String, Object> additionalProperties) {
+      Optional<Boolean> requireComplete, Optional<RagSearchStopwords> stopwords,
+      Optional<Boolean> stemming, Map<String, Object> additionalProperties) {
     this.mode = mode;
     this.limit = limit;
     this.filters = filters;
@@ -75,6 +80,8 @@ public final class RagSearch {
     this.createdAfter = createdAfter;
     this.createdBefore = createdBefore;
     this.requireComplete = requireComplete;
+    this.stopwords = stopwords;
+    this.stemming = stemming;
     this.additionalProperties = additionalProperties;
   }
 
@@ -111,7 +118,7 @@ public final class RagSearch {
   }
 
   /**
-   * @return Restrict retrieval to content carrying this scope value, in <code>namespace:value</code> form — for example <code>group:eng-team</code>, <code>org:&lt;id&gt;</code>, or <code>client:&lt;id&gt;</code>. Resolve an entity's UUID from your own identifier via <code>GET /v1/entities/{namespace}?externalId=</code>. Mutually exclusive with <code>scopeFilters</code> — use this for a single dimension, <code>scopeFilters</code> when you need to narrow by more than one.
+   * @return Restrict retrieval to content carrying this scope value, in <code>namespace:value</code> form — for example <code>group:eng-team</code>, <code>org:&lt;id&gt;</code>, or <code>client:&lt;id&gt;</code>. Resolve an entity's UUID from your own identifier via <code>GET /v1/entities/{namespace}?externalId=</code>. Mutually exclusive with <code>scopeFilters</code> — use this for a single value, <code>scopeFilters</code> for more than one (several namespaces, or several values of one).
    */
   @JsonProperty("scope")
   public Optional<String> getScope() {
@@ -119,7 +126,7 @@ public final class RagSearch {
   }
 
   /**
-   * @return Restrict retrieval to content matching ALL of these scope values (one per namespace), for a credential whose access spans more than one ownership dimension — for example <code>[&quot;org:&lt;id&gt;&quot;, &quot;client:&lt;id&gt;&quot;]</code> to narrow to one specific client within one specific org. Each entry uses the same <code>namespace:value</code> form as <code>scope</code>. Naming the same namespace twice is rejected. Mutually exclusive with <code>scope</code>.
+   * @return Restrict retrieval to content matching ALL of these scope values — for example <code>[&quot;org:&lt;id&gt;&quot;, &quot;client:&lt;id&gt;&quot;]</code> to narrow to one specific client within one specific org. Each entry uses the same <code>namespace:value</code> form as <code>scope</code>. One namespace may be named more than once, meaning any of its values: <code>[&quot;org:a&quot;, &quot;org:b&quot;]</code> retrieves from content in either org. A value named twice, or a second namespace named more than once, is rejected. A <code>search.filters</code> scope filter beside a repeated namespace is rejected too. At most 50 entries. With a scoped credential, every value must be one it can read. As on <code>POST /v1/search</code>, a semantic or hybrid retrieval sends only the named values to the search index when that costs fewer conditions, so a credential with access to many scope values can stay within the index's 100 conditions by naming the ones to search. Mutually exclusive with <code>scope</code>.
    */
   @JsonProperty("scopeFilters")
   public Optional<List<String>> getScopeFilters() {
@@ -182,6 +189,22 @@ public final class RagSearch {
     return requireComplete;
   }
 
+  /**
+   * @return Whether common English words (stopwords such as <code>and</code>, <code>the</code>, <code>of</code> and <code>to</code>) are left out of the keyword query when it matches any or every word: <code>TEXT</code> mode retrieval does this. <code>en</code>, the default, leaves them out, so a word like <code>and</code> does not widen the match; a query made only of stopwords is searched as sent. <code>none</code> keeps every word. <code>HYBRID</code> retrieval matches the query as a phrase and always keeps every word, and the semantic leg always searches the whole question.
+   */
+  @JsonProperty("stopwords")
+  public Optional<RagSearchStopwords> getStopwords() {
+    return stopwords;
+  }
+
+  /**
+   * @return Whether the keyword query also matches other forms of each word, through an English stemmed, accent-folded copy of the text (<code>invoice</code> finds <code>invoices</code>, <code>cafe</code> finds <code>café</code>); an exact match scores higher. <code>false</code> matches the words as written. Default: <code>true</code> for <code>TEXT</code> retrieval, <code>false</code> for <code>HYBRID</code> retrieval.
+   */
+  @JsonProperty("stemming")
+  public Optional<Boolean> getStemming() {
+    return stemming;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -194,12 +217,12 @@ public final class RagSearch {
   }
 
   private boolean equalTo(RagSearch other) {
-    return mode.equals(other.mode) && limit.equals(other.limit) && filters.equals(other.filters) && userId.equals(other.userId) && scope.equals(other.scope) && scopeFilters.equals(other.scopeFilters) && contentTypes.equals(other.contentTypes) && folderId.equals(other.folderId) && rootFolderId.equals(other.rootFolderId) && typeName.equals(other.typeName) && createdAfter.equals(other.createdAfter) && createdBefore.equals(other.createdBefore) && requireComplete.equals(other.requireComplete);
+    return mode.equals(other.mode) && limit.equals(other.limit) && filters.equals(other.filters) && userId.equals(other.userId) && scope.equals(other.scope) && scopeFilters.equals(other.scopeFilters) && contentTypes.equals(other.contentTypes) && folderId.equals(other.folderId) && rootFolderId.equals(other.rootFolderId) && typeName.equals(other.typeName) && createdAfter.equals(other.createdAfter) && createdBefore.equals(other.createdBefore) && requireComplete.equals(other.requireComplete) && stopwords.equals(other.stopwords) && stemming.equals(other.stemming);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.mode, this.limit, this.filters, this.userId, this.scope, this.scopeFilters, this.contentTypes, this.folderId, this.rootFolderId, this.typeName, this.createdAfter, this.createdBefore, this.requireComplete);
+    return Objects.hash(this.mode, this.limit, this.filters, this.userId, this.scope, this.scopeFilters, this.contentTypes, this.folderId, this.rootFolderId, this.typeName, this.createdAfter, this.createdBefore, this.requireComplete, this.stopwords, this.stemming);
   }
 
   @java.lang.Override
@@ -241,6 +264,10 @@ public final class RagSearch {
 
     private Optional<Boolean> requireComplete = Optional.empty();
 
+    private Optional<RagSearchStopwords> stopwords = Optional.empty();
+
+    private Optional<Boolean> stemming = Optional.empty();
+
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -261,6 +288,8 @@ public final class RagSearch {
       createdAfter(other.getCreatedAfter());
       createdBefore(other.getCreatedBefore());
       requireComplete(other.getRequireComplete());
+      stopwords(other.getStopwords());
+      stemming(other.getStemming());
       return this;
     }
 
@@ -333,7 +362,7 @@ public final class RagSearch {
     }
 
     /**
-     * <p>Restrict retrieval to content carrying this scope value, in <code>namespace:value</code> form — for example <code>group:eng-team</code>, <code>org:&lt;id&gt;</code>, or <code>client:&lt;id&gt;</code>. Resolve an entity's UUID from your own identifier via <code>GET /v1/entities/{namespace}?externalId=</code>. Mutually exclusive with <code>scopeFilters</code> — use this for a single dimension, <code>scopeFilters</code> when you need to narrow by more than one.</p>
+     * <p>Restrict retrieval to content carrying this scope value, in <code>namespace:value</code> form — for example <code>group:eng-team</code>, <code>org:&lt;id&gt;</code>, or <code>client:&lt;id&gt;</code>. Resolve an entity's UUID from your own identifier via <code>GET /v1/entities/{namespace}?externalId=</code>. Mutually exclusive with <code>scopeFilters</code> — use this for a single value, <code>scopeFilters</code> for more than one (several namespaces, or several values of one).</p>
      */
     @JsonSetter(
         value = "scope",
@@ -350,7 +379,7 @@ public final class RagSearch {
     }
 
     /**
-     * <p>Restrict retrieval to content matching ALL of these scope values (one per namespace), for a credential whose access spans more than one ownership dimension — for example <code>[&quot;org:&lt;id&gt;&quot;, &quot;client:&lt;id&gt;&quot;]</code> to narrow to one specific client within one specific org. Each entry uses the same <code>namespace:value</code> form as <code>scope</code>. Naming the same namespace twice is rejected. Mutually exclusive with <code>scope</code>.</p>
+     * <p>Restrict retrieval to content matching ALL of these scope values — for example <code>[&quot;org:&lt;id&gt;&quot;, &quot;client:&lt;id&gt;&quot;]</code> to narrow to one specific client within one specific org. Each entry uses the same <code>namespace:value</code> form as <code>scope</code>. One namespace may be named more than once, meaning any of its values: <code>[&quot;org:a&quot;, &quot;org:b&quot;]</code> retrieves from content in either org. A value named twice, or a second namespace named more than once, is rejected. A <code>search.filters</code> scope filter beside a repeated namespace is rejected too. At most 50 entries. With a scoped credential, every value must be one it can read. As on <code>POST /v1/search</code>, a semantic or hybrid retrieval sends only the named values to the search index when that costs fewer conditions, so a credential with access to many scope values can stay within the index's 100 conditions by naming the ones to search. Mutually exclusive with <code>scope</code>.</p>
      */
     @JsonSetter(
         value = "scopeFilters",
@@ -485,8 +514,42 @@ public final class RagSearch {
       return this;
     }
 
+    /**
+     * <p>Whether common English words (stopwords such as <code>and</code>, <code>the</code>, <code>of</code> and <code>to</code>) are left out of the keyword query when it matches any or every word: <code>TEXT</code> mode retrieval does this. <code>en</code>, the default, leaves them out, so a word like <code>and</code> does not widen the match; a query made only of stopwords is searched as sent. <code>none</code> keeps every word. <code>HYBRID</code> retrieval matches the query as a phrase and always keeps every word, and the semantic leg always searches the whole question.</p>
+     */
+    @JsonSetter(
+        value = "stopwords",
+        nulls = Nulls.SKIP
+    )
+    public Builder stopwords(Optional<RagSearchStopwords> stopwords) {
+      this.stopwords = stopwords;
+      return this;
+    }
+
+    public Builder stopwords(RagSearchStopwords stopwords) {
+      this.stopwords = Optional.ofNullable(stopwords);
+      return this;
+    }
+
+    /**
+     * <p>Whether the keyword query also matches other forms of each word, through an English stemmed, accent-folded copy of the text (<code>invoice</code> finds <code>invoices</code>, <code>cafe</code> finds <code>café</code>); an exact match scores higher. <code>false</code> matches the words as written. Default: <code>true</code> for <code>TEXT</code> retrieval, <code>false</code> for <code>HYBRID</code> retrieval.</p>
+     */
+    @JsonSetter(
+        value = "stemming",
+        nulls = Nulls.SKIP
+    )
+    public Builder stemming(Optional<Boolean> stemming) {
+      this.stemming = stemming;
+      return this;
+    }
+
+    public Builder stemming(Boolean stemming) {
+      this.stemming = Optional.ofNullable(stemming);
+      return this;
+    }
+
     public RagSearch build() {
-      return new RagSearch(mode, limit, filters, userId, scope, scopeFilters, contentTypes, folderId, rootFolderId, typeName, createdAfter, createdBefore, requireComplete, additionalProperties);
+      return new RagSearch(mode, limit, filters, userId, scope, scopeFilters, contentTypes, folderId, rootFolderId, typeName, createdAfter, createdBefore, requireComplete, stopwords, stemming, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

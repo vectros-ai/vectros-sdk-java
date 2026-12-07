@@ -66,7 +66,7 @@ public final class ChatRequest {
   }
 
   /**
-   * @return The conversation history, in order. A message with role <code>system</code> is extracted and used as the system prompt; <code>user</code> and <code>assistant</code> messages are sent to the model as conversation turns. A conversation that ends with an <code>assistant</code> message is refused with a 400 for a model that does not accept a prefill (currently <code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>): end with a <code>user</code> message, or name <code>claude-haiku-4-5</code>. A conversation that, with <code>maxTokens</code>, cannot fit the model's context window is refused with a 400 and <code>errorCode</code> <code>CONTEXT_WINDOW_EXCEEDED</code> (the check is an estimate). A call routed through <code>providerAlias</code> is subject to neither.
+   * @return The conversation history, in order. A message with role <code>system</code> is extracted and used as the system prompt; <code>user</code> and <code>assistant</code> messages are sent to the model as conversation turns. A conversation that ends with an <code>assistant</code> message is refused with a 400 for a model that does not accept a prefill (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>): end with a <code>user</code> message, or name <code>claude-haiku-4-5</code>. A conversation that, with <code>maxTokens</code>, cannot fit the model's context window is refused with a 400 and <code>errorCode</code> <code>CONTEXT_WINDOW_EXCEEDED</code> (the check is an estimate). A call routed through <code>providerAlias</code> is subject to neither.
    */
   @JsonProperty("messages")
   public List<ChatMessage> getMessages() {
@@ -90,7 +90,7 @@ public final class ChatRequest {
   }
 
   /**
-   * @return Sampling temperature, between 0.0 and 1.0. Higher values produce more varied output. Defaults to 0.7. Ignored for a model that does not accept sampling settings (currently <code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.
+   * @return Sampling temperature, between 0.0 and 1.0. Higher values produce more varied output. Defaults to 0.7. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.
    */
   @JsonProperty("temperature")
   public Optional<Float> getTemperature() {
@@ -197,7 +197,7 @@ public final class ChatRequest {
     }
 
     /**
-     * <p>The conversation history, in order. A message with role <code>system</code> is extracted and used as the system prompt; <code>user</code> and <code>assistant</code> messages are sent to the model as conversation turns. A conversation that ends with an <code>assistant</code> message is refused with a 400 for a model that does not accept a prefill (currently <code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>): end with a <code>user</code> message, or name <code>claude-haiku-4-5</code>. A conversation that, with <code>maxTokens</code>, cannot fit the model's context window is refused with a 400 and <code>errorCode</code> <code>CONTEXT_WINDOW_EXCEEDED</code> (the check is an estimate). A call routed through <code>providerAlias</code> is subject to neither.</p>
+     * <p>The conversation history, in order. A message with role <code>system</code> is extracted and used as the system prompt; <code>user</code> and <code>assistant</code> messages are sent to the model as conversation turns. A conversation that ends with an <code>assistant</code> message is refused with a 400 for a model that does not accept a prefill (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>): end with a <code>user</code> message, or name <code>claude-haiku-4-5</code>. A conversation that, with <code>maxTokens</code>, cannot fit the model's context window is refused with a 400 and <code>errorCode</code> <code>CONTEXT_WINDOW_EXCEEDED</code> (the check is an estimate). A call routed through <code>providerAlias</code> is subject to neither.</p>
      */
     @JsonSetter(
         value = "messages",
@@ -258,7 +258,7 @@ public final class ChatRequest {
     }
 
     /**
-     * <p>Sampling temperature, between 0.0 and 1.0. Higher values produce more varied output. Defaults to 0.7. Ignored for a model that does not accept sampling settings (currently <code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.</p>
+     * <p>Sampling temperature, between 0.0 and 1.0. Higher values produce more varied output. Defaults to 0.7. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.</p>
      */
     @JsonSetter(
         value = "temperature",

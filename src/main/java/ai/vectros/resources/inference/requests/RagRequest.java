@@ -105,7 +105,7 @@ public final class RagRequest {
   }
 
   /**
-   * @return Sampling temperature. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (currently <code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.
+   * @return Sampling temperature. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.
    */
   @JsonProperty("temperature")
   public Optional<Float> getTemperature() {
@@ -207,7 +207,7 @@ public final class RagRequest {
     _FinalStage maxTokens(Integer maxTokens);
 
     /**
-     * <p>Sampling temperature. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (currently <code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.</p>
+     * <p>Sampling temperature. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.</p>
      */
     _FinalStage temperature(Optional<Float> temperature);
 
@@ -359,7 +359,7 @@ public final class RagRequest {
     }
 
     /**
-     * <p>Sampling temperature. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (currently <code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.</p>
+     * <p>Sampling temperature. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -369,7 +369,7 @@ public final class RagRequest {
     }
 
     /**
-     * <p>Sampling temperature. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (currently <code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.</p>
+     * <p>Sampling temperature. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.</p>
      */
     @java.lang.Override
     @JsonSetter(

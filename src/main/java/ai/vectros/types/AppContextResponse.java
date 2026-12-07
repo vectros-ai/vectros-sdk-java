@@ -61,6 +61,8 @@ public final class AppContextResponse {
 
   private final Optional<Integer> selfErasureGraceDays;
 
+  private final Optional<Integer> recoveryWindowDays;
+
   private final Optional<List<String>> identityProjectionClaims;
 
   private final Map<String, Object> additionalProperties;
@@ -71,8 +73,8 @@ public final class AppContextResponse {
       Optional<AppContextResponseStatus> status, Optional<String> meteringAxis,
       Optional<Integer> principalBurstLimit, Optional<Integer> principalUsageCap,
       Optional<Boolean> readAccessLogDefault, Optional<Boolean> allowSelfErasure,
-      Optional<Integer> selfErasureGraceDays, Optional<List<String>> identityProjectionClaims,
-      Map<String, Object> additionalProperties) {
+      Optional<Integer> selfErasureGraceDays, Optional<Integer> recoveryWindowDays,
+      Optional<List<String>> identityProjectionClaims, Map<String, Object> additionalProperties) {
     this.created = created;
     this.id = id;
     this.contextId = contextId;
@@ -88,6 +90,7 @@ public final class AppContextResponse {
     this.readAccessLogDefault = readAccessLogDefault;
     this.allowSelfErasure = allowSelfErasure;
     this.selfErasureGraceDays = selfErasureGraceDays;
+    this.recoveryWindowDays = recoveryWindowDays;
     this.identityProjectionClaims = identityProjectionClaims;
     this.additionalProperties = additionalProperties;
   }
@@ -222,7 +225,18 @@ public final class AppContextResponse {
   }
 
   /**
-   * @return The golden IdP-asserted identity claim names projected, read-only, onto access profiles in this context. Filled in once per profile, the first time a sign-in for that principal can supply a value — usually at profile-creation, but for an invited member not until they actually accept and sign in, since there is nothing to project before that. Once filled, a profile's projection does not update again even if this declaration or the underlying identity data changes later. Absent when no projection is declared.
+   * @return This app context's own recovery window for replaced and deleted copies, in days (0, 35, 90, 180 or 365; 0 keeps no recovery copy: a replaced or deleted object is removed by the next lifecycle run, usually within a day or two). Absent when the context inherits the account's setting.
+   */
+  @JsonIgnore
+  public Optional<Integer> getRecoveryWindowDays() {
+    if (recoveryWindowDays == null) {
+      return Optional.empty();
+    }
+    return recoveryWindowDays;
+  }
+
+  /**
+   * @return The golden IdP-asserted identity claim names projected, read-only, onto access profiles in this context. Each time a member signs in to this app context, their profile here is brought in line with this list and with the claims the identity provider asserts at that sign-in; an invited member has none until they accept and sign in. Absent when no projection is declared.
    */
   @JsonProperty("identityProjectionClaims")
   public Optional<List<String>> getIdentityProjectionClaims() {
@@ -256,6 +270,15 @@ public final class AppContextResponse {
     return selfErasureGraceDays;
   }
 
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("recoveryWindowDays")
+  private Optional<Integer> _getRecoveryWindowDays() {
+    return recoveryWindowDays;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -268,12 +291,12 @@ public final class AppContextResponse {
   }
 
   private boolean equalTo(AppContextResponse other) {
-    return created.equals(other.created) && id.equals(other.id) && contextId.equals(other.contextId) && name.equals(other.name) && description.equals(other.description) && companyName.equals(other.companyName) && createdAt.equals(other.createdAt) && lastModified.equals(other.lastModified) && status.equals(other.status) && meteringAxis.equals(other.meteringAxis) && principalBurstLimit.equals(other.principalBurstLimit) && principalUsageCap.equals(other.principalUsageCap) && readAccessLogDefault.equals(other.readAccessLogDefault) && allowSelfErasure.equals(other.allowSelfErasure) && selfErasureGraceDays.equals(other.selfErasureGraceDays) && identityProjectionClaims.equals(other.identityProjectionClaims);
+    return created.equals(other.created) && id.equals(other.id) && contextId.equals(other.contextId) && name.equals(other.name) && description.equals(other.description) && companyName.equals(other.companyName) && createdAt.equals(other.createdAt) && lastModified.equals(other.lastModified) && status.equals(other.status) && meteringAxis.equals(other.meteringAxis) && principalBurstLimit.equals(other.principalBurstLimit) && principalUsageCap.equals(other.principalUsageCap) && readAccessLogDefault.equals(other.readAccessLogDefault) && allowSelfErasure.equals(other.allowSelfErasure) && selfErasureGraceDays.equals(other.selfErasureGraceDays) && recoveryWindowDays.equals(other.recoveryWindowDays) && identityProjectionClaims.equals(other.identityProjectionClaims);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.created, this.id, this.contextId, this.name, this.description, this.companyName, this.createdAt, this.lastModified, this.status, this.meteringAxis, this.principalBurstLimit, this.principalUsageCap, this.readAccessLogDefault, this.allowSelfErasure, this.selfErasureGraceDays, this.identityProjectionClaims);
+    return Objects.hash(this.created, this.id, this.contextId, this.name, this.description, this.companyName, this.createdAt, this.lastModified, this.status, this.meteringAxis, this.principalBurstLimit, this.principalUsageCap, this.readAccessLogDefault, this.allowSelfErasure, this.selfErasureGraceDays, this.recoveryWindowDays, this.identityProjectionClaims);
   }
 
   @java.lang.Override
@@ -319,6 +342,8 @@ public final class AppContextResponse {
 
     private Optional<Integer> selfErasureGraceDays = Optional.empty();
 
+    private Optional<Integer> recoveryWindowDays = Optional.empty();
+
     private Optional<List<String>> identityProjectionClaims = Optional.empty();
 
     @JsonAnySetter
@@ -343,6 +368,7 @@ public final class AppContextResponse {
       readAccessLogDefault(other.getReadAccessLogDefault());
       allowSelfErasure(other.getAllowSelfErasure());
       selfErasureGraceDays(other.getSelfErasureGraceDays());
+      recoveryWindowDays(other.getRecoveryWindowDays());
       identityProjectionClaims(other.getIdentityProjectionClaims());
       return this;
     }
@@ -642,7 +668,37 @@ public final class AppContextResponse {
     }
 
     /**
-     * <p>The golden IdP-asserted identity claim names projected, read-only, onto access profiles in this context. Filled in once per profile, the first time a sign-in for that principal can supply a value — usually at profile-creation, but for an invited member not until they actually accept and sign in, since there is nothing to project before that. Once filled, a profile's projection does not update again even if this declaration or the underlying identity data changes later. Absent when no projection is declared.</p>
+     * <p>This app context's own recovery window for replaced and deleted copies, in days (0, 35, 90, 180 or 365; 0 keeps no recovery copy: a replaced or deleted object is removed by the next lifecycle run, usually within a day or two). Absent when the context inherits the account's setting.</p>
+     */
+    @JsonSetter(
+        value = "recoveryWindowDays",
+        nulls = Nulls.SKIP
+    )
+    public Builder recoveryWindowDays(Optional<Integer> recoveryWindowDays) {
+      this.recoveryWindowDays = recoveryWindowDays;
+      return this;
+    }
+
+    public Builder recoveryWindowDays(Integer recoveryWindowDays) {
+      this.recoveryWindowDays = Optional.ofNullable(recoveryWindowDays);
+      return this;
+    }
+
+    public Builder recoveryWindowDays(Nullable<Integer> recoveryWindowDays) {
+      if (recoveryWindowDays.isNull()) {
+        this.recoveryWindowDays = null;
+      }
+      else if (recoveryWindowDays.isEmpty()) {
+        this.recoveryWindowDays = Optional.empty();
+      }
+      else {
+        this.recoveryWindowDays = Optional.of(recoveryWindowDays.get());
+      }
+      return this;
+    }
+
+    /**
+     * <p>The golden IdP-asserted identity claim names projected, read-only, onto access profiles in this context. Each time a member signs in to this app context, their profile here is brought in line with this list and with the claims the identity provider asserts at that sign-in; an invited member has none until they accept and sign in. Absent when no projection is declared.</p>
      */
     @JsonSetter(
         value = "identityProjectionClaims",
@@ -659,7 +715,7 @@ public final class AppContextResponse {
     }
 
     public AppContextResponse build() {
-      return new AppContextResponse(created, id, contextId, name, description, companyName, createdAt, lastModified, status, meteringAxis, principalBurstLimit, principalUsageCap, readAccessLogDefault, allowSelfErasure, selfErasureGraceDays, identityProjectionClaims, additionalProperties);
+      return new AppContextResponse(created, id, contextId, name, description, companyName, createdAt, lastModified, status, meteringAxis, principalBurstLimit, principalUsageCap, readAccessLogDefault, allowSelfErasure, selfErasureGraceDays, recoveryWindowDays, identityProjectionClaims, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

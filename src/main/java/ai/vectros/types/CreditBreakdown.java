@@ -70,6 +70,10 @@ public final class CreditBreakdown {
 
   private final Optional<Long> geocodeStoredMilli;
 
+  private final Optional<Long> dataExport;
+
+  private final Optional<Long> dataExportMilli;
+
   private final Map<String, Object> additionalProperties;
 
   private CreditBreakdown(Optional<Long> searchQueries, Optional<Long> searchQueriesMilli,
@@ -80,7 +84,8 @@ public final class CreditBreakdown {
       Optional<Long> dataOut, Optional<Long> dataOutMilli, Optional<Long> scriptExecution,
       Optional<Long> scriptExecutionMilli, Optional<Long> publicAccess,
       Optional<Long> publicAccessMilli, Optional<Long> geocodeStored,
-      Optional<Long> geocodeStoredMilli, Map<String, Object> additionalProperties) {
+      Optional<Long> geocodeStoredMilli, Optional<Long> dataExport, Optional<Long> dataExportMilli,
+      Map<String, Object> additionalProperties) {
     this.searchQueries = searchQueries;
     this.searchQueriesMilli = searchQueriesMilli;
     this.searchIngest = searchIngest;
@@ -103,6 +108,8 @@ public final class CreditBreakdown {
     this.publicAccessMilli = publicAccessMilli;
     this.geocodeStored = geocodeStored;
     this.geocodeStoredMilli = geocodeStoredMilli;
+    this.dataExport = dataExport;
+    this.dataExportMilli = dataExportMilli;
     this.additionalProperties = additionalProperties;
   }
 
@@ -123,7 +130,7 @@ public final class CreditBreakdown {
   }
 
   /**
-   * @return Credits consumed by ingesting documents/records into search indices
+   * @return Credits consumed by ingesting documents and records into search indices, including the document ingest fee and the price of each file upload
    */
   @JsonProperty("searchIngest")
   public Optional<Long> getSearchIngest() {
@@ -282,6 +289,22 @@ public final class CreditBreakdown {
     return geocodeStoredMilli;
   }
 
+  /**
+   * @return Credits consumed by data exports: 20 credits per GB of completed export (row bytes uncompressed plus file bytes; each file counted as at least 4 KB, and each record or document whose payload is stored outside the table as at least 8,000 bytes). Downloading an export is charged separately on <code>dataOut</code>.
+   */
+  @JsonProperty("dataExport")
+  public Optional<Long> getDataExport() {
+    return dataExport;
+  }
+
+  /**
+   * @return dataExport in milli-credit precision (exact)
+   */
+  @JsonProperty("dataExportMilli")
+  public Optional<Long> getDataExportMilli() {
+    return dataExportMilli;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -294,12 +317,12 @@ public final class CreditBreakdown {
   }
 
   private boolean equalTo(CreditBreakdown other) {
-    return searchQueries.equals(other.searchQueries) && searchQueriesMilli.equals(other.searchQueriesMilli) && searchIngest.equals(other.searchIngest) && searchIngestMilli.equals(other.searchIngestMilli) && documents.equals(other.documents) && documentsMilli.equals(other.documentsMilli) && records.equals(other.records) && recordsMilli.equals(other.recordsMilli) && identity.equals(other.identity) && identityMilli.equals(other.identityMilli) && storageEstimate.equals(other.storageEstimate) && storageEstimateMilli.equals(other.storageEstimateMilli) && reads.equals(other.reads) && readsMilli.equals(other.readsMilli) && dataOut.equals(other.dataOut) && dataOutMilli.equals(other.dataOutMilli) && scriptExecution.equals(other.scriptExecution) && scriptExecutionMilli.equals(other.scriptExecutionMilli) && publicAccess.equals(other.publicAccess) && publicAccessMilli.equals(other.publicAccessMilli) && geocodeStored.equals(other.geocodeStored) && geocodeStoredMilli.equals(other.geocodeStoredMilli);
+    return searchQueries.equals(other.searchQueries) && searchQueriesMilli.equals(other.searchQueriesMilli) && searchIngest.equals(other.searchIngest) && searchIngestMilli.equals(other.searchIngestMilli) && documents.equals(other.documents) && documentsMilli.equals(other.documentsMilli) && records.equals(other.records) && recordsMilli.equals(other.recordsMilli) && identity.equals(other.identity) && identityMilli.equals(other.identityMilli) && storageEstimate.equals(other.storageEstimate) && storageEstimateMilli.equals(other.storageEstimateMilli) && reads.equals(other.reads) && readsMilli.equals(other.readsMilli) && dataOut.equals(other.dataOut) && dataOutMilli.equals(other.dataOutMilli) && scriptExecution.equals(other.scriptExecution) && scriptExecutionMilli.equals(other.scriptExecutionMilli) && publicAccess.equals(other.publicAccess) && publicAccessMilli.equals(other.publicAccessMilli) && geocodeStored.equals(other.geocodeStored) && geocodeStoredMilli.equals(other.geocodeStoredMilli) && dataExport.equals(other.dataExport) && dataExportMilli.equals(other.dataExportMilli);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.searchQueries, this.searchQueriesMilli, this.searchIngest, this.searchIngestMilli, this.documents, this.documentsMilli, this.records, this.recordsMilli, this.identity, this.identityMilli, this.storageEstimate, this.storageEstimateMilli, this.reads, this.readsMilli, this.dataOut, this.dataOutMilli, this.scriptExecution, this.scriptExecutionMilli, this.publicAccess, this.publicAccessMilli, this.geocodeStored, this.geocodeStoredMilli);
+    return Objects.hash(this.searchQueries, this.searchQueriesMilli, this.searchIngest, this.searchIngestMilli, this.documents, this.documentsMilli, this.records, this.recordsMilli, this.identity, this.identityMilli, this.storageEstimate, this.storageEstimateMilli, this.reads, this.readsMilli, this.dataOut, this.dataOutMilli, this.scriptExecution, this.scriptExecutionMilli, this.publicAccess, this.publicAccessMilli, this.geocodeStored, this.geocodeStoredMilli, this.dataExport, this.dataExportMilli);
   }
 
   @java.lang.Override
@@ -359,6 +382,10 @@ public final class CreditBreakdown {
 
     private Optional<Long> geocodeStoredMilli = Optional.empty();
 
+    private Optional<Long> dataExport = Optional.empty();
+
+    private Optional<Long> dataExportMilli = Optional.empty();
+
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -388,6 +415,8 @@ public final class CreditBreakdown {
       publicAccessMilli(other.getPublicAccessMilli());
       geocodeStored(other.getGeocodeStored());
       geocodeStoredMilli(other.getGeocodeStoredMilli());
+      dataExport(other.getDataExport());
+      dataExportMilli(other.getDataExportMilli());
       return this;
     }
 
@@ -426,7 +455,7 @@ public final class CreditBreakdown {
     }
 
     /**
-     * <p>Credits consumed by ingesting documents/records into search indices</p>
+     * <p>Credits consumed by ingesting documents and records into search indices, including the document ingest fee and the price of each file upload</p>
      */
     @JsonSetter(
         value = "searchIngest",
@@ -765,8 +794,42 @@ public final class CreditBreakdown {
       return this;
     }
 
+    /**
+     * <p>Credits consumed by data exports: 20 credits per GB of completed export (row bytes uncompressed plus file bytes; each file counted as at least 4 KB, and each record or document whose payload is stored outside the table as at least 8,000 bytes). Downloading an export is charged separately on <code>dataOut</code>.</p>
+     */
+    @JsonSetter(
+        value = "dataExport",
+        nulls = Nulls.SKIP
+    )
+    public Builder dataExport(Optional<Long> dataExport) {
+      this.dataExport = dataExport;
+      return this;
+    }
+
+    public Builder dataExport(Long dataExport) {
+      this.dataExport = Optional.ofNullable(dataExport);
+      return this;
+    }
+
+    /**
+     * <p>dataExport in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "dataExportMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder dataExportMilli(Optional<Long> dataExportMilli) {
+      this.dataExportMilli = dataExportMilli;
+      return this;
+    }
+
+    public Builder dataExportMilli(Long dataExportMilli) {
+      this.dataExportMilli = Optional.ofNullable(dataExportMilli);
+      return this;
+    }
+
     public CreditBreakdown build() {
-      return new CreditBreakdown(searchQueries, searchQueriesMilli, searchIngest, searchIngestMilli, documents, documentsMilli, records, recordsMilli, identity, identityMilli, storageEstimate, storageEstimateMilli, reads, readsMilli, dataOut, dataOutMilli, scriptExecution, scriptExecutionMilli, publicAccess, publicAccessMilli, geocodeStored, geocodeStoredMilli, additionalProperties);
+      return new CreditBreakdown(searchQueries, searchQueriesMilli, searchIngest, searchIngestMilli, documents, documentsMilli, records, recordsMilli, identity, identityMilli, storageEstimate, storageEstimateMilli, reads, readsMilli, dataOut, dataOutMilli, scriptExecution, scriptExecutionMilli, publicAccess, publicAccessMilli, geocodeStored, geocodeStoredMilli, dataExport, dataExportMilli, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -85,6 +85,15 @@ public class RawInferenceClient {
         if (response.isSuccessful()) {
           return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ModelsResponse.class), response);
         }
+        try {
+          switch (response.code()) {
+            case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+            case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+          }
+        }
+        catch (JsonProcessingException ignored) {
+          // unable to map error response, throwing generic error
+        }
         Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
         throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
       }

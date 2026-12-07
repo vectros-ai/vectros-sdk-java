@@ -39,7 +39,7 @@ public final class ReadAccessSubject {
   }
 
   /**
-   * @return The kind of subject: <code>user</code> (the principal), or an ownership namespace such as the built-in <code>org</code> and <code>client</code>, or one you registered such as <code>team</code>. A subject kind is your data, not a fixed list.
+   * @return The kind of subject: <code>user</code> (the principal), or an ownership namespace registered in the app context, such as <code>org</code>, <code>client</code> or <code>team</code>. A subject kind is your data, not a fixed list.
    */
   @JsonProperty("type")
   public Optional<String> getType() {
@@ -104,7 +104,7 @@ public final class ReadAccessSubject {
     }
 
     /**
-     * <p>The kind of subject: <code>user</code> (the principal), or an ownership namespace such as the built-in <code>org</code> and <code>client</code>, or one you registered such as <code>team</code>. A subject kind is your data, not a fixed list.</p>
+     * <p>The kind of subject: <code>user</code> (the principal), or an ownership namespace registered in the app context, such as <code>org</code>, <code>client</code> or <code>team</code>. A subject kind is your data, not a fixed list.</p>
      */
     @JsonSetter(
         value = "type",

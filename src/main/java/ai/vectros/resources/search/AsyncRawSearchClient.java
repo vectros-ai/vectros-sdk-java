@@ -13,6 +13,8 @@ import ai.vectros.core.VectrosApiException;
 import ai.vectros.core.VectrosApiHttpResponse;
 import ai.vectros.errors.BadRequestError;
 import ai.vectros.errors.ForbiddenError;
+import ai.vectros.errors.PaymentRequiredError;
+import ai.vectros.errors.ServiceUnavailableError;
 import ai.vectros.errors.TooManyRequestsError;
 import ai.vectros.resources.search.requests.SearchRequest;
 import ai.vectros.types.SearchResponse;
@@ -41,14 +43,14 @@ public class AsyncRawSearchClient {
   }
 
   /**
-   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>PartnerDocument</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
+   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>Document</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
    */
   public CompletableFuture<VectrosApiHttpResponse<SearchResponse>> content() {
     return content(SearchRequest.builder().build());
   }
 
   /**
-   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>PartnerDocument</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
+   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>Document</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
    */
   public CompletableFuture<VectrosApiHttpResponse<SearchResponse>> content(
       RequestOptions requestOptions) {
@@ -56,14 +58,14 @@ public class AsyncRawSearchClient {
   }
 
   /**
-   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>PartnerDocument</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
+   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>Document</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
    */
   public CompletableFuture<VectrosApiHttpResponse<SearchResponse>> content(SearchRequest request) {
     return content(request,null);
   }
 
   /**
-   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>PartnerDocument</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
+   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>Document</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
    */
   public CompletableFuture<VectrosApiHttpResponse<SearchResponse>> content(SearchRequest request,
       RequestOptions requestOptions) {
@@ -106,9 +108,13 @@ public class AsyncRawSearchClient {
               switch (response.code()) {
                 case 400:future.completeExceptionally(new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
                 return;
+                case 402:future.completeExceptionally(new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                return;
                 case 403:future.completeExceptionally(new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
                 return;
                 case 429:future.completeExceptionally(new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                return;
+                case 503:future.completeExceptionally(new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
                 return;
               }
             }

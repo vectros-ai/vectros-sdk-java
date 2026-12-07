@@ -112,7 +112,7 @@ public final class Credits {
   }
 
   /**
-   * @return The credits included in the period's price, above which usage counts as overage. Equals <code>limit</code> unless an overage agreement sets a different included amount. Null when the account has no monthly limit, and not reported to a token confined to some app contexts.
+   * @return The credits included in the period's price, above which usage counts as overage. Equals <code>limit</code> unless an overage agreement sets a different included amount. With an overage agreement that sets an included amount it is that amount, even when <code>limit</code> is null (no monthly limit). Otherwise null when the account has no monthly limit. Not reported to a token confined to some app contexts.
    */
   @JsonIgnore
   public Optional<Long> getIncludedCredits() {
@@ -123,7 +123,7 @@ public final class Credits {
   }
 
   /**
-   * @return Credits of overage for the period. With self-service overage it is the overage billed, at most your monthly budget, in whole credits rounded up as billed; for the current month it is what has been billed so far, so <code>used</code> can be past <code>limit</code> by more than it while recent usage is still being billed. With an overage agreement it is the usage past <code>includedCredits</code>, up to <code>admissionLimit</code>. Zero without overage. Not reported (null) to a token confined to some app contexts.
+   * @return Credits of overage for the period. With self-service overage it is the overage billed, at most your monthly budget, in whole credits rounded up as billed; for the current month it is what has been billed so far, so <code>used</code> can be past <code>limit</code> by more than it while recent usage is still being billed. With an overage agreement it is the usage past <code>includedCredits</code>, up to <code>admissionLimit</code> (without an upper bound when <code>admissionLimit</code> is null). Zero without overage. Not reported (null) to a token confined to some app contexts.
    */
   @JsonIgnore
   public Optional<Long> getOverage() {
@@ -375,7 +375,7 @@ public final class Credits {
     }
 
     /**
-     * <p>The credits included in the period's price, above which usage counts as overage. Equals <code>limit</code> unless an overage agreement sets a different included amount. Null when the account has no monthly limit, and not reported to a token confined to some app contexts.</p>
+     * <p>The credits included in the period's price, above which usage counts as overage. Equals <code>limit</code> unless an overage agreement sets a different included amount. With an overage agreement that sets an included amount it is that amount, even when <code>limit</code> is null (no monthly limit). Otherwise null when the account has no monthly limit. Not reported to a token confined to some app contexts.</p>
      */
     @JsonSetter(
         value = "includedCredits",
@@ -405,7 +405,7 @@ public final class Credits {
     }
 
     /**
-     * <p>Credits of overage for the period. With self-service overage it is the overage billed, at most your monthly budget, in whole credits rounded up as billed; for the current month it is what has been billed so far, so <code>used</code> can be past <code>limit</code> by more than it while recent usage is still being billed. With an overage agreement it is the usage past <code>includedCredits</code>, up to <code>admissionLimit</code>. Zero without overage. Not reported (null) to a token confined to some app contexts.</p>
+     * <p>Credits of overage for the period. With self-service overage it is the overage billed, at most your monthly budget, in whole credits rounded up as billed; for the current month it is what has been billed so far, so <code>used</code> can be past <code>limit</code> by more than it while recent usage is still being billed. With an overage agreement it is the usage past <code>includedCredits</code>, up to <code>admissionLimit</code> (without an upper bound when <code>admissionLimit</code> is null). Zero without overage. Not reported (null) to a token confined to some app contexts.</p>
      */
     @JsonSetter(
         value = "overage",

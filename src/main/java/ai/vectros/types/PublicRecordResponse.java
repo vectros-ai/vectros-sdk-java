@@ -78,7 +78,7 @@ public final class PublicRecordResponse {
   }
 
   /**
-   * @return When the record was created (ISO-8601).
+   * @return When the record was first published (ISO-8601). For a type whose public view is in record mode, when the record was created. For a projection type, when its current public copy was first written: it stays the same while the record stays published, and a record published again after being unpublished gets a new value. Search by it with <code>publishedAfter</code> and <code>publishedBefore</code>.
    */
   @JsonProperty("publishedAt")
   public Optional<String> getPublishedAt() {
@@ -214,7 +214,7 @@ public final class PublicRecordResponse {
     }
 
     /**
-     * <p>When the record was created (ISO-8601).</p>
+     * <p>When the record was first published (ISO-8601). For a type whose public view is in record mode, when the record was created. For a projection type, when its current public copy was first written: it stays the same while the record stays published, and a record published again after being unpublished gets a new value. Search by it with <code>publishedAfter</code> and <code>publishedBefore</code>.</p>
      */
     @JsonSetter(
         value = "publishedAt",

@@ -52,6 +52,10 @@ public final class UsageReportResponse {
 
   private final Optional<List<ContextDetail>> contexts;
 
+  private final Optional<LimitsSection> limits;
+
+  private final Optional<RefusalsSection> refusals;
+
   private final Map<String, Object> additionalProperties;
 
   private UsageReportResponse(Optional<String> period, Optional<Credits> credits,
@@ -60,7 +64,8 @@ public final class UsageReportResponse {
       Optional<IdentitySection> identity, Optional<InferenceSection> inference,
       Optional<ReadsSection> reads, Optional<ExecutionSection> execution,
       Optional<GeocodingSection> geocoding, Optional<Tenants> tenants,
-      Optional<List<ContextDetail>> contexts, Map<String, Object> additionalProperties) {
+      Optional<List<ContextDetail>> contexts, Optional<LimitsSection> limits,
+      Optional<RefusalsSection> refusals, Map<String, Object> additionalProperties) {
     this.period = period;
     this.credits = credits;
     this.search = search;
@@ -74,6 +79,8 @@ public final class UsageReportResponse {
     this.geocoding = geocoding;
     this.tenants = tenants;
     this.contexts = contexts;
+    this.limits = limits;
+    this.refusals = refusals;
     this.additionalProperties = additionalProperties;
   }
 
@@ -148,6 +155,16 @@ public final class UsageReportResponse {
     return contexts;
   }
 
+  @JsonProperty("limits")
+  public Optional<LimitsSection> getLimits() {
+    return limits;
+  }
+
+  @JsonProperty("refusals")
+  public Optional<RefusalsSection> getRefusals() {
+    return refusals;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -160,12 +177,12 @@ public final class UsageReportResponse {
   }
 
   private boolean equalTo(UsageReportResponse other) {
-    return period.equals(other.period) && credits.equals(other.credits) && search.equals(other.search) && documents.equals(other.documents) && records.equals(other.records) && readAccess.equals(other.readAccess) && identity.equals(other.identity) && inference.equals(other.inference) && reads.equals(other.reads) && execution.equals(other.execution) && geocoding.equals(other.geocoding) && tenants.equals(other.tenants) && contexts.equals(other.contexts);
+    return period.equals(other.period) && credits.equals(other.credits) && search.equals(other.search) && documents.equals(other.documents) && records.equals(other.records) && readAccess.equals(other.readAccess) && identity.equals(other.identity) && inference.equals(other.inference) && reads.equals(other.reads) && execution.equals(other.execution) && geocoding.equals(other.geocoding) && tenants.equals(other.tenants) && contexts.equals(other.contexts) && limits.equals(other.limits) && refusals.equals(other.refusals);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.period, this.credits, this.search, this.documents, this.records, this.readAccess, this.identity, this.inference, this.reads, this.execution, this.geocoding, this.tenants, this.contexts);
+    return Objects.hash(this.period, this.credits, this.search, this.documents, this.records, this.readAccess, this.identity, this.inference, this.reads, this.execution, this.geocoding, this.tenants, this.contexts, this.limits, this.refusals);
   }
 
   @java.lang.Override
@@ -207,6 +224,10 @@ public final class UsageReportResponse {
 
     private Optional<List<ContextDetail>> contexts = Optional.empty();
 
+    private Optional<LimitsSection> limits = Optional.empty();
+
+    private Optional<RefusalsSection> refusals = Optional.empty();
+
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -227,6 +248,8 @@ public final class UsageReportResponse {
       geocoding(other.getGeocoding());
       tenants(other.getTenants());
       contexts(other.getContexts());
+      limits(other.getLimits());
+      refusals(other.getRefusals());
       return this;
     }
 
@@ -418,8 +441,36 @@ public final class UsageReportResponse {
       return this;
     }
 
+    @JsonSetter(
+        value = "limits",
+        nulls = Nulls.SKIP
+    )
+    public Builder limits(Optional<LimitsSection> limits) {
+      this.limits = limits;
+      return this;
+    }
+
+    public Builder limits(LimitsSection limits) {
+      this.limits = Optional.ofNullable(limits);
+      return this;
+    }
+
+    @JsonSetter(
+        value = "refusals",
+        nulls = Nulls.SKIP
+    )
+    public Builder refusals(Optional<RefusalsSection> refusals) {
+      this.refusals = refusals;
+      return this;
+    }
+
+    public Builder refusals(RefusalsSection refusals) {
+      this.refusals = Optional.ofNullable(refusals);
+      return this;
+    }
+
     public UsageReportResponse build() {
-      return new UsageReportResponse(period, credits, search, documents, records, readAccess, identity, inference, reads, execution, geocoding, tenants, contexts, additionalProperties);
+      return new UsageReportResponse(period, credits, search, documents, records, readAccess, identity, inference, reads, execution, geocoding, tenants, contexts, limits, refusals, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

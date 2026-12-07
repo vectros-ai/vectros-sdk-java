@@ -43,12 +43,14 @@ public final class ExportRequest {
 
   private final Optional<Boolean> includeAuditHistory;
 
+  private final Optional<Boolean> revealSensitive;
+
   private final Map<String, Object> additionalProperties;
 
   private ExportRequest(Optional<ExportRequestScope> scope, Optional<String> subjectType,
       Optional<String> subjectId, Optional<String> externalId, Optional<List<String>> contextScope,
       Optional<ExportRequestFormat> format, Optional<Boolean> includeAuditHistory,
-      Map<String, Object> additionalProperties) {
+      Optional<Boolean> revealSensitive, Map<String, Object> additionalProperties) {
     this.scope = scope;
     this.subjectType = subjectType;
     this.subjectId = subjectId;
@@ -56,11 +58,12 @@ public final class ExportRequest {
     this.contextScope = contextScope;
     this.format = format;
     this.includeAuditHistory = includeAuditHistory;
+    this.revealSensitive = revealSensitive;
     this.additionalProperties = additionalProperties;
   }
 
   /**
-   * @return What to export. <code>tenant</code> (the default) exports all of your account's data across the requested contexts; <code>subject</code> exports a single end-subject's data (for example, to satisfy a one-person data-portability request).
+   * @return What to export. <code>tenant</code> (the default) exports the data of the API key's environment (live or test): every context in it and its tenant-wide rows, or only the contexts listed in <code>contextScope</code>. <code>subject</code> (a single end-subject's data, for example to answer a one-person access request) is not available yet and will be supported in a later release; until then it answers 501.
    */
   @JsonProperty("scope")
   public Optional<ExportRequestScope> getScope() {
@@ -68,7 +71,7 @@ public final class ExportRequest {
   }
 
   /**
-   * @return The kind of subject to export: <code>user</code> for a person, or an ownership namespace such as <code>org</code> or <code>client</code> — including a custom namespace you have defined. Required only when <code>scope</code> is <code>subject</code>.
+   * @return The kind of subject to export: <code>user</code> for a person, or an entity-backed namespace such as <code>org</code> or <code>client</code>, including one you have defined. A namespace with no entities (a plain label) cannot be a subject. Required only when <code>scope</code> is <code>subject</code>.
    */
   @JsonProperty("subjectType")
   public Optional<String> getSubjectType() {
@@ -92,7 +95,7 @@ public final class ExportRequest {
   }
 
   /**
-   * @return The contexts to export. Omit or leave empty to export all of your contexts. Each listed context is exported and reported separately in the manifest.
+   * @return The contexts to export. Omit it to export every context in the API key's environment and its tenant-wide data (users, namespaces, identity providers). With a list, only those contexts are exported (a context export). Each context is reported separately in the manifest; every id must name one of your contexts. An empty list, or a list of more than 100 contexts, is refused with 400.
    */
   @JsonProperty("contextScope")
   public Optional<List<String>> getContextScope() {
@@ -108,11 +111,19 @@ public final class ExportRequest {
   }
 
   /**
-   * @return Whether to also include the audit and version-history trail of the exported data, not just the current live rows. Defaults to false (live data only). Set true to also export the retained version history. This governs only the audit data — the live records are always included.
+   * @return Whether to also include the audit and version-history trail of the exported data. Exporting version history is not supported: leave it unset or false. A request with <code>true</code> is refused with 400. The live rows are always included.
    */
   @JsonProperty("includeAuditHistory")
   public Optional<Boolean> getIncludeAuditHistory() {
     return includeAuditHistory;
+  }
+
+  /**
+   * @return Whether to export the values of fields your schemas mark sensitive. Defaults to false: sensitive values are written as <code>[redacted]</code>, and the manifest lists the fields that were masked. Set true to export them in full; the export records that it revealed them. An export made without it cannot fully restore or migrate a schema with sensitive fields.
+   */
+  @JsonProperty("revealSensitive")
+  public Optional<Boolean> getRevealSensitive() {
+    return revealSensitive;
   }
 
   @java.lang.Override
@@ -127,12 +138,12 @@ public final class ExportRequest {
   }
 
   private boolean equalTo(ExportRequest other) {
-    return scope.equals(other.scope) && subjectType.equals(other.subjectType) && subjectId.equals(other.subjectId) && externalId.equals(other.externalId) && contextScope.equals(other.contextScope) && format.equals(other.format) && includeAuditHistory.equals(other.includeAuditHistory);
+    return scope.equals(other.scope) && subjectType.equals(other.subjectType) && subjectId.equals(other.subjectId) && externalId.equals(other.externalId) && contextScope.equals(other.contextScope) && format.equals(other.format) && includeAuditHistory.equals(other.includeAuditHistory) && revealSensitive.equals(other.revealSensitive);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.scope, this.subjectType, this.subjectId, this.externalId, this.contextScope, this.format, this.includeAuditHistory);
+    return Objects.hash(this.scope, this.subjectType, this.subjectId, this.externalId, this.contextScope, this.format, this.includeAuditHistory, this.revealSensitive);
   }
 
   @java.lang.Override
@@ -162,6 +173,8 @@ public final class ExportRequest {
 
     private Optional<Boolean> includeAuditHistory = Optional.empty();
 
+    private Optional<Boolean> revealSensitive = Optional.empty();
+
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -176,11 +189,12 @@ public final class ExportRequest {
       contextScope(other.getContextScope());
       format(other.getFormat());
       includeAuditHistory(other.getIncludeAuditHistory());
+      revealSensitive(other.getRevealSensitive());
       return this;
     }
 
     /**
-     * <p>What to export. <code>tenant</code> (the default) exports all of your account's data across the requested contexts; <code>subject</code> exports a single end-subject's data (for example, to satisfy a one-person data-portability request).</p>
+     * <p>What to export. <code>tenant</code> (the default) exports the data of the API key's environment (live or test): every context in it and its tenant-wide rows, or only the contexts listed in <code>contextScope</code>. <code>subject</code> (a single end-subject's data, for example to answer a one-person access request) is not available yet and will be supported in a later release; until then it answers 501.</p>
      */
     @JsonSetter(
         value = "scope",
@@ -197,7 +211,7 @@ public final class ExportRequest {
     }
 
     /**
-     * <p>The kind of subject to export: <code>user</code> for a person, or an ownership namespace such as <code>org</code> or <code>client</code> — including a custom namespace you have defined. Required only when <code>scope</code> is <code>subject</code>.</p>
+     * <p>The kind of subject to export: <code>user</code> for a person, or an entity-backed namespace such as <code>org</code> or <code>client</code>, including one you have defined. A namespace with no entities (a plain label) cannot be a subject. Required only when <code>scope</code> is <code>subject</code>.</p>
      */
     @JsonSetter(
         value = "subjectType",
@@ -248,7 +262,7 @@ public final class ExportRequest {
     }
 
     /**
-     * <p>The contexts to export. Omit or leave empty to export all of your contexts. Each listed context is exported and reported separately in the manifest.</p>
+     * <p>The contexts to export. Omit it to export every context in the API key's environment and its tenant-wide data (users, namespaces, identity providers). With a list, only those contexts are exported (a context export). Each context is reported separately in the manifest; every id must name one of your contexts. An empty list, or a list of more than 100 contexts, is refused with 400.</p>
      */
     @JsonSetter(
         value = "contextScope",
@@ -282,7 +296,7 @@ public final class ExportRequest {
     }
 
     /**
-     * <p>Whether to also include the audit and version-history trail of the exported data, not just the current live rows. Defaults to false (live data only). Set true to also export the retained version history. This governs only the audit data — the live records are always included.</p>
+     * <p>Whether to also include the audit and version-history trail of the exported data. Exporting version history is not supported: leave it unset or false. A request with <code>true</code> is refused with 400. The live rows are always included.</p>
      */
     @JsonSetter(
         value = "includeAuditHistory",
@@ -298,8 +312,25 @@ public final class ExportRequest {
       return this;
     }
 
+    /**
+     * <p>Whether to export the values of fields your schemas mark sensitive. Defaults to false: sensitive values are written as <code>[redacted]</code>, and the manifest lists the fields that were masked. Set true to export them in full; the export records that it revealed them. An export made without it cannot fully restore or migrate a schema with sensitive fields.</p>
+     */
+    @JsonSetter(
+        value = "revealSensitive",
+        nulls = Nulls.SKIP
+    )
+    public Builder revealSensitive(Optional<Boolean> revealSensitive) {
+      this.revealSensitive = revealSensitive;
+      return this;
+    }
+
+    public Builder revealSensitive(Boolean revealSensitive) {
+      this.revealSensitive = Optional.ofNullable(revealSensitive);
+      return this;
+    }
+
     public ExportRequest build() {
-      return new ExportRequest(scope, subjectType, subjectId, externalId, contextScope, format, includeAuditHistory, additionalProperties);
+      return new ExportRequest(scope, subjectType, subjectId, externalId, contextScope, format, includeAuditHistory, revealSensitive, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

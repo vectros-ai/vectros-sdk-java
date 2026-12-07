@@ -74,7 +74,7 @@ public final class GetAccessLogRequest {
   }
 
   /**
-   * @return Kind of subject to account for: <code>user</code>, or any ownership namespace — the built-in <code>org</code> and <code>client</code>, or one you registered such as <code>team</code>. A subject kind is your data, not a fixed list.
+   * @return Kind of subject to account for: <code>user</code>, or any ownership namespace registered in the app context, such as <code>org</code>, <code>client</code> or <code>team</code>. A subject kind is your data, not a fixed list.
    */
   @JsonProperty("subjectType")
   public Optional<String> getSubjectType() {
@@ -114,7 +114,7 @@ public final class GetAccessLogRequest {
   }
 
   /**
-   * @return Restrict to a single action: <code>read</code>, <code>list</code>, <code>lookup</code>, <code>search</code>, or <code>rag</code>.
+   * @return Restrict to a single action: <code>read</code>, <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code>.
    */
   @JsonProperty("action")
   public Optional<String> getAction() {
@@ -249,7 +249,7 @@ public final class GetAccessLogRequest {
     }
 
     /**
-     * <p>Kind of subject to account for: <code>user</code>, or any ownership namespace — the built-in <code>org</code> and <code>client</code>, or one you registered such as <code>team</code>. A subject kind is your data, not a fixed list.</p>
+     * <p>Kind of subject to account for: <code>user</code>, or any ownership namespace registered in the app context, such as <code>org</code>, <code>client</code> or <code>team</code>. A subject kind is your data, not a fixed list.</p>
      */
     @JsonSetter(
         value = "subjectType",
@@ -334,7 +334,7 @@ public final class GetAccessLogRequest {
     }
 
     /**
-     * <p>Restrict to a single action: <code>read</code>, <code>list</code>, <code>lookup</code>, <code>search</code>, or <code>rag</code>.</p>
+     * <p>Restrict to a single action: <code>read</code>, <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code>.</p>
      */
     @JsonSetter(
         value = "action",

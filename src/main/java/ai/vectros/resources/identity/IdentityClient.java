@@ -234,14 +234,14 @@ public class IdentityClient {
   }
 
   /**
-   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted in the history. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
+   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
    */
   public ModelDataVersionPage getEntityVersions(String namespace, String id) {
     return this.rawClient.getEntityVersions(namespace, id).body();
   }
 
   /**
-   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted in the history. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
+   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
    */
   public ModelDataVersionPage getEntityVersions(String namespace, String id,
       RequestOptions requestOptions) {
@@ -249,7 +249,7 @@ public class IdentityClient {
   }
 
   /**
-   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted in the history. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
+   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
    */
   public ModelDataVersionPage getEntityVersions(String namespace, String id,
       GetEntityVersionsRequest request) {
@@ -257,7 +257,7 @@ public class IdentityClient {
   }
 
   /**
-   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted in the history. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
+   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
    */
   public ModelDataVersionPage getEntityVersions(String namespace, String id,
       GetEntityVersionsRequest request, RequestOptions requestOptions) {
@@ -581,28 +581,28 @@ public class IdentityClient {
   }
 
   /**
-   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted in every historical version. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
    */
   public ModelDataVersionPage getUserVersions(String id) {
     return this.rawClient.getUserVersions(id).body();
   }
 
   /**
-   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted in every historical version. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
    */
   public ModelDataVersionPage getUserVersions(String id, RequestOptions requestOptions) {
     return this.rawClient.getUserVersions(id, requestOptions).body();
   }
 
   /**
-   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted in every historical version. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
    */
   public ModelDataVersionPage getUserVersions(String id, GetUserVersionsRequest request) {
     return this.rawClient.getUserVersions(id, request).body();
   }
 
   /**
-   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted in every historical version. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
    */
   public ModelDataVersionPage getUserVersions(String id, GetUserVersionsRequest request,
       RequestOptions requestOptions) {

@@ -113,7 +113,7 @@ public final class LookupRecordsRequest {
   }
 
   /**
-   * @return Inclusive lower bound of a range lookup (requires <code>to</code>; non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.
+   * @return Inclusive lower bound of a range lookup (requires <code>to</code>; range-enabled, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.
    */
   @JsonProperty("from")
   public Optional<String> getFrom() {
@@ -129,7 +129,7 @@ public final class LookupRecordsRequest {
   }
 
   /**
-   * @return Prefix to match (string, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.
+   * @return Prefix to match (range-enabled, non-sensitive string fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.
    */
   @JsonProperty("prefix")
   public Optional<String> getPrefix() {
@@ -177,7 +177,7 @@ public final class LookupRecordsRequest {
   }
 
   /**
-   * @return Sort direction by the field's value: <code>asc</code> (ascending, the default) or <code>desc</code> (descending).
+   * @return Sort direction: by the field's value for a range or prefix lookup, by the lookup's sort key for an exact-match lookup (by record key on a <code>rangeEnabled</code> field). <code>asc</code> (the default) or <code>desc</code>.
    */
   @JsonProperty("order")
   public Optional<LookupRecordsRequestOrder> getOrder() {
@@ -254,7 +254,7 @@ public final class LookupRecordsRequest {
     _FinalStage value(String value);
 
     /**
-     * <p>Inclusive lower bound of a range lookup (requires <code>to</code>; non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.</p>
+     * <p>Inclusive lower bound of a range lookup (requires <code>to</code>; range-enabled, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.</p>
      */
     _FinalStage from(Optional<String> from);
 
@@ -268,7 +268,7 @@ public final class LookupRecordsRequest {
     _FinalStage to(String to);
 
     /**
-     * <p>Prefix to match (string, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.</p>
+     * <p>Prefix to match (range-enabled, non-sensitive string fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.</p>
      */
     _FinalStage prefix(Optional<String> prefix);
 
@@ -310,7 +310,7 @@ public final class LookupRecordsRequest {
     _FinalStage includePayload(String includePayload);
 
     /**
-     * <p>Sort direction by the field's value: <code>asc</code> (ascending, the default) or <code>desc</code> (descending).</p>
+     * <p>Sort direction: by the field's value for a range or prefix lookup, by the lookup's sort key for an exact-match lookup (by record key on a <code>rangeEnabled</code> field). <code>asc</code> (the default) or <code>desc</code>.</p>
      */
     _FinalStage order(Optional<LookupRecordsRequestOrder> order);
 
@@ -396,7 +396,7 @@ public final class LookupRecordsRequest {
     }
 
     /**
-     * <p>Sort direction by the field's value: <code>asc</code> (ascending, the default) or <code>desc</code> (descending).</p>
+     * <p>Sort direction: by the field's value for a range or prefix lookup, by the lookup's sort key for an exact-match lookup (by record key on a <code>rangeEnabled</code> field). <code>asc</code> (the default) or <code>desc</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -406,7 +406,7 @@ public final class LookupRecordsRequest {
     }
 
     /**
-     * <p>Sort direction by the field's value: <code>asc</code> (ascending, the default) or <code>desc</code> (descending).</p>
+     * <p>Sort direction: by the field's value for a range or prefix lookup, by the lookup's sort key for an exact-match lookup (by record key on a <code>rangeEnabled</code> field). <code>asc</code> (the default) or <code>desc</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -534,7 +534,7 @@ public final class LookupRecordsRequest {
     }
 
     /**
-     * <p>Prefix to match (string, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.</p>
+     * <p>Prefix to match (range-enabled, non-sensitive string fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -544,7 +544,7 @@ public final class LookupRecordsRequest {
     }
 
     /**
-     * <p>Prefix to match (string, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.</p>
+     * <p>Prefix to match (range-enabled, non-sensitive string fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -580,7 +580,7 @@ public final class LookupRecordsRequest {
     }
 
     /**
-     * <p>Inclusive lower bound of a range lookup (requires <code>to</code>; non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.</p>
+     * <p>Inclusive lower bound of a range lookup (requires <code>to</code>; range-enabled, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -590,7 +590,7 @@ public final class LookupRecordsRequest {
     }
 
     /**
-     * <p>Inclusive lower bound of a range lookup (requires <code>to</code>; non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.</p>
+     * <p>Inclusive lower bound of a range lookup (requires <code>to</code>; range-enabled, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(

@@ -10,7 +10,7 @@ import java.lang.Object;
 import java.lang.String;
 
 public final class SearchResultSourceType {
-  public static final SearchResultSourceType PARTNER_DOCUMENT = new SearchResultSourceType(Value.PARTNER_DOCUMENT, "PartnerDocument");
+  public static final SearchResultSourceType DOCUMENT = new SearchResultSourceType(Value.DOCUMENT, "Document");
 
   public static final SearchResultSourceType GENERIC_RECORD = new SearchResultSourceType(Value.GENERIC_RECORD, "GenericRecord");
 
@@ -46,8 +46,8 @@ public final class SearchResultSourceType {
 
   public <T> T visit(Visitor<T> visitor) {
     switch (value) {
-      case PARTNER_DOCUMENT:
-        return visitor.visitPartnerDocument();
+      case DOCUMENT:
+        return visitor.visitDocument();
       case GENERIC_RECORD:
         return visitor.visitGenericRecord();
       case UNKNOWN:
@@ -61,8 +61,8 @@ public final class SearchResultSourceType {
   )
   public static SearchResultSourceType valueOf(String value) {
     switch (value) {
-      case "PartnerDocument":
-        return PARTNER_DOCUMENT;
+      case "Document":
+        return DOCUMENT;
       case "GenericRecord":
         return GENERIC_RECORD;
       default:
@@ -71,7 +71,7 @@ public final class SearchResultSourceType {
   }
 
   public enum Value {
-    PARTNER_DOCUMENT,
+    DOCUMENT,
 
     GENERIC_RECORD,
 
@@ -79,7 +79,7 @@ public final class SearchResultSourceType {
   }
 
   public interface Visitor<T> {
-    T visitPartnerDocument();
+    T visitDocument();
 
     T visitGenericRecord();
 

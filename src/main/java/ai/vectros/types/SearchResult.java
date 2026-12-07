@@ -138,7 +138,7 @@ public final class SearchResult {
   }
 
   /**
-   * @return Indicates what kind of source item this result came from: <code>PartnerDocument</code> for documents ingested via <code>POST /v1/documents</code> or <code>POST /v1/documents/upload</code>, and <code>GenericRecord</code> for typed records created via <code>POST /v1/records</code>. Use this to branch when rendering a mix of documents and records from a unified search.
+   * @return Indicates what kind of source item this result came from: <code>Document</code> for documents ingested via <code>POST /v1/documents</code> or <code>POST /v1/documents/upload</code>, and <code>GenericRecord</code> for typed records created via <code>POST /v1/records</code>. Use this to branch when rendering a mix of documents and records from a unified search.
    */
   @JsonProperty("sourceType")
   public Optional<SearchResultSourceType> getSourceType() {
@@ -385,7 +385,7 @@ public final class SearchResult {
     }
 
     /**
-     * <p>Indicates what kind of source item this result came from: <code>PartnerDocument</code> for documents ingested via <code>POST /v1/documents</code> or <code>POST /v1/documents/upload</code>, and <code>GenericRecord</code> for typed records created via <code>POST /v1/records</code>. Use this to branch when rendering a mix of documents and records from a unified search.</p>
+     * <p>Indicates what kind of source item this result came from: <code>Document</code> for documents ingested via <code>POST /v1/documents</code> or <code>POST /v1/documents/upload</code>, and <code>GenericRecord</code> for typed records created via <code>POST /v1/records</code>. Use this to branch when rendering a mix of documents and records from a unified search.</p>
      */
     @JsonSetter(
         value = "sourceType",

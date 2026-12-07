@@ -16,6 +16,7 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -47,6 +48,8 @@ public final class ExportRequestResponse {
 
   private final Optional<ExportManifest> manifest;
 
+  private final Optional<List<ExportVolume>> volumes;
+
   private final Map<String, Object> additionalProperties;
 
   private ExportRequestResponse(Optional<String> exportJobId,
@@ -54,7 +57,7 @@ public final class ExportRequestResponse {
       Optional<String> subjectType, Optional<String> subjectId, Optional<String> createdAt,
       Optional<String> completedAt, Optional<String> downloadUrl, Optional<String> expiresAt,
       Optional<String> failureReason, Optional<ExportManifest> manifest,
-      Map<String, Object> additionalProperties) {
+      Optional<List<ExportVolume>> volumes, Map<String, Object> additionalProperties) {
     this.exportJobId = exportJobId;
     this.status = status;
     this.scope = scope;
@@ -66,6 +69,7 @@ public final class ExportRequestResponse {
     this.expiresAt = expiresAt;
     this.failureReason = failureReason;
     this.manifest = manifest;
+    this.volumes = volumes;
     this.additionalProperties = additionalProperties;
   }
 
@@ -94,7 +98,7 @@ public final class ExportRequestResponse {
   }
 
   /**
-   * @return For a <code>subject</code>-scoped export, the kind of subject that was exported — <code>user</code>, or an ownership namespace such as <code>org</code> or <code>client</code> (echoed back). Null for a <code>tenant</code>-scoped export.
+   * @return For a <code>subject</code>-scoped export, the kind of subject that was exported — <code>user</code>, or an entity-backed namespace such as <code>org</code> or <code>client</code> (echoed back). Null for a <code>tenant</code>-scoped export.
    */
   @JsonProperty("subjectType")
   public Optional<String> getSubjectType() {
@@ -126,7 +130,7 @@ public final class ExportRequestResponse {
   }
 
   /**
-   * @return Short-lived presigned URL for downloading the serialized export payload. Present once <code>status</code> is <code>completed</code>; null while the job is accepted or processing. Treat it as a secret — anyone with the URL can download the data until it expires.
+   * @return Short-lived presigned URL for the export's <code>manifest.json</code>, which lists every volume and every file in it with its size and SHA-256. Present once <code>status</code> is <code>completed</code> and while the export is kept (7 days); null otherwise. Treat it as a secret — anyone with the URL can download it until it expires.
    */
   @JsonProperty("downloadUrl")
   public Optional<String> getDownloadUrl() {
@@ -134,7 +138,7 @@ public final class ExportRequestResponse {
   }
 
   /**
-   * @return When the presigned download URL expires, as an ISO-8601 UTC timestamp. Poll the job again after this time to obtain a fresh URL. Null until <code>status</code> is <code>completed</code>.
+   * @return The latest time the download URLs can be used, as an ISO-8601 UTC timestamp; a URL can stop working before it. Poll the job again for fresh URLs. Null until <code>status</code> is <code>completed</code>.
    */
   @JsonProperty("expiresAt")
   public Optional<String> getExpiresAt() {
@@ -142,7 +146,7 @@ public final class ExportRequestResponse {
   }
 
   /**
-   * @return Reason the export failed, suitable for display or programmatic handling. Present only when <code>status</code> is <code>failed</code>; null otherwise.
+   * @return Reason the export failed, when <code>status</code> is <code>failed</code>: <code>size_limit_exceeded</code> (past the plan's export size), <code>time_limit_exceeded</code> (still running 2 days after it was accepted), <code>account_not_active</code> (the account was suspended or closed while it ran) or <code>internal_error</code> (a platform failure: not counted toward the daily number of exports). A failed export is never charged. Null otherwise.
    */
   @JsonProperty("failureReason")
   public Optional<String> getFailureReason() {
@@ -152,6 +156,14 @@ public final class ExportRequestResponse {
   @JsonProperty("manifest")
   public Optional<ExportManifest> getManifest() {
     return manifest;
+  }
+
+  /**
+   * @return The export's volumes, each with its own short-lived download URL. Present once <code>status</code> is <code>completed</code> and while the export is kept (7 days).
+   */
+  @JsonProperty("volumes")
+  public Optional<List<ExportVolume>> getVolumes() {
+    return volumes;
   }
 
   @java.lang.Override
@@ -166,12 +178,12 @@ public final class ExportRequestResponse {
   }
 
   private boolean equalTo(ExportRequestResponse other) {
-    return exportJobId.equals(other.exportJobId) && status.equals(other.status) && scope.equals(other.scope) && subjectType.equals(other.subjectType) && subjectId.equals(other.subjectId) && createdAt.equals(other.createdAt) && completedAt.equals(other.completedAt) && downloadUrl.equals(other.downloadUrl) && expiresAt.equals(other.expiresAt) && failureReason.equals(other.failureReason) && manifest.equals(other.manifest);
+    return exportJobId.equals(other.exportJobId) && status.equals(other.status) && scope.equals(other.scope) && subjectType.equals(other.subjectType) && subjectId.equals(other.subjectId) && createdAt.equals(other.createdAt) && completedAt.equals(other.completedAt) && downloadUrl.equals(other.downloadUrl) && expiresAt.equals(other.expiresAt) && failureReason.equals(other.failureReason) && manifest.equals(other.manifest) && volumes.equals(other.volumes);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.exportJobId, this.status, this.scope, this.subjectType, this.subjectId, this.createdAt, this.completedAt, this.downloadUrl, this.expiresAt, this.failureReason, this.manifest);
+    return Objects.hash(this.exportJobId, this.status, this.scope, this.subjectType, this.subjectId, this.createdAt, this.completedAt, this.downloadUrl, this.expiresAt, this.failureReason, this.manifest, this.volumes);
   }
 
   @java.lang.Override
@@ -209,6 +221,8 @@ public final class ExportRequestResponse {
 
     private Optional<ExportManifest> manifest = Optional.empty();
 
+    private Optional<List<ExportVolume>> volumes = Optional.empty();
+
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -227,6 +241,7 @@ public final class ExportRequestResponse {
       expiresAt(other.getExpiresAt());
       failureReason(other.getFailureReason());
       manifest(other.getManifest());
+      volumes(other.getVolumes());
       return this;
     }
 
@@ -282,7 +297,7 @@ public final class ExportRequestResponse {
     }
 
     /**
-     * <p>For a <code>subject</code>-scoped export, the kind of subject that was exported — <code>user</code>, or an ownership namespace such as <code>org</code> or <code>client</code> (echoed back). Null for a <code>tenant</code>-scoped export.</p>
+     * <p>For a <code>subject</code>-scoped export, the kind of subject that was exported — <code>user</code>, or an entity-backed namespace such as <code>org</code> or <code>client</code> (echoed back). Null for a <code>tenant</code>-scoped export.</p>
      */
     @JsonSetter(
         value = "subjectType",
@@ -350,7 +365,7 @@ public final class ExportRequestResponse {
     }
 
     /**
-     * <p>Short-lived presigned URL for downloading the serialized export payload. Present once <code>status</code> is <code>completed</code>; null while the job is accepted or processing. Treat it as a secret — anyone with the URL can download the data until it expires.</p>
+     * <p>Short-lived presigned URL for the export's <code>manifest.json</code>, which lists every volume and every file in it with its size and SHA-256. Present once <code>status</code> is <code>completed</code> and while the export is kept (7 days); null otherwise. Treat it as a secret — anyone with the URL can download it until it expires.</p>
      */
     @JsonSetter(
         value = "downloadUrl",
@@ -367,7 +382,7 @@ public final class ExportRequestResponse {
     }
 
     /**
-     * <p>When the presigned download URL expires, as an ISO-8601 UTC timestamp. Poll the job again after this time to obtain a fresh URL. Null until <code>status</code> is <code>completed</code>.</p>
+     * <p>The latest time the download URLs can be used, as an ISO-8601 UTC timestamp; a URL can stop working before it. Poll the job again for fresh URLs. Null until <code>status</code> is <code>completed</code>.</p>
      */
     @JsonSetter(
         value = "expiresAt",
@@ -384,7 +399,7 @@ public final class ExportRequestResponse {
     }
 
     /**
-     * <p>Reason the export failed, suitable for display or programmatic handling. Present only when <code>status</code> is <code>failed</code>; null otherwise.</p>
+     * <p>Reason the export failed, when <code>status</code> is <code>failed</code>: <code>size_limit_exceeded</code> (past the plan's export size), <code>time_limit_exceeded</code> (still running 2 days after it was accepted), <code>account_not_active</code> (the account was suspended or closed while it ran) or <code>internal_error</code> (a platform failure: not counted toward the daily number of exports). A failed export is never charged. Null otherwise.</p>
      */
     @JsonSetter(
         value = "failureReason",
@@ -414,8 +429,25 @@ public final class ExportRequestResponse {
       return this;
     }
 
+    /**
+     * <p>The export's volumes, each with its own short-lived download URL. Present once <code>status</code> is <code>completed</code> and while the export is kept (7 days).</p>
+     */
+    @JsonSetter(
+        value = "volumes",
+        nulls = Nulls.SKIP
+    )
+    public Builder volumes(Optional<List<ExportVolume>> volumes) {
+      this.volumes = volumes;
+      return this;
+    }
+
+    public Builder volumes(List<ExportVolume> volumes) {
+      this.volumes = Optional.ofNullable(volumes);
+      return this;
+    }
+
     public ExportRequestResponse build() {
-      return new ExportRequestResponse(exportJobId, status, scope, subjectType, subjectId, createdAt, completedAt, downloadUrl, expiresAt, failureReason, manifest, additionalProperties);
+      return new ExportRequestResponse(exportJobId, status, scope, subjectType, subjectId, createdAt, completedAt, downloadUrl, expiresAt, failureReason, manifest, volumes, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

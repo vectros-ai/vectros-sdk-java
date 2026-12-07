@@ -14,6 +14,7 @@ import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.lang.Integer;
+import java.lang.Long;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -40,12 +41,23 @@ public final class RunErrorBody {
 
   private final Optional<String> resetsAt;
 
+  private final Optional<Long> limit;
+
+  private final Optional<String> meterId;
+
+  private final Optional<Long> currentUsage;
+
+  private final Optional<String> limitType;
+
+  private final Optional<String> limitName;
+
   private final Map<String, Object> additionalProperties;
 
   private RunErrorBody(Optional<String> message, Optional<String> errorCode,
       Optional<Integer> statusCode, Optional<String> runId, Optional<String> status,
-      Optional<String> period, Optional<String> resetsAt,
-      Map<String, Object> additionalProperties) {
+      Optional<String> period, Optional<String> resetsAt, Optional<Long> limit,
+      Optional<String> meterId, Optional<Long> currentUsage, Optional<String> limitType,
+      Optional<String> limitName, Map<String, Object> additionalProperties) {
     this.message = message;
     this.errorCode = errorCode;
     this.statusCode = statusCode;
@@ -53,6 +65,11 @@ public final class RunErrorBody {
     this.status = status;
     this.period = period;
     this.resetsAt = resetsAt;
+    this.limit = limit;
+    this.meterId = meterId;
+    this.currentUsage = currentUsage;
+    this.limitType = limitType;
+    this.limitName = limitName;
     this.additionalProperties = additionalProperties;
   }
 
@@ -112,6 +129,46 @@ public final class RunErrorBody {
     return resetsAt;
   }
 
+  /**
+   * @return With <code>CONCURRENT_RUN_CAP</code>: the value of the cap that was reached. With <code>RATE_LIMITED</code> or <code>PRINCIPAL_BURST_EXCEEDED</code>: the per-minute limit. With <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>: the limit that was reached.
+   */
+  @JsonProperty("limit")
+  public Optional<Long> getLimit() {
+    return limit;
+  }
+
+  /**
+   * @return With <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>: the meter whose limit was reached.
+   */
+  @JsonProperty("meterId")
+  public Optional<String> getMeterId() {
+    return meterId;
+  }
+
+  /**
+   * @return With <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>: the usage counted in the period.
+   */
+  @JsonProperty("currentUsage")
+  public Optional<Long> getCurrentUsage() {
+    return currentUsage;
+  }
+
+  /**
+   * @return <code>concurrency</code> with <code>CONCURRENT_RUN_CAP</code>; <code>rate</code> with <code>RATE_LIMITED</code> or <code>PRINCIPAL_BURST_EXCEEDED</code>.
+   */
+  @JsonProperty("limitType")
+  public Optional<String> getLimitType() {
+    return limitType;
+  }
+
+  /**
+   * @return With <code>CONCURRENT_RUN_CAP</code>: which cap was reached, by its name in the usage report's <code>limits</code> section: <code>concurrentRuns</code> (the environment's) or <code>concurrentRunsPerUser</code> (one user's).
+   */
+  @JsonProperty("limitName")
+  public Optional<String> getLimitName() {
+    return limitName;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -124,12 +181,12 @@ public final class RunErrorBody {
   }
 
   private boolean equalTo(RunErrorBody other) {
-    return message.equals(other.message) && errorCode.equals(other.errorCode) && statusCode.equals(other.statusCode) && runId.equals(other.runId) && status.equals(other.status) && period.equals(other.period) && resetsAt.equals(other.resetsAt);
+    return message.equals(other.message) && errorCode.equals(other.errorCode) && statusCode.equals(other.statusCode) && runId.equals(other.runId) && status.equals(other.status) && period.equals(other.period) && resetsAt.equals(other.resetsAt) && limit.equals(other.limit) && meterId.equals(other.meterId) && currentUsage.equals(other.currentUsage) && limitType.equals(other.limitType) && limitName.equals(other.limitName);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.message, this.errorCode, this.statusCode, this.runId, this.status, this.period, this.resetsAt);
+    return Objects.hash(this.message, this.errorCode, this.statusCode, this.runId, this.status, this.period, this.resetsAt, this.limit, this.meterId, this.currentUsage, this.limitType, this.limitName);
   }
 
   @java.lang.Override
@@ -159,6 +216,16 @@ public final class RunErrorBody {
 
     private Optional<String> resetsAt = Optional.empty();
 
+    private Optional<Long> limit = Optional.empty();
+
+    private Optional<String> meterId = Optional.empty();
+
+    private Optional<Long> currentUsage = Optional.empty();
+
+    private Optional<String> limitType = Optional.empty();
+
+    private Optional<String> limitName = Optional.empty();
+
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -173,6 +240,11 @@ public final class RunErrorBody {
       status(other.getStatus());
       period(other.getPeriod());
       resetsAt(other.getResetsAt());
+      limit(other.getLimit());
+      meterId(other.getMeterId());
+      currentUsage(other.getCurrentUsage());
+      limitType(other.getLimitType());
+      limitName(other.getLimitName());
       return this;
     }
 
@@ -295,8 +367,93 @@ public final class RunErrorBody {
       return this;
     }
 
+    /**
+     * <p>With <code>CONCURRENT_RUN_CAP</code>: the value of the cap that was reached. With <code>RATE_LIMITED</code> or <code>PRINCIPAL_BURST_EXCEEDED</code>: the per-minute limit. With <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>: the limit that was reached.</p>
+     */
+    @JsonSetter(
+        value = "limit",
+        nulls = Nulls.SKIP
+    )
+    public Builder limit(Optional<Long> limit) {
+      this.limit = limit;
+      return this;
+    }
+
+    public Builder limit(Long limit) {
+      this.limit = Optional.ofNullable(limit);
+      return this;
+    }
+
+    /**
+     * <p>With <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>: the meter whose limit was reached.</p>
+     */
+    @JsonSetter(
+        value = "meterId",
+        nulls = Nulls.SKIP
+    )
+    public Builder meterId(Optional<String> meterId) {
+      this.meterId = meterId;
+      return this;
+    }
+
+    public Builder meterId(String meterId) {
+      this.meterId = Optional.ofNullable(meterId);
+      return this;
+    }
+
+    /**
+     * <p>With <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>: the usage counted in the period.</p>
+     */
+    @JsonSetter(
+        value = "currentUsage",
+        nulls = Nulls.SKIP
+    )
+    public Builder currentUsage(Optional<Long> currentUsage) {
+      this.currentUsage = currentUsage;
+      return this;
+    }
+
+    public Builder currentUsage(Long currentUsage) {
+      this.currentUsage = Optional.ofNullable(currentUsage);
+      return this;
+    }
+
+    /**
+     * <p><code>concurrency</code> with <code>CONCURRENT_RUN_CAP</code>; <code>rate</code> with <code>RATE_LIMITED</code> or <code>PRINCIPAL_BURST_EXCEEDED</code>.</p>
+     */
+    @JsonSetter(
+        value = "limitType",
+        nulls = Nulls.SKIP
+    )
+    public Builder limitType(Optional<String> limitType) {
+      this.limitType = limitType;
+      return this;
+    }
+
+    public Builder limitType(String limitType) {
+      this.limitType = Optional.ofNullable(limitType);
+      return this;
+    }
+
+    /**
+     * <p>With <code>CONCURRENT_RUN_CAP</code>: which cap was reached, by its name in the usage report's <code>limits</code> section: <code>concurrentRuns</code> (the environment's) or <code>concurrentRunsPerUser</code> (one user's).</p>
+     */
+    @JsonSetter(
+        value = "limitName",
+        nulls = Nulls.SKIP
+    )
+    public Builder limitName(Optional<String> limitName) {
+      this.limitName = limitName;
+      return this;
+    }
+
+    public Builder limitName(String limitName) {
+      this.limitName = Optional.ofNullable(limitName);
+      return this;
+    }
+
     public RunErrorBody build() {
-      return new RunErrorBody(message, errorCode, statusCode, runId, status, period, resetsAt, additionalProperties);
+      return new RunErrorBody(message, errorCode, statusCode, runId, status, period, resetsAt, limit, meterId, currentUsage, limitType, limitName, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

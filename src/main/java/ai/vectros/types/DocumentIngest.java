@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import java.lang.Long;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -29,12 +30,22 @@ public final class DocumentIngest {
 
   private final Optional<CountAndCredits> file;
 
+  private final Optional<CountAndCredits> fileStored;
+
+  private final Optional<CountAndCredits> fileProcessed;
+
+  private final Optional<Long> fileRefused;
+
   private final Map<String, Object> additionalProperties;
 
   private DocumentIngest(Optional<CountAndCredits> text, Optional<CountAndCredits> file,
-      Map<String, Object> additionalProperties) {
+      Optional<CountAndCredits> fileStored, Optional<CountAndCredits> fileProcessed,
+      Optional<Long> fileRefused, Map<String, Object> additionalProperties) {
     this.text = text;
     this.file = file;
+    this.fileStored = fileStored;
+    this.fileProcessed = fileProcessed;
+    this.fileRefused = fileRefused;
     this.additionalProperties = additionalProperties;
   }
 
@@ -46,6 +57,24 @@ public final class DocumentIngest {
   @JsonProperty("file")
   public Optional<CountAndCredits> getFile() {
     return file;
+  }
+
+  @JsonProperty("fileStored")
+  public Optional<CountAndCredits> getFileStored() {
+    return fileStored;
+  }
+
+  @JsonProperty("fileProcessed")
+  public Optional<CountAndCredits> getFileProcessed() {
+    return fileProcessed;
+  }
+
+  /**
+   * @return Uploads refused after the file arrived this period because their upload price did not fit within the account's remaining limit for the period. Nothing was charged for them.
+   */
+  @JsonProperty("fileRefused")
+  public Optional<Long> getFileRefused() {
+    return fileRefused;
   }
 
   @java.lang.Override
@@ -60,12 +89,12 @@ public final class DocumentIngest {
   }
 
   private boolean equalTo(DocumentIngest other) {
-    return text.equals(other.text) && file.equals(other.file);
+    return text.equals(other.text) && file.equals(other.file) && fileStored.equals(other.fileStored) && fileProcessed.equals(other.fileProcessed) && fileRefused.equals(other.fileRefused);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.text, this.file);
+    return Objects.hash(this.text, this.file, this.fileStored, this.fileProcessed, this.fileRefused);
   }
 
   @java.lang.Override
@@ -85,6 +114,12 @@ public final class DocumentIngest {
 
     private Optional<CountAndCredits> file = Optional.empty();
 
+    private Optional<CountAndCredits> fileStored = Optional.empty();
+
+    private Optional<CountAndCredits> fileProcessed = Optional.empty();
+
+    private Optional<Long> fileRefused = Optional.empty();
+
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -94,6 +129,9 @@ public final class DocumentIngest {
     public Builder from(DocumentIngest other) {
       text(other.getText());
       file(other.getFile());
+      fileStored(other.getFileStored());
+      fileProcessed(other.getFileProcessed());
+      fileRefused(other.getFileRefused());
       return this;
     }
 
@@ -125,8 +163,53 @@ public final class DocumentIngest {
       return this;
     }
 
+    @JsonSetter(
+        value = "fileStored",
+        nulls = Nulls.SKIP
+    )
+    public Builder fileStored(Optional<CountAndCredits> fileStored) {
+      this.fileStored = fileStored;
+      return this;
+    }
+
+    public Builder fileStored(CountAndCredits fileStored) {
+      this.fileStored = Optional.ofNullable(fileStored);
+      return this;
+    }
+
+    @JsonSetter(
+        value = "fileProcessed",
+        nulls = Nulls.SKIP
+    )
+    public Builder fileProcessed(Optional<CountAndCredits> fileProcessed) {
+      this.fileProcessed = fileProcessed;
+      return this;
+    }
+
+    public Builder fileProcessed(CountAndCredits fileProcessed) {
+      this.fileProcessed = Optional.ofNullable(fileProcessed);
+      return this;
+    }
+
+    /**
+     * <p>Uploads refused after the file arrived this period because their upload price did not fit within the account's remaining limit for the period. Nothing was charged for them.</p>
+     */
+    @JsonSetter(
+        value = "fileRefused",
+        nulls = Nulls.SKIP
+    )
+    public Builder fileRefused(Optional<Long> fileRefused) {
+      this.fileRefused = fileRefused;
+      return this;
+    }
+
+    public Builder fileRefused(Long fileRefused) {
+      this.fileRefused = Optional.ofNullable(fileRefused);
+      return this;
+    }
+
     public DocumentIngest build() {
-      return new DocumentIngest(text, file, additionalProperties);
+      return new DocumentIngest(text, file, fileStored, fileProcessed, fileRefused, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

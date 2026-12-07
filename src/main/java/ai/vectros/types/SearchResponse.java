@@ -43,12 +43,14 @@ public final class SearchResponse {
 
   private final Optional<Boolean> incompleteResults;
 
+  private final Optional<ResolvedNear> resolvedNear;
+
   private final Map<String, Object> additionalProperties;
 
   private SearchResponse(Optional<List<SearchResult>> results, Optional<Integer> totalResults,
       Optional<Long> searchTimeMs, Optional<Boolean> degraded, Optional<List<String>> degradedLegs,
       Optional<Boolean> hasMore, Optional<Boolean> incompleteResults,
-      Map<String, Object> additionalProperties) {
+      Optional<ResolvedNear> resolvedNear, Map<String, Object> additionalProperties) {
     this.results = results;
     this.totalResults = totalResults;
     this.searchTimeMs = searchTimeMs;
@@ -56,6 +58,7 @@ public final class SearchResponse {
     this.degradedLegs = degradedLegs;
     this.hasMore = hasMore;
     this.incompleteResults = incompleteResults;
+    this.resolvedNear = resolvedNear;
     this.additionalProperties = additionalProperties;
   }
 
@@ -115,6 +118,11 @@ public final class SearchResponse {
     return incompleteResults;
   }
 
+  @JsonProperty("resolvedNear")
+  public Optional<ResolvedNear> getResolvedNear() {
+    return resolvedNear;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -127,12 +135,12 @@ public final class SearchResponse {
   }
 
   private boolean equalTo(SearchResponse other) {
-    return results.equals(other.results) && totalResults.equals(other.totalResults) && searchTimeMs.equals(other.searchTimeMs) && degraded.equals(other.degraded) && degradedLegs.equals(other.degradedLegs) && hasMore.equals(other.hasMore) && incompleteResults.equals(other.incompleteResults);
+    return results.equals(other.results) && totalResults.equals(other.totalResults) && searchTimeMs.equals(other.searchTimeMs) && degraded.equals(other.degraded) && degradedLegs.equals(other.degradedLegs) && hasMore.equals(other.hasMore) && incompleteResults.equals(other.incompleteResults) && resolvedNear.equals(other.resolvedNear);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.results, this.totalResults, this.searchTimeMs, this.degraded, this.degradedLegs, this.hasMore, this.incompleteResults);
+    return Objects.hash(this.results, this.totalResults, this.searchTimeMs, this.degraded, this.degradedLegs, this.hasMore, this.incompleteResults, this.resolvedNear);
   }
 
   @java.lang.Override
@@ -162,6 +170,8 @@ public final class SearchResponse {
 
     private Optional<Boolean> incompleteResults = Optional.empty();
 
+    private Optional<ResolvedNear> resolvedNear = Optional.empty();
+
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -176,6 +186,7 @@ public final class SearchResponse {
       degradedLegs(other.getDegradedLegs());
       hasMore(other.getHasMore());
       incompleteResults(other.getIncompleteResults());
+      resolvedNear(other.getResolvedNear());
       return this;
     }
 
@@ -298,8 +309,22 @@ public final class SearchResponse {
       return this;
     }
 
+    @JsonSetter(
+        value = "resolvedNear",
+        nulls = Nulls.SKIP
+    )
+    public Builder resolvedNear(Optional<ResolvedNear> resolvedNear) {
+      this.resolvedNear = resolvedNear;
+      return this;
+    }
+
+    public Builder resolvedNear(ResolvedNear resolvedNear) {
+      this.resolvedNear = Optional.ofNullable(resolvedNear);
+      return this;
+    }
+
     public SearchResponse build() {
-      return new SearchResponse(results, totalResults, searchTimeMs, degraded, degradedLegs, hasMore, incompleteResults, additionalProperties);
+      return new SearchResponse(results, totalResults, searchTimeMs, degraded, degradedLegs, hasMore, incompleteResults, resolvedNear, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -54,7 +54,7 @@ public final class EntityRequest {
   }
 
   /**
-   * @return Your own unique identifier for this entity, unique within its namespace and app context. Used for idempotent create: if an entity with this <code>externalId</code> already exists there, it is returned instead of creating a duplicate. A namespace registered to one app context is a separate space from a tenant-wide namespace of the same name, so the same <code>externalId</code> may legitimately exist in both. On update you may supply a different value to re-point the entity, but it must still be unused in that space — moving onto an <code>externalId</code> another entity holds is rejected with <code>400</code>. Two entities therefore cannot swap identifiers directly; move one to a temporary value first. Required when creating; on update, omit it to keep the current value.
+   * @return Your own unique identifier for this entity, unique within its namespace and app context, matched exactly (case included; nothing is trimmed). Used for idempotent create: if an entity with this <code>externalId</code> already exists there, it is returned instead of creating a duplicate. A namespace registered to one app context is a separate space from a tenant-wide namespace of the same name, so the same <code>externalId</code> may legitimately exist in both. On update you may supply a different value to re-point the entity, but it must still be unused in that space — moving onto an <code>externalId</code> another entity holds is rejected with <code>400</code>. Two entities therefore cannot swap identifiers directly; move one to a temporary value first. Required when creating; on update, omit it to keep the current value.
    */
   @JsonProperty("externalId")
   public Optional<String> getExternalId() {
@@ -163,7 +163,7 @@ public final class EntityRequest {
     }
 
     /**
-     * <p>Your own unique identifier for this entity, unique within its namespace and app context. Used for idempotent create: if an entity with this <code>externalId</code> already exists there, it is returned instead of creating a duplicate. A namespace registered to one app context is a separate space from a tenant-wide namespace of the same name, so the same <code>externalId</code> may legitimately exist in both. On update you may supply a different value to re-point the entity, but it must still be unused in that space — moving onto an <code>externalId</code> another entity holds is rejected with <code>400</code>. Two entities therefore cannot swap identifiers directly; move one to a temporary value first. Required when creating; on update, omit it to keep the current value.</p>
+     * <p>Your own unique identifier for this entity, unique within its namespace and app context, matched exactly (case included; nothing is trimmed). Used for idempotent create: if an entity with this <code>externalId</code> already exists there, it is returned instead of creating a duplicate. A namespace registered to one app context is a separate space from a tenant-wide namespace of the same name, so the same <code>externalId</code> may legitimately exist in both. On update you may supply a different value to re-point the entity, but it must still be unused in that space — moving onto an <code>externalId</code> another entity holds is rejected with <code>400</code>. Two entities therefore cannot swap identifiers directly; move one to a temporary value first. Required when creating; on update, omit it to keep the current value.</p>
      */
     @JsonSetter(
         value = "externalId",

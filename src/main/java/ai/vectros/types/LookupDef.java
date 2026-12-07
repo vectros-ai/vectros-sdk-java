@@ -64,7 +64,7 @@ public final class LookupDef {
   /**
    * @return Names of the payload fields to index together as a single lookup, so you can match on all of them at once (<code>status</code> AND <code>area</code>). Supply this instead of <code>fieldName</code>; between 2 and 3 fields.
    * <p><strong>The order is significant, and re-declaring the same fields in a different order creates a SEPARATE lookup rather than reordering this one</strong> — it is indexed independently, costs its own index, and matches only records written after you declare it. Choose the order deliberately: you can match on the first field alone, the first two together, and so on — any leading run of the list — but never on a later field by itself. Declare a separate lookup for that.</p>
-   * <p>Query it by passing the field names joined with commas as <code>field</code> (<code>field=status,area</code>), plus one value per field you are matching. Supplying fewer values than the lookup declares returns the records grouped by the fields you left unspecified; <code>sortBy</code> then orders records within each group, not across them.</p>
+   * <p>Query it by passing the field names joined with commas as <code>field</code> (<code>field=status,area</code>), plus one value per field you are matching. Supplying fewer values than the lookup declares returns the records grouped by the fields you left unspecified, in declaration order: for each, records without a value for it come first, then one group per value, in the order of the value's URL-encoded text, numbers and dates included (<code>10</code> comes before <code>9</code>), and <code>sortBy</code> orders records within the innermost group. <code>order=desc</code> reverses the groups as well. On a <code>sensitive</code> field the groups come in no meaningful order.</p>
    * <p>A lookup over several fields cannot set <code>unique</code>.</p>
    */
   @JsonProperty("fieldNames")
@@ -73,7 +73,7 @@ public final class LookupDef {
   }
 
   /**
-   * @return If true, enforces that this field's value is unique within your account. Not available on a lookup over several fields.
+   * @return If true, enforces that this field's value is unique within your account. Values are compared exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are two different values. Not available on a lookup over several fields.
    */
   @JsonProperty("unique")
   public Optional<Boolean> getUnique() {
@@ -185,7 +185,7 @@ public final class LookupDef {
     /**
      * <p>Names of the payload fields to index together as a single lookup, so you can match on all of them at once (<code>status</code> AND <code>area</code>). Supply this instead of <code>fieldName</code>; between 2 and 3 fields.</p>
      * <p><strong>The order is significant, and re-declaring the same fields in a different order creates a SEPARATE lookup rather than reordering this one</strong> — it is indexed independently, costs its own index, and matches only records written after you declare it. Choose the order deliberately: you can match on the first field alone, the first two together, and so on — any leading run of the list — but never on a later field by itself. Declare a separate lookup for that.</p>
-     * <p>Query it by passing the field names joined with commas as <code>field</code> (<code>field=status,area</code>), plus one value per field you are matching. Supplying fewer values than the lookup declares returns the records grouped by the fields you left unspecified; <code>sortBy</code> then orders records within each group, not across them.</p>
+     * <p>Query it by passing the field names joined with commas as <code>field</code> (<code>field=status,area</code>), plus one value per field you are matching. Supplying fewer values than the lookup declares returns the records grouped by the fields you left unspecified, in declaration order: for each, records without a value for it come first, then one group per value, in the order of the value's URL-encoded text, numbers and dates included (<code>10</code> comes before <code>9</code>), and <code>sortBy</code> orders records within the innermost group. <code>order=desc</code> reverses the groups as well. On a <code>sensitive</code> field the groups come in no meaningful order.</p>
      * <p>A lookup over several fields cannot set <code>unique</code>.</p>
      */
     @JsonSetter(
@@ -203,7 +203,7 @@ public final class LookupDef {
     }
 
     /**
-     * <p>If true, enforces that this field's value is unique within your account. Not available on a lookup over several fields.</p>
+     * <p>If true, enforces that this field's value is unique within your account. Values are compared exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are two different values. Not available on a lookup over several fields.</p>
      */
     @JsonSetter(
         value = "unique",

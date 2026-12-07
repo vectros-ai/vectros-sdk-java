@@ -80,7 +80,7 @@ public final class IdentityLookupRequest {
   }
 
   /**
-   * @return Exact value to match. Mutually exclusive with <code>from</code>/<code>to</code> and <code>prefix</code>.
+   * @return Exact value to match, case included. Mutually exclusive with <code>from</code>/<code>to</code> and <code>prefix</code>.
    */
   @JsonProperty("value")
   public Optional<String> getValue() {
@@ -188,7 +188,7 @@ public final class IdentityLookupRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>Exact value to match. Mutually exclusive with <code>from</code>/<code>to</code> and <code>prefix</code>.</p>
+     * <p>Exact value to match, case included. Mutually exclusive with <code>from</code>/<code>to</code> and <code>prefix</code>.</p>
      */
     _FinalStage value(Optional<String> value);
 
@@ -442,7 +442,7 @@ public final class IdentityLookupRequest {
     }
 
     /**
-     * <p>Exact value to match. Mutually exclusive with <code>from</code>/<code>to</code> and <code>prefix</code>.</p>
+     * <p>Exact value to match, case included. Mutually exclusive with <code>from</code>/<code>to</code> and <code>prefix</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -452,7 +452,7 @@ public final class IdentityLookupRequest {
     }
 
     /**
-     * <p>Exact value to match. Mutually exclusive with <code>from</code>/<code>to</code> and <code>prefix</code>.</p>
+     * <p>Exact value to match, case included. Mutually exclusive with <code>from</code>/<code>to</code> and <code>prefix</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(

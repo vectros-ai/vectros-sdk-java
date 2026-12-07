@@ -18,6 +18,8 @@ public final class ReadAccessLogResponseAction {
 
   public static final ReadAccessLogResponseAction READ = new ReadAccessLogResponseAction(Value.READ, "read");
 
+  public static final ReadAccessLogResponseAction EXPORT = new ReadAccessLogResponseAction(Value.EXPORT, "export");
+
   public static final ReadAccessLogResponseAction RAG = new ReadAccessLogResponseAction(Value.RAG, "rag");
 
   private final Value value;
@@ -60,6 +62,8 @@ public final class ReadAccessLogResponseAction {
         return visitor.visitLookup();
       case READ:
         return visitor.visitRead();
+      case EXPORT:
+        return visitor.visitExport();
       case RAG:
         return visitor.visitRag();
       case UNKNOWN:
@@ -81,6 +85,8 @@ public final class ReadAccessLogResponseAction {
         return LOOKUP;
       case "read":
         return READ;
+      case "export":
+        return EXPORT;
       case "rag":
         return RAG;
       default:
@@ -99,6 +105,8 @@ public final class ReadAccessLogResponseAction {
 
     RAG,
 
+    EXPORT,
+
     UNKNOWN
   }
 
@@ -112,6 +120,8 @@ public final class ReadAccessLogResponseAction {
     T visitSearch();
 
     T visitRag();
+
+    T visitExport();
 
     T visitUnknown(String unknownType);
   }

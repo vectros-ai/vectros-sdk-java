@@ -46,12 +46,14 @@ public final class PingResponse {
 
   private final Optional<Long> tokenExpiresAt;
 
+  private final Optional<String> apiVersion;
+
   private final Map<String, Object> additionalProperties;
 
   private PingResponse(String status, String tenantId, PingResponseEnvironment environment,
       PingResponsePrincipalType principalType, String principalKeyId,
       Optional<String> principalLabel, Optional<List<String>> allowedActions,
-      Optional<DataScope> dataScope, Optional<Long> tokenExpiresAt,
+      Optional<DataScope> dataScope, Optional<Long> tokenExpiresAt, Optional<String> apiVersion,
       Map<String, Object> additionalProperties) {
     this.status = status;
     this.tenantId = tenantId;
@@ -62,6 +64,7 @@ public final class PingResponse {
     this.allowedActions = allowedActions;
     this.dataScope = dataScope;
     this.tokenExpiresAt = tokenExpiresAt;
+    this.apiVersion = apiVersion;
     this.additionalProperties = additionalProperties;
   }
 
@@ -134,6 +137,14 @@ public final class PingResponse {
     return tokenExpiresAt;
   }
 
+  /**
+   * @return The version of the API surface this server publishes, the same version number as the SDKs generated from it. The number moves when a release is cut, not with every change: until the SDK for a version is published, the surface under that number can still change. Compare it with your SDK's version: a server ahead of your SDK may offer operations and fields your SDK does not have yet. It is not the wire-contract version, which this response carries in its <code>Vectros-Version</code> header. Omitted when the server cannot tell.
+   */
+  @JsonProperty("apiVersion")
+  public Optional<String> getApiVersion() {
+    return apiVersion;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -146,12 +157,12 @@ public final class PingResponse {
   }
 
   private boolean equalTo(PingResponse other) {
-    return status.equals(other.status) && tenantId.equals(other.tenantId) && environment.equals(other.environment) && principalType.equals(other.principalType) && principalKeyId.equals(other.principalKeyId) && principalLabel.equals(other.principalLabel) && allowedActions.equals(other.allowedActions) && dataScope.equals(other.dataScope) && tokenExpiresAt.equals(other.tokenExpiresAt);
+    return status.equals(other.status) && tenantId.equals(other.tenantId) && environment.equals(other.environment) && principalType.equals(other.principalType) && principalKeyId.equals(other.principalKeyId) && principalLabel.equals(other.principalLabel) && allowedActions.equals(other.allowedActions) && dataScope.equals(other.dataScope) && tokenExpiresAt.equals(other.tokenExpiresAt) && apiVersion.equals(other.apiVersion);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.status, this.tenantId, this.environment, this.principalType, this.principalKeyId, this.principalLabel, this.allowedActions, this.dataScope, this.tokenExpiresAt);
+    return Objects.hash(this.status, this.tenantId, this.environment, this.principalType, this.principalKeyId, this.principalLabel, this.allowedActions, this.dataScope, this.tokenExpiresAt, this.apiVersion);
   }
 
   @java.lang.Override
@@ -231,6 +242,13 @@ public final class PingResponse {
     _FinalStage tokenExpiresAt(Optional<Long> tokenExpiresAt);
 
     _FinalStage tokenExpiresAt(Long tokenExpiresAt);
+
+    /**
+     * <p>The version of the API surface this server publishes, the same version number as the SDKs generated from it. The number moves when a release is cut, not with every change: until the SDK for a version is published, the surface under that number can still change. Compare it with your SDK's version: a server ahead of your SDK may offer operations and fields your SDK does not have yet. It is not the wire-contract version, which this response carries in its <code>Vectros-Version</code> header. Omitted when the server cannot tell.</p>
+     */
+    _FinalStage apiVersion(Optional<String> apiVersion);
+
+    _FinalStage apiVersion(String apiVersion);
   }
 
   @JsonIgnoreProperties(
@@ -246,6 +264,8 @@ public final class PingResponse {
     private PingResponsePrincipalType principalType;
 
     private String principalKeyId;
+
+    private Optional<String> apiVersion = Optional.empty();
 
     private Optional<Long> tokenExpiresAt = Optional.empty();
 
@@ -272,6 +292,7 @@ public final class PingResponse {
       allowedActions(other.getAllowedActions());
       dataScope(other.getDataScope());
       tokenExpiresAt(other.getTokenExpiresAt());
+      apiVersion(other.getApiVersion());
       return this;
     }
 
@@ -332,6 +353,29 @@ public final class PingResponse {
     @JsonSetter("principalKeyId")
     public _FinalStage principalKeyId(@NotNull String principalKeyId) {
       this.principalKeyId = Objects.requireNonNull(principalKeyId, "principalKeyId must not be null");
+      return this;
+    }
+
+    /**
+     * <p>The version of the API surface this server publishes, the same version number as the SDKs generated from it. The number moves when a release is cut, not with every change: until the SDK for a version is published, the surface under that number can still change. Compare it with your SDK's version: a server ahead of your SDK may offer operations and fields your SDK does not have yet. It is not the wire-contract version, which this response carries in its <code>Vectros-Version</code> header. Omitted when the server cannot tell.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage apiVersion(String apiVersion) {
+      this.apiVersion = Optional.ofNullable(apiVersion);
+      return this;
+    }
+
+    /**
+     * <p>The version of the API surface this server publishes, the same version number as the SDKs generated from it. The number moves when a release is cut, not with every change: until the SDK for a version is published, the surface under that number can still change. Compare it with your SDK's version: a server ahead of your SDK may offer operations and fields your SDK does not have yet. It is not the wire-contract version, which this response carries in its <code>Vectros-Version</code> header. Omitted when the server cannot tell.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "apiVersion",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage apiVersion(Optional<String> apiVersion) {
+      this.apiVersion = apiVersion;
       return this;
     }
 
@@ -422,7 +466,7 @@ public final class PingResponse {
 
     @java.lang.Override
     public PingResponse build() {
-      return new PingResponse(status, tenantId, environment, principalType, principalKeyId, principalLabel, allowedActions, dataScope, tokenExpiresAt, additionalProperties);
+      return new PingResponse(status, tenantId, environment, principalType, principalKeyId, principalLabel, allowedActions, dataScope, tokenExpiresAt, apiVersion, additionalProperties);
     }
 
     @java.lang.Override

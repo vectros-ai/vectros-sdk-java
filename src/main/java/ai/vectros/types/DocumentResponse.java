@@ -228,7 +228,7 @@ public final class DocumentResponse {
   }
 
   /**
-   * @return True when THIS response returned only a PARTIAL structured payload — a large document's bulk fields are omitted from <code>payload</code> because you did not request them (a list or lookup without <code>includePayload=true</code>). Unlike <code>payloadExternalized</code> (also true on a by-id read that DID return the full payload), this tells you the payload in hand is incomplete: fetch the full payload with a by-id GET or <code>includePayload=true</code>. To UPDATE such a document, use <code>PATCH</code> (which preserves omitted fields) — a <code>PUT</code> built from this response would clear them unless you pass <code>?allowClear=true</code>. Null when the payload is complete. (The document's text/body is always preserved on a <code>PUT</code> that omits <code>text</code>.)
+   * @return True when THIS response returned only a PARTIAL structured payload — a large document's bulk fields are omitted from <code>payload</code> because you did not request them (a list or lookup without <code>includePayload=true</code>). Unlike <code>payloadExternalized</code> (also true on a by-id read that DID return the full payload), this tells you the payload in hand is incomplete: fetch the full payload with a by-id GET or <code>includePayload=true</code>. To UPDATE such a document, use <code>PATCH</code> (which preserves omitted fields) — a <code>PUT</code> built from this response would clear them unless you pass <code>?allowClear=true</code>. Null when the payload is complete. It is also true when the full payload could not be read for this response (a by-id read, or a create that returns an existing document); read the document by id again to get it. (The document's text/body is always preserved on a <code>PUT</code> that omits <code>text</code>.)
    */
   @JsonProperty("payloadPartial")
   public Optional<Boolean> getPayloadPartial() {
@@ -268,7 +268,7 @@ public final class DocumentResponse {
   }
 
   /**
-   * @return The document's scope ownership as canonical <code>namespace:value</code> entries (at most 2). <code>org</code> and <code>client</code> are reserved namespace names; any other is one you registered yourself. Set at creation, either explicitly or automatically from the calling token's identity. Empty for a document owned by a user alone (or unowned). Filter lists by these values with <code>?scope=</code>.
+   * @return The document's scope ownership as canonical <code>namespace:value</code> entries (at most 2). <code>org</code> and <code>client</code> are reserved namespace names, registered like any other; others are namespaces you registered yourself. Set at creation, either explicitly or automatically from the calling token's identity. Empty for a document owned by a user alone (or unowned). Filter lists by these values with <code>?scope=</code>.
    */
   @JsonProperty("scopes")
   public Optional<List<String>> getScopes() {
@@ -674,7 +674,7 @@ public final class DocumentResponse {
     }
 
     /**
-     * <p>True when THIS response returned only a PARTIAL structured payload — a large document's bulk fields are omitted from <code>payload</code> because you did not request them (a list or lookup without <code>includePayload=true</code>). Unlike <code>payloadExternalized</code> (also true on a by-id read that DID return the full payload), this tells you the payload in hand is incomplete: fetch the full payload with a by-id GET or <code>includePayload=true</code>. To UPDATE such a document, use <code>PATCH</code> (which preserves omitted fields) — a <code>PUT</code> built from this response would clear them unless you pass <code>?allowClear=true</code>. Null when the payload is complete. (The document's text/body is always preserved on a <code>PUT</code> that omits <code>text</code>.)</p>
+     * <p>True when THIS response returned only a PARTIAL structured payload — a large document's bulk fields are omitted from <code>payload</code> because you did not request them (a list or lookup without <code>includePayload=true</code>). Unlike <code>payloadExternalized</code> (also true on a by-id read that DID return the full payload), this tells you the payload in hand is incomplete: fetch the full payload with a by-id GET or <code>includePayload=true</code>. To UPDATE such a document, use <code>PATCH</code> (which preserves omitted fields) — a <code>PUT</code> built from this response would clear them unless you pass <code>?allowClear=true</code>. Null when the payload is complete. It is also true when the full payload could not be read for this response (a by-id read, or a create that returns an existing document); read the document by id again to get it. (The document's text/body is always preserved on a <code>PUT</code> that omits <code>text</code>.)</p>
      */
     @JsonSetter(
         value = "payloadPartial",
@@ -759,7 +759,7 @@ public final class DocumentResponse {
     }
 
     /**
-     * <p>The document's scope ownership as canonical <code>namespace:value</code> entries (at most 2). <code>org</code> and <code>client</code> are reserved namespace names; any other is one you registered yourself. Set at creation, either explicitly or automatically from the calling token's identity. Empty for a document owned by a user alone (or unowned). Filter lists by these values with <code>?scope=</code>.</p>
+     * <p>The document's scope ownership as canonical <code>namespace:value</code> entries (at most 2). <code>org</code> and <code>client</code> are reserved namespace names, registered like any other; others are namespaces you registered yourself. Set at creation, either explicitly or automatically from the calling token's identity. Empty for a document owned by a user alone (or unowned). Filter lists by these values with <code>?scope=</code>.</p>
      */
     @JsonSetter(
         value = "scopes",

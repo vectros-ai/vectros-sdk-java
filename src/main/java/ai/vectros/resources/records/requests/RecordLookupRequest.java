@@ -96,7 +96,7 @@ public final class RecordLookupRequest {
   }
 
   /**
-   * @return Exact value to match. Mutually exclusive with <code>from</code>/<code>to</code>, <code>prefix</code> and <code>values</code>. Sensitive fields can only be looked up by exact value, and only through this body variant. For a lookup over several fields, use <code>values</code> instead.
+   * @return Exact value to match, case included. Mutually exclusive with <code>from</code>/<code>to</code>, <code>prefix</code> and <code>values</code>. Sensitive fields can only be looked up by exact value, and only through this body variant. For a lookup over several fields, use <code>values</code> instead.
    */
   @JsonProperty("value")
   public Optional<String> getValue() {
@@ -113,7 +113,7 @@ public final class RecordLookupRequest {
   }
 
   /**
-   * @return Inclusive lower bound for a range lookup (requires <code>to</code>; non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.
+   * @return Inclusive lower bound for a range lookup (requires <code>to</code>; range-enabled, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.
    */
   @JsonProperty("from")
   public Optional<String> getFrom() {
@@ -129,7 +129,7 @@ public final class RecordLookupRequest {
   }
 
   /**
-   * @return Prefix to match (string, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.
+   * @return Prefix to match (range-enabled, non-sensitive string fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.
    */
   @JsonProperty("prefix")
   public Optional<String> getPrefix() {
@@ -237,7 +237,7 @@ public final class RecordLookupRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>Exact value to match. Mutually exclusive with <code>from</code>/<code>to</code>, <code>prefix</code> and <code>values</code>. Sensitive fields can only be looked up by exact value, and only through this body variant. For a lookup over several fields, use <code>values</code> instead.</p>
+     * <p>Exact value to match, case included. Mutually exclusive with <code>from</code>/<code>to</code>, <code>prefix</code> and <code>values</code>. Sensitive fields can only be looked up by exact value, and only through this body variant. For a lookup over several fields, use <code>values</code> instead.</p>
      */
     _FinalStage value(Optional<String> value);
 
@@ -252,7 +252,7 @@ public final class RecordLookupRequest {
     _FinalStage values(List<String> values);
 
     /**
-     * <p>Inclusive lower bound for a range lookup (requires <code>to</code>; non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.</p>
+     * <p>Inclusive lower bound for a range lookup (requires <code>to</code>; range-enabled, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.</p>
      */
     _FinalStage from(Optional<String> from);
 
@@ -266,7 +266,7 @@ public final class RecordLookupRequest {
     _FinalStage to(String to);
 
     /**
-     * <p>Prefix to match (string, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.</p>
+     * <p>Prefix to match (range-enabled, non-sensitive string fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.</p>
      */
     _FinalStage prefix(Optional<String> prefix);
 
@@ -532,7 +532,7 @@ public final class RecordLookupRequest {
     }
 
     /**
-     * <p>Prefix to match (string, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.</p>
+     * <p>Prefix to match (range-enabled, non-sensitive string fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -542,7 +542,7 @@ public final class RecordLookupRequest {
     }
 
     /**
-     * <p>Prefix to match (string, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.</p>
+     * <p>Prefix to match (range-enabled, non-sensitive string fields only). Mutually exclusive with <code>value</code> and <code>from</code>/<code>to</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -578,7 +578,7 @@ public final class RecordLookupRequest {
     }
 
     /**
-     * <p>Inclusive lower bound for a range lookup (requires <code>to</code>; non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.</p>
+     * <p>Inclusive lower bound for a range lookup (requires <code>to</code>; range-enabled, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -588,7 +588,7 @@ public final class RecordLookupRequest {
     }
 
     /**
-     * <p>Inclusive lower bound for a range lookup (requires <code>to</code>; non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.</p>
+     * <p>Inclusive lower bound for a range lookup (requires <code>to</code>; range-enabled, non-sensitive fields only). Mutually exclusive with <code>value</code> and <code>prefix</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -626,7 +626,7 @@ public final class RecordLookupRequest {
     }
 
     /**
-     * <p>Exact value to match. Mutually exclusive with <code>from</code>/<code>to</code>, <code>prefix</code> and <code>values</code>. Sensitive fields can only be looked up by exact value, and only through this body variant. For a lookup over several fields, use <code>values</code> instead.</p>
+     * <p>Exact value to match, case included. Mutually exclusive with <code>from</code>/<code>to</code>, <code>prefix</code> and <code>values</code>. Sensitive fields can only be looked up by exact value, and only through this body variant. For a lookup over several fields, use <code>values</code> instead.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -636,7 +636,7 @@ public final class RecordLookupRequest {
     }
 
     /**
-     * <p>Exact value to match. Mutually exclusive with <code>from</code>/<code>to</code>, <code>prefix</code> and <code>values</code>. Sensitive fields can only be looked up by exact value, and only through this body variant. For a lookup over several fields, use <code>values</code> instead.</p>
+     * <p>Exact value to match, case included. Mutually exclusive with <code>from</code>/<code>to</code>, <code>prefix</code> and <code>values</code>. Sensitive fields can only be looked up by exact value, and only through this body variant. For a lookup over several fields, use <code>values</code> instead.</p>
      */
     @java.lang.Override
     @JsonSetter(

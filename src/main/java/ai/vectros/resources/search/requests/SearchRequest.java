@@ -8,6 +8,7 @@ import ai.vectros.core.ObjectMappers;
 import ai.vectros.resources.search.types.SearchRequestContentTypesItem;
 import ai.vectros.resources.search.types.SearchRequestMode;
 import ai.vectros.resources.search.types.SearchRequestOrder;
+import ai.vectros.resources.search.types.SearchRequestStopwords;
 import ai.vectros.resources.search.types.SearchRequestTextMode;
 import ai.vectros.types.FilterValue;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
@@ -58,6 +59,10 @@ public final class SearchRequest {
 
   private final Optional<Integer> slop;
 
+  private final Optional<SearchRequestStopwords> stopwords;
+
+  private final Optional<Boolean> stemming;
+
   private final Optional<Boolean> uniqueDocuments;
 
   private final Optional<List<SearchRequestContentTypesItem>> contentTypes;
@@ -85,6 +90,7 @@ public final class SearchRequest {
       Optional<String> scope, Optional<List<String>> scopeFilters,
       Optional<Map<String, FilterValue>> filters, Optional<SearchRequestTextMode> textMode,
       Optional<Double> minSimilarity, Optional<Double> minTextRelevance, Optional<Integer> slop,
+      Optional<SearchRequestStopwords> stopwords, Optional<Boolean> stemming,
       Optional<Boolean> uniqueDocuments, Optional<List<SearchRequestContentTypesItem>> contentTypes,
       Optional<String> folderId, Optional<String> rootFolderId, Optional<String> typeName,
       Optional<String> createdAfter, Optional<String> createdBefore,
@@ -102,6 +108,8 @@ public final class SearchRequest {
     this.minSimilarity = minSimilarity;
     this.minTextRelevance = minTextRelevance;
     this.slop = slop;
+    this.stopwords = stopwords;
+    this.stemming = stemming;
     this.uniqueDocuments = uniqueDocuments;
     this.contentTypes = contentTypes;
     this.folderId = folderId;
@@ -156,7 +164,7 @@ public final class SearchRequest {
   }
 
   /**
-   * @return Restrict results to content carrying this scope value, in <code>namespace:value</code> form (a value is 1-128 chars: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>) — for example <code>group:eng-team</code>, <code>org:&lt;id&gt;</code>, or <code>client:&lt;id&gt;</code>. Scope values are attached to records and documents at creation (the <code>scopes</code> field). Use <code>GET /v1/entities/{namespace}?externalId=</code> to look up an entity's ID from your own identifier. Mutually exclusive with <code>scopeFilters</code> — use this for a single dimension, <code>scopeFilters</code> when you need to narrow by more than one.
+   * @return Restrict results to content carrying this scope value, in <code>namespace:value</code> form (a value is 1-128 chars: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>) — for example <code>group:eng-team</code>, <code>org:&lt;id&gt;</code>, or <code>client:&lt;id&gt;</code>. Scope values are attached to records and documents at creation (the <code>scopes</code> field). Use <code>GET /v1/entities/{namespace}?externalId=</code> to look up an entity's ID from your own identifier. Mutually exclusive with <code>scopeFilters</code> — use this for a single value, <code>scopeFilters</code> for more than one (several namespaces, or several values of one).
    */
   @JsonProperty("scope")
   public Optional<String> getScope() {
@@ -164,7 +172,7 @@ public final class SearchRequest {
   }
 
   /**
-   * @return Restrict results to content matching ALL of these scope values (one per namespace), for a credential whose access spans more than one ownership dimension — for example <code>[&quot;org:&lt;id&gt;&quot;, &quot;client:&lt;id&gt;&quot;]</code> to narrow to one specific client within one specific org. Each entry uses the same <code>namespace:value</code> form as <code>scope</code>. Naming the same namespace twice is rejected. Mutually exclusive with <code>scope</code> — use <code>scope</code> for a single dimension.
+   * @return Restrict results to content matching ALL of these scope values — for example <code>[&quot;org:&lt;id&gt;&quot;, &quot;client:&lt;id&gt;&quot;]</code> to narrow to one specific client within one specific org. Each entry uses the same <code>namespace:value</code> form as <code>scope</code>. One namespace may be named more than once, meaning any of its values: <code>[&quot;org:a&quot;, &quot;org:b&quot;, &quot;org:c&quot;]</code> searches content in any of those three orgs. A value named twice, or a second namespace named more than once, is rejected. A <code>filters.scope</code> beside a repeated namespace is rejected too. At most 50 entries. With a scoped credential, every value must be one it can read. A semantic or hybrid search sends only the named values of a namespace to the search index when that costs fewer conditions, so a credential with access to many scope values can stay within the index's 100 conditions by naming the ones to search. Mutually exclusive with <code>scope</code> — use <code>scope</code> for a single value.
    */
   @JsonProperty("scopeFilters")
   public Optional<List<String>> getScopeFilters() {
@@ -172,7 +180,7 @@ public final class SearchRequest {
   }
 
   /**
-   * @return Field-level filters applied to your document and record metadata. Each key is a field name, and top-level keys are AND-combined. Each value is one of: a scalar (string, number, or boolean) for an exact match; an array of scalars to match any one of them; or an operator map for ranges, negation, and membership. The supported operators are a closed set: <code>$eq</code>, <code>$ne</code>, <code>$gt</code>, <code>$gte</code>, <code>$lt</code>, <code>$lte</code> (each takes a scalar) and <code>$in</code>, <code>$nin</code> (each takes an array of scalars). Operators within one map are AND-combined, so <code>{&quot;price&quot;:{&quot;$gte&quot;:100,&quot;$lte&quot;:500}}</code> expresses a closed range; <code>$in</code> and <code>$nin</code> may not be combined with other operators. Numbers and booleans are matched by type, so the field must have been ingested under a typed schema; dates may be sent as ISO 8601 strings or epoch milliseconds. Unknown operators, non-scalar operands, and malformed field names are rejected with a 400. A field of type <code>geo</code> takes the <code>$near</code> operator: <code>{&quot;location&quot;:{&quot;$near&quot;:{&quot;lat&quot;:47.6062,&quot;lon&quot;:-122.3321,&quot;radiusMeters&quot;:5000}}}</code> keeps only content whose location is within <code>radiusMeters</code> (1 to 2,000,000) of the point, measured as great-circle distance on a sphere, inclusive. <code>$near</code> must be the only operator in its map, and at most one <code>$near</code> is allowed per request. Each result then carries <code>distanceMeters</code>. With a query and no <code>sortBy</code>, results keep their relevance order. Without <code>typeName</code>, a <code>$near</code> on a field that is not of type <code>geo</code> matches nothing: the result is empty, not an error. With <code>typeName</code>, a <code>$near</code> on a field that no schema of that type declares as <code>geo</code> is a <code>400</code>. This check does not apply to a key that reaches every app context: that key gets an empty result.
+   * @return Field-level filters applied to your document and record metadata. Each key is a field name, and top-level keys are AND-combined. Each value is one of: a scalar (string, number, or boolean) for an exact match; an array of scalars to match any one of them; or an operator map for ranges, negation, and membership. The supported operators are a closed set: <code>$eq</code>, <code>$ne</code>, <code>$gt</code>, <code>$gte</code>, <code>$lt</code>, <code>$lte</code> (each takes a scalar) and <code>$in</code>, <code>$nin</code> (each takes an array of scalars). Operators within one map are AND-combined, so <code>{&quot;price&quot;:{&quot;$gte&quot;:100,&quot;$lte&quot;:500}}</code> expresses a closed range; <code>$in</code> and <code>$nin</code> may not be combined with other operators. Numbers and booleans are matched by type, so the field must have been ingested under a typed schema; dates may be sent as ISO 8601 strings or epoch milliseconds. Unknown operators, non-scalar operands, and malformed field names are rejected with a 400. A field of type <code>geo</code> takes the <code>$near</code> operator: <code>{&quot;location&quot;:{&quot;$near&quot;:{&quot;lat&quot;:47.6062,&quot;lon&quot;:-122.3321,&quot;radiusMeters&quot;:5000}}}</code> keeps only content whose location is within <code>radiusMeters</code> (1 to 2,000,000) of the point, measured as great-circle distance on a sphere, inclusive. <code>$near</code> must be the only operator in its map, and at most one <code>$near</code> is allowed per request. Each result then carries <code>distanceMeters</code>. With a query and no <code>sortBy</code>, results keep their relevance order. Without <code>typeName</code>, a <code>$near</code> on a field that is not of type <code>geo</code> matches nothing: the result is empty, not an error. With <code>typeName</code>, a <code>$near</code> on a field that no schema of that type declares as <code>geo</code> is a <code>400</code>. This check does not apply to a key that reaches every app context: that key gets an empty result. In place of <code>lat</code> and <code>lon</code>, <code>$near</code> may name an <code>address</code> (a string of up to 200 characters): it is looked up to a point, the search runs from that point, and the response carries it as <code>resolvedNear</code>. An address needs a <code>typeName</code>, and the field must be a <code>geo</code> field of that type, for every key; otherwise the search is a <code>400</code>, and nothing is looked up. A lookup of an address this app context has not looked up recently costs 1 credit, whether or not a location is found. Searching near an address is not included on the Free plan, and needs the current version of the Geocoding waiver; until a tenant has signed it, the search is a <code>400</code> <code>GEOCODING_WAIVER_V2_REQUIRED</code>. A semantic or hybrid search can send at most 100 filter conditions to the search index (each value of a list or <code>$in</code> is one, and a range is up to two, or up to four when it can match a number, date or instant array); past that it is a <code>400</code> <code>SEARCH_FILTER_TOO_LARGE</code>.
    */
   @JsonProperty("filters")
   public Optional<Map<String, FilterValue>> getFilters() {
@@ -180,7 +188,7 @@ public final class SearchRequest {
   }
 
   /**
-   * @return How query terms are matched by the keyword engine when the mode is TEXT or HYBRID. OR matches content containing any query term (broadest recall). AND requires every term to be present (higher precision). PHRASE requires the terms to appear as a contiguous sequence. COMPLEX enables the full query syntax, including boolean operators, field-scoped queries, and range filters. When omitted, defaults to PHRASE (with a slop of 3) in HYBRID mode and OR in TEXT mode.
+   * @return How query terms are matched by the keyword engine when the mode is TEXT or HYBRID. OR matches content containing any query term (broadest recall). AND requires every term to be present (higher precision). In OR and AND, common English words are left out of the query by default (see <code>stopwords</code>). PHRASE requires the terms to appear as a contiguous sequence. COMPLEX enables the full query syntax, including boolean operators, field-scoped queries, and range filters. When omitted, defaults to PHRASE (with a slop of 3) in HYBRID mode and OR in TEXT mode.
    */
   @JsonProperty("textMode")
   public Optional<SearchRequestTextMode> getTextMode() {
@@ -209,6 +217,22 @@ public final class SearchRequest {
   @JsonProperty("slop")
   public Optional<Integer> getSlop() {
     return slop;
+  }
+
+  /**
+   * @return Whether common English words (stopwords such as <code>and</code>, <code>the</code>, <code>of</code> and <code>to</code>) are dropped from the keyword query when <code>textMode</code> is OR or AND. <code>en</code>, the default, drops them, so a word like <code>and</code> neither widens an OR match nor is required by an AND match; a query made only of stopwords is searched as sent. <code>none</code> keeps every word. PHRASE and COMPLEX always keep every word, and the semantic leg always searches the whole query.
+   */
+  @JsonProperty("stopwords")
+  public Optional<SearchRequestStopwords> getStopwords() {
+    return stopwords;
+  }
+
+  /**
+   * @return Whether the keyword query also matches other forms of each word, through an English stemmed, accent-folded copy of the text (<code>invoice</code> finds <code>invoices</code>, <code>cafe</code> finds <code>café</code>); an exact match scores higher. <code>false</code> matches the words as written. Default: <code>true</code> in TEXT mode, <code>false</code> in HYBRID mode. Applies to OR, AND and PHRASE; COMPLEX is always exact.
+   */
+  @JsonProperty("stemming")
+  public Optional<Boolean> getStemming() {
+    return stemming;
   }
 
   /**
@@ -303,12 +327,12 @@ public final class SearchRequest {
   }
 
   private boolean equalTo(SearchRequest other) {
-    return query.equals(other.query) && mode.equals(other.mode) && limit.equals(other.limit) && offset.equals(other.offset) && userId.equals(other.userId) && scope.equals(other.scope) && scopeFilters.equals(other.scopeFilters) && filters.equals(other.filters) && textMode.equals(other.textMode) && minSimilarity.equals(other.minSimilarity) && minTextRelevance.equals(other.minTextRelevance) && slop.equals(other.slop) && uniqueDocuments.equals(other.uniqueDocuments) && contentTypes.equals(other.contentTypes) && folderId.equals(other.folderId) && rootFolderId.equals(other.rootFolderId) && typeName.equals(other.typeName) && createdAfter.equals(other.createdAfter) && createdBefore.equals(other.createdBefore) && requireComplete.equals(other.requireComplete) && sortBy.equals(other.sortBy) && order.equals(other.order);
+    return query.equals(other.query) && mode.equals(other.mode) && limit.equals(other.limit) && offset.equals(other.offset) && userId.equals(other.userId) && scope.equals(other.scope) && scopeFilters.equals(other.scopeFilters) && filters.equals(other.filters) && textMode.equals(other.textMode) && minSimilarity.equals(other.minSimilarity) && minTextRelevance.equals(other.minTextRelevance) && slop.equals(other.slop) && stopwords.equals(other.stopwords) && stemming.equals(other.stemming) && uniqueDocuments.equals(other.uniqueDocuments) && contentTypes.equals(other.contentTypes) && folderId.equals(other.folderId) && rootFolderId.equals(other.rootFolderId) && typeName.equals(other.typeName) && createdAfter.equals(other.createdAfter) && createdBefore.equals(other.createdBefore) && requireComplete.equals(other.requireComplete) && sortBy.equals(other.sortBy) && order.equals(other.order);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.query, this.mode, this.limit, this.offset, this.userId, this.scope, this.scopeFilters, this.filters, this.textMode, this.minSimilarity, this.minTextRelevance, this.slop, this.uniqueDocuments, this.contentTypes, this.folderId, this.rootFolderId, this.typeName, this.createdAfter, this.createdBefore, this.requireComplete, this.sortBy, this.order);
+    return Objects.hash(this.query, this.mode, this.limit, this.offset, this.userId, this.scope, this.scopeFilters, this.filters, this.textMode, this.minSimilarity, this.minTextRelevance, this.slop, this.stopwords, this.stemming, this.uniqueDocuments, this.contentTypes, this.folderId, this.rootFolderId, this.typeName, this.createdAfter, this.createdBefore, this.requireComplete, this.sortBy, this.order);
   }
 
   @java.lang.Override
@@ -347,6 +371,10 @@ public final class SearchRequest {
     private Optional<Double> minTextRelevance = Optional.empty();
 
     private Optional<Integer> slop = Optional.empty();
+
+    private Optional<SearchRequestStopwords> stopwords = Optional.empty();
+
+    private Optional<Boolean> stemming = Optional.empty();
 
     private Optional<Boolean> uniqueDocuments = Optional.empty();
 
@@ -387,6 +415,8 @@ public final class SearchRequest {
       minSimilarity(other.getMinSimilarity());
       minTextRelevance(other.getMinTextRelevance());
       slop(other.getSlop());
+      stopwords(other.getStopwords());
+      stemming(other.getStemming());
       uniqueDocuments(other.getUniqueDocuments());
       contentTypes(other.getContentTypes());
       folderId(other.getFolderId());
@@ -486,7 +516,7 @@ public final class SearchRequest {
     }
 
     /**
-     * <p>Restrict results to content carrying this scope value, in <code>namespace:value</code> form (a value is 1-128 chars: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>) — for example <code>group:eng-team</code>, <code>org:&lt;id&gt;</code>, or <code>client:&lt;id&gt;</code>. Scope values are attached to records and documents at creation (the <code>scopes</code> field). Use <code>GET /v1/entities/{namespace}?externalId=</code> to look up an entity's ID from your own identifier. Mutually exclusive with <code>scopeFilters</code> — use this for a single dimension, <code>scopeFilters</code> when you need to narrow by more than one.</p>
+     * <p>Restrict results to content carrying this scope value, in <code>namespace:value</code> form (a value is 1-128 chars: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>) — for example <code>group:eng-team</code>, <code>org:&lt;id&gt;</code>, or <code>client:&lt;id&gt;</code>. Scope values are attached to records and documents at creation (the <code>scopes</code> field). Use <code>GET /v1/entities/{namespace}?externalId=</code> to look up an entity's ID from your own identifier. Mutually exclusive with <code>scopeFilters</code> — use this for a single value, <code>scopeFilters</code> for more than one (several namespaces, or several values of one).</p>
      */
     @JsonSetter(
         value = "scope",
@@ -503,7 +533,7 @@ public final class SearchRequest {
     }
 
     /**
-     * <p>Restrict results to content matching ALL of these scope values (one per namespace), for a credential whose access spans more than one ownership dimension — for example <code>[&quot;org:&lt;id&gt;&quot;, &quot;client:&lt;id&gt;&quot;]</code> to narrow to one specific client within one specific org. Each entry uses the same <code>namespace:value</code> form as <code>scope</code>. Naming the same namespace twice is rejected. Mutually exclusive with <code>scope</code> — use <code>scope</code> for a single dimension.</p>
+     * <p>Restrict results to content matching ALL of these scope values — for example <code>[&quot;org:&lt;id&gt;&quot;, &quot;client:&lt;id&gt;&quot;]</code> to narrow to one specific client within one specific org. Each entry uses the same <code>namespace:value</code> form as <code>scope</code>. One namespace may be named more than once, meaning any of its values: <code>[&quot;org:a&quot;, &quot;org:b&quot;, &quot;org:c&quot;]</code> searches content in any of those three orgs. A value named twice, or a second namespace named more than once, is rejected. A <code>filters.scope</code> beside a repeated namespace is rejected too. At most 50 entries. With a scoped credential, every value must be one it can read. A semantic or hybrid search sends only the named values of a namespace to the search index when that costs fewer conditions, so a credential with access to many scope values can stay within the index's 100 conditions by naming the ones to search. Mutually exclusive with <code>scope</code> — use <code>scope</code> for a single value.</p>
      */
     @JsonSetter(
         value = "scopeFilters",
@@ -520,7 +550,7 @@ public final class SearchRequest {
     }
 
     /**
-     * <p>Field-level filters applied to your document and record metadata. Each key is a field name, and top-level keys are AND-combined. Each value is one of: a scalar (string, number, or boolean) for an exact match; an array of scalars to match any one of them; or an operator map for ranges, negation, and membership. The supported operators are a closed set: <code>$eq</code>, <code>$ne</code>, <code>$gt</code>, <code>$gte</code>, <code>$lt</code>, <code>$lte</code> (each takes a scalar) and <code>$in</code>, <code>$nin</code> (each takes an array of scalars). Operators within one map are AND-combined, so <code>{&quot;price&quot;:{&quot;$gte&quot;:100,&quot;$lte&quot;:500}}</code> expresses a closed range; <code>$in</code> and <code>$nin</code> may not be combined with other operators. Numbers and booleans are matched by type, so the field must have been ingested under a typed schema; dates may be sent as ISO 8601 strings or epoch milliseconds. Unknown operators, non-scalar operands, and malformed field names are rejected with a 400. A field of type <code>geo</code> takes the <code>$near</code> operator: <code>{&quot;location&quot;:{&quot;$near&quot;:{&quot;lat&quot;:47.6062,&quot;lon&quot;:-122.3321,&quot;radiusMeters&quot;:5000}}}</code> keeps only content whose location is within <code>radiusMeters</code> (1 to 2,000,000) of the point, measured as great-circle distance on a sphere, inclusive. <code>$near</code> must be the only operator in its map, and at most one <code>$near</code> is allowed per request. Each result then carries <code>distanceMeters</code>. With a query and no <code>sortBy</code>, results keep their relevance order. Without <code>typeName</code>, a <code>$near</code> on a field that is not of type <code>geo</code> matches nothing: the result is empty, not an error. With <code>typeName</code>, a <code>$near</code> on a field that no schema of that type declares as <code>geo</code> is a <code>400</code>. This check does not apply to a key that reaches every app context: that key gets an empty result.</p>
+     * <p>Field-level filters applied to your document and record metadata. Each key is a field name, and top-level keys are AND-combined. Each value is one of: a scalar (string, number, or boolean) for an exact match; an array of scalars to match any one of them; or an operator map for ranges, negation, and membership. The supported operators are a closed set: <code>$eq</code>, <code>$ne</code>, <code>$gt</code>, <code>$gte</code>, <code>$lt</code>, <code>$lte</code> (each takes a scalar) and <code>$in</code>, <code>$nin</code> (each takes an array of scalars). Operators within one map are AND-combined, so <code>{&quot;price&quot;:{&quot;$gte&quot;:100,&quot;$lte&quot;:500}}</code> expresses a closed range; <code>$in</code> and <code>$nin</code> may not be combined with other operators. Numbers and booleans are matched by type, so the field must have been ingested under a typed schema; dates may be sent as ISO 8601 strings or epoch milliseconds. Unknown operators, non-scalar operands, and malformed field names are rejected with a 400. A field of type <code>geo</code> takes the <code>$near</code> operator: <code>{&quot;location&quot;:{&quot;$near&quot;:{&quot;lat&quot;:47.6062,&quot;lon&quot;:-122.3321,&quot;radiusMeters&quot;:5000}}}</code> keeps only content whose location is within <code>radiusMeters</code> (1 to 2,000,000) of the point, measured as great-circle distance on a sphere, inclusive. <code>$near</code> must be the only operator in its map, and at most one <code>$near</code> is allowed per request. Each result then carries <code>distanceMeters</code>. With a query and no <code>sortBy</code>, results keep their relevance order. Without <code>typeName</code>, a <code>$near</code> on a field that is not of type <code>geo</code> matches nothing: the result is empty, not an error. With <code>typeName</code>, a <code>$near</code> on a field that no schema of that type declares as <code>geo</code> is a <code>400</code>. This check does not apply to a key that reaches every app context: that key gets an empty result. In place of <code>lat</code> and <code>lon</code>, <code>$near</code> may name an <code>address</code> (a string of up to 200 characters): it is looked up to a point, the search runs from that point, and the response carries it as <code>resolvedNear</code>. An address needs a <code>typeName</code>, and the field must be a <code>geo</code> field of that type, for every key; otherwise the search is a <code>400</code>, and nothing is looked up. A lookup of an address this app context has not looked up recently costs 1 credit, whether or not a location is found. Searching near an address is not included on the Free plan, and needs the current version of the Geocoding waiver; until a tenant has signed it, the search is a <code>400</code> <code>GEOCODING_WAIVER_V2_REQUIRED</code>. A semantic or hybrid search can send at most 100 filter conditions to the search index (each value of a list or <code>$in</code> is one, and a range is up to two, or up to four when it can match a number, date or instant array); past that it is a <code>400</code> <code>SEARCH_FILTER_TOO_LARGE</code>.</p>
      */
     @JsonSetter(
         value = "filters",
@@ -537,7 +567,7 @@ public final class SearchRequest {
     }
 
     /**
-     * <p>How query terms are matched by the keyword engine when the mode is TEXT or HYBRID. OR matches content containing any query term (broadest recall). AND requires every term to be present (higher precision). PHRASE requires the terms to appear as a contiguous sequence. COMPLEX enables the full query syntax, including boolean operators, field-scoped queries, and range filters. When omitted, defaults to PHRASE (with a slop of 3) in HYBRID mode and OR in TEXT mode.</p>
+     * <p>How query terms are matched by the keyword engine when the mode is TEXT or HYBRID. OR matches content containing any query term (broadest recall). AND requires every term to be present (higher precision). In OR and AND, common English words are left out of the query by default (see <code>stopwords</code>). PHRASE requires the terms to appear as a contiguous sequence. COMPLEX enables the full query syntax, including boolean operators, field-scoped queries, and range filters. When omitted, defaults to PHRASE (with a slop of 3) in HYBRID mode and OR in TEXT mode.</p>
      */
     @JsonSetter(
         value = "textMode",
@@ -601,6 +631,40 @@ public final class SearchRequest {
 
     public Builder slop(Integer slop) {
       this.slop = Optional.ofNullable(slop);
+      return this;
+    }
+
+    /**
+     * <p>Whether common English words (stopwords such as <code>and</code>, <code>the</code>, <code>of</code> and <code>to</code>) are dropped from the keyword query when <code>textMode</code> is OR or AND. <code>en</code>, the default, drops them, so a word like <code>and</code> neither widens an OR match nor is required by an AND match; a query made only of stopwords is searched as sent. <code>none</code> keeps every word. PHRASE and COMPLEX always keep every word, and the semantic leg always searches the whole query.</p>
+     */
+    @JsonSetter(
+        value = "stopwords",
+        nulls = Nulls.SKIP
+    )
+    public Builder stopwords(Optional<SearchRequestStopwords> stopwords) {
+      this.stopwords = stopwords;
+      return this;
+    }
+
+    public Builder stopwords(SearchRequestStopwords stopwords) {
+      this.stopwords = Optional.ofNullable(stopwords);
+      return this;
+    }
+
+    /**
+     * <p>Whether the keyword query also matches other forms of each word, through an English stemmed, accent-folded copy of the text (<code>invoice</code> finds <code>invoices</code>, <code>cafe</code> finds <code>café</code>); an exact match scores higher. <code>false</code> matches the words as written. Default: <code>true</code> in TEXT mode, <code>false</code> in HYBRID mode. Applies to OR, AND and PHRASE; COMPLEX is always exact.</p>
+     */
+    @JsonSetter(
+        value = "stemming",
+        nulls = Nulls.SKIP
+    )
+    public Builder stemming(Optional<Boolean> stemming) {
+      this.stemming = stemming;
+      return this;
+    }
+
+    public Builder stemming(Boolean stemming) {
+      this.stemming = Optional.ofNullable(stemming);
       return this;
     }
 
@@ -775,7 +839,7 @@ public final class SearchRequest {
     }
 
     public SearchRequest build() {
-      return new SearchRequest(query, mode, limit, offset, userId, scope, scopeFilters, filters, textMode, minSimilarity, minTextRelevance, slop, uniqueDocuments, contentTypes, folderId, rootFolderId, typeName, createdAfter, createdBefore, requireComplete, sortBy, order, additionalProperties);
+      return new SearchRequest(query, mode, limit, offset, userId, scope, scopeFilters, filters, textMode, minSimilarity, minTextRelevance, slop, stopwords, stemming, uniqueDocuments, contentTypes, folderId, rootFolderId, typeName, createdAfter, createdBefore, requireComplete, sortBy, order, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

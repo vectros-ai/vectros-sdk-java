@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import java.lang.Boolean;
 import java.lang.Long;
 import java.lang.Object;
 import java.lang.String;
@@ -43,12 +44,39 @@ public final class ExportManifest {
 
   private final Optional<Long> totalIdentities;
 
+  private final Optional<String> exportId;
+
+  private final Optional<String> sourceTenantId;
+
+  private final Optional<Boolean> complete;
+
+  private final Optional<Boolean> completenessVerified;
+
+  private final Optional<List<String>> incompleteReasons;
+
+  private final Optional<Boolean> revealSensitive;
+
+  private final Optional<String> readStartedAt;
+
+  private final Optional<String> readFinishedAt;
+
+  private final Optional<Long> totalFiles;
+
+  private final Optional<Long> externalizedPayloads;
+
+  private final Optional<String> manifestSha256;
+
   private final Map<String, Object> additionalProperties;
 
   private ExportManifest(Optional<String> formatVersion, Optional<ExportManifestFormat> format,
       Optional<Long> sizeBytes, Optional<List<String>> contextsExported,
       Optional<Long> totalRecords, Optional<Long> totalDocuments, Optional<Long> totalFolders,
-      Optional<Long> totalIdentities, Map<String, Object> additionalProperties) {
+      Optional<Long> totalIdentities, Optional<String> exportId, Optional<String> sourceTenantId,
+      Optional<Boolean> complete, Optional<Boolean> completenessVerified,
+      Optional<List<String>> incompleteReasons, Optional<Boolean> revealSensitive,
+      Optional<String> readStartedAt, Optional<String> readFinishedAt, Optional<Long> totalFiles,
+      Optional<Long> externalizedPayloads, Optional<String> manifestSha256,
+      Map<String, Object> additionalProperties) {
     this.formatVersion = formatVersion;
     this.format = format;
     this.sizeBytes = sizeBytes;
@@ -57,6 +85,17 @@ public final class ExportManifest {
     this.totalDocuments = totalDocuments;
     this.totalFolders = totalFolders;
     this.totalIdentities = totalIdentities;
+    this.exportId = exportId;
+    this.sourceTenantId = sourceTenantId;
+    this.complete = complete;
+    this.completenessVerified = completenessVerified;
+    this.incompleteReasons = incompleteReasons;
+    this.revealSensitive = revealSensitive;
+    this.readStartedAt = readStartedAt;
+    this.readFinishedAt = readFinishedAt;
+    this.totalFiles = totalFiles;
+    this.externalizedPayloads = externalizedPayloads;
+    this.manifestSha256 = manifestSha256;
     this.additionalProperties = additionalProperties;
   }
 
@@ -124,6 +163,94 @@ public final class ExportManifest {
     return totalIdentities;
   }
 
+  /**
+   * @return The export's id, also written into <code>manifest.json</code>.
+   */
+  @JsonProperty("exportId")
+  public Optional<String> getExportId() {
+    return exportId;
+  }
+
+  /**
+   * @return The id of the account (tenant) the data was exported from.
+   */
+  @JsonProperty("sourceTenantId")
+  public Optional<String> getSourceTenantId() {
+    return sourceTenantId;
+  }
+
+  /**
+   * @return True when nothing the export read was dropped and the completeness check found no row it left out. On its own it does not say that every row is in the export: that is <code>completenessVerified</code>. When false, <code>incompleteReasons</code> says why.
+   */
+  @JsonProperty("complete")
+  public Optional<Boolean> getComplete() {
+    return complete;
+  }
+
+  /**
+   * @return True when an independent check accounted for every row created before the export started: each was exported, or was deleted while the export ran. Rows created in the 10 seconds before it, or later, are not checked. False when some rows could not be checked.
+   */
+  @JsonProperty("completenessVerified")
+  public Optional<Boolean> getCompletenessVerified() {
+    return completenessVerified;
+  }
+
+  /**
+   * @return Why the export is not complete, when it is not: <code>rows_withheld</code> (a row whose schema, or an agent version whose agent, is unavailable), <code>payloads_not_hydrated</code>, <code>files_unreadable</code>, <code>walk_probe_found_missed_rows</code> or <code>walk_probe_found_unclassified_model</code>. <code>manifest.json</code> has the details.
+   */
+  @JsonProperty("incompleteReasons")
+  public Optional<List<String>> getIncompleteReasons() {
+    return incompleteReasons;
+  }
+
+  /**
+   * @return Whether sensitive field values were exported in full (true) or masked (false).
+   */
+  @JsonProperty("revealSensitive")
+  public Optional<Boolean> getRevealSensitive() {
+    return revealSensitive;
+  }
+
+  /**
+   * @return When the export started reading your data, as an ISO-8601 UTC timestamp. The export is not a point-in-time snapshot: rows changed between <code>readStartedAt</code> and <code>readFinishedAt</code> may or may not be included.
+   */
+  @JsonProperty("readStartedAt")
+  public Optional<String> getReadStartedAt() {
+    return readStartedAt;
+  }
+
+  /**
+   * @return When the export finished reading your data, as an ISO-8601 UTC timestamp.
+   */
+  @JsonProperty("readFinishedAt")
+  public Optional<String> getReadFinishedAt() {
+    return readFinishedAt;
+  }
+
+  /**
+   * @return Total number of uploaded files included.
+   */
+  @JsonProperty("totalFiles")
+  public Optional<Long> getTotalFiles() {
+    return totalFiles;
+  }
+
+  /**
+   * @return How many exported records and documents have a payload stored outside the table (storage profile <code>LARGE_PAYLOAD</code>, or a <code>STANDARD</code> payload of 4 KB or more). Each counts as at least 8,000 bytes in the export's charge.
+   */
+  @JsonProperty("externalizedPayloads")
+  public Optional<Long> getExternalizedPayloads() {
+    return externalizedPayloads;
+  }
+
+  /**
+   * @return The SHA-256 of <code>manifest.json</code>, hex.
+   */
+  @JsonProperty("manifestSha256")
+  public Optional<String> getManifestSha256() {
+    return manifestSha256;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -136,12 +263,12 @@ public final class ExportManifest {
   }
 
   private boolean equalTo(ExportManifest other) {
-    return formatVersion.equals(other.formatVersion) && format.equals(other.format) && sizeBytes.equals(other.sizeBytes) && contextsExported.equals(other.contextsExported) && totalRecords.equals(other.totalRecords) && totalDocuments.equals(other.totalDocuments) && totalFolders.equals(other.totalFolders) && totalIdentities.equals(other.totalIdentities);
+    return formatVersion.equals(other.formatVersion) && format.equals(other.format) && sizeBytes.equals(other.sizeBytes) && contextsExported.equals(other.contextsExported) && totalRecords.equals(other.totalRecords) && totalDocuments.equals(other.totalDocuments) && totalFolders.equals(other.totalFolders) && totalIdentities.equals(other.totalIdentities) && exportId.equals(other.exportId) && sourceTenantId.equals(other.sourceTenantId) && complete.equals(other.complete) && completenessVerified.equals(other.completenessVerified) && incompleteReasons.equals(other.incompleteReasons) && revealSensitive.equals(other.revealSensitive) && readStartedAt.equals(other.readStartedAt) && readFinishedAt.equals(other.readFinishedAt) && totalFiles.equals(other.totalFiles) && externalizedPayloads.equals(other.externalizedPayloads) && manifestSha256.equals(other.manifestSha256);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.formatVersion, this.format, this.sizeBytes, this.contextsExported, this.totalRecords, this.totalDocuments, this.totalFolders, this.totalIdentities);
+    return Objects.hash(this.formatVersion, this.format, this.sizeBytes, this.contextsExported, this.totalRecords, this.totalDocuments, this.totalFolders, this.totalIdentities, this.exportId, this.sourceTenantId, this.complete, this.completenessVerified, this.incompleteReasons, this.revealSensitive, this.readStartedAt, this.readFinishedAt, this.totalFiles, this.externalizedPayloads, this.manifestSha256);
   }
 
   @java.lang.Override
@@ -173,6 +300,28 @@ public final class ExportManifest {
 
     private Optional<Long> totalIdentities = Optional.empty();
 
+    private Optional<String> exportId = Optional.empty();
+
+    private Optional<String> sourceTenantId = Optional.empty();
+
+    private Optional<Boolean> complete = Optional.empty();
+
+    private Optional<Boolean> completenessVerified = Optional.empty();
+
+    private Optional<List<String>> incompleteReasons = Optional.empty();
+
+    private Optional<Boolean> revealSensitive = Optional.empty();
+
+    private Optional<String> readStartedAt = Optional.empty();
+
+    private Optional<String> readFinishedAt = Optional.empty();
+
+    private Optional<Long> totalFiles = Optional.empty();
+
+    private Optional<Long> externalizedPayloads = Optional.empty();
+
+    private Optional<String> manifestSha256 = Optional.empty();
+
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -188,6 +337,17 @@ public final class ExportManifest {
       totalDocuments(other.getTotalDocuments());
       totalFolders(other.getTotalFolders());
       totalIdentities(other.getTotalIdentities());
+      exportId(other.getExportId());
+      sourceTenantId(other.getSourceTenantId());
+      complete(other.getComplete());
+      completenessVerified(other.getCompletenessVerified());
+      incompleteReasons(other.getIncompleteReasons());
+      revealSensitive(other.getRevealSensitive());
+      readStartedAt(other.getReadStartedAt());
+      readFinishedAt(other.getReadFinishedAt());
+      totalFiles(other.getTotalFiles());
+      externalizedPayloads(other.getExternalizedPayloads());
+      manifestSha256(other.getManifestSha256());
       return this;
     }
 
@@ -327,8 +487,195 @@ public final class ExportManifest {
       return this;
     }
 
+    /**
+     * <p>The export's id, also written into <code>manifest.json</code>.</p>
+     */
+    @JsonSetter(
+        value = "exportId",
+        nulls = Nulls.SKIP
+    )
+    public Builder exportId(Optional<String> exportId) {
+      this.exportId = exportId;
+      return this;
+    }
+
+    public Builder exportId(String exportId) {
+      this.exportId = Optional.ofNullable(exportId);
+      return this;
+    }
+
+    /**
+     * <p>The id of the account (tenant) the data was exported from.</p>
+     */
+    @JsonSetter(
+        value = "sourceTenantId",
+        nulls = Nulls.SKIP
+    )
+    public Builder sourceTenantId(Optional<String> sourceTenantId) {
+      this.sourceTenantId = sourceTenantId;
+      return this;
+    }
+
+    public Builder sourceTenantId(String sourceTenantId) {
+      this.sourceTenantId = Optional.ofNullable(sourceTenantId);
+      return this;
+    }
+
+    /**
+     * <p>True when nothing the export read was dropped and the completeness check found no row it left out. On its own it does not say that every row is in the export: that is <code>completenessVerified</code>. When false, <code>incompleteReasons</code> says why.</p>
+     */
+    @JsonSetter(
+        value = "complete",
+        nulls = Nulls.SKIP
+    )
+    public Builder complete(Optional<Boolean> complete) {
+      this.complete = complete;
+      return this;
+    }
+
+    public Builder complete(Boolean complete) {
+      this.complete = Optional.ofNullable(complete);
+      return this;
+    }
+
+    /**
+     * <p>True when an independent check accounted for every row created before the export started: each was exported, or was deleted while the export ran. Rows created in the 10 seconds before it, or later, are not checked. False when some rows could not be checked.</p>
+     */
+    @JsonSetter(
+        value = "completenessVerified",
+        nulls = Nulls.SKIP
+    )
+    public Builder completenessVerified(Optional<Boolean> completenessVerified) {
+      this.completenessVerified = completenessVerified;
+      return this;
+    }
+
+    public Builder completenessVerified(Boolean completenessVerified) {
+      this.completenessVerified = Optional.ofNullable(completenessVerified);
+      return this;
+    }
+
+    /**
+     * <p>Why the export is not complete, when it is not: <code>rows_withheld</code> (a row whose schema, or an agent version whose agent, is unavailable), <code>payloads_not_hydrated</code>, <code>files_unreadable</code>, <code>walk_probe_found_missed_rows</code> or <code>walk_probe_found_unclassified_model</code>. <code>manifest.json</code> has the details.</p>
+     */
+    @JsonSetter(
+        value = "incompleteReasons",
+        nulls = Nulls.SKIP
+    )
+    public Builder incompleteReasons(Optional<List<String>> incompleteReasons) {
+      this.incompleteReasons = incompleteReasons;
+      return this;
+    }
+
+    public Builder incompleteReasons(List<String> incompleteReasons) {
+      this.incompleteReasons = Optional.ofNullable(incompleteReasons);
+      return this;
+    }
+
+    /**
+     * <p>Whether sensitive field values were exported in full (true) or masked (false).</p>
+     */
+    @JsonSetter(
+        value = "revealSensitive",
+        nulls = Nulls.SKIP
+    )
+    public Builder revealSensitive(Optional<Boolean> revealSensitive) {
+      this.revealSensitive = revealSensitive;
+      return this;
+    }
+
+    public Builder revealSensitive(Boolean revealSensitive) {
+      this.revealSensitive = Optional.ofNullable(revealSensitive);
+      return this;
+    }
+
+    /**
+     * <p>When the export started reading your data, as an ISO-8601 UTC timestamp. The export is not a point-in-time snapshot: rows changed between <code>readStartedAt</code> and <code>readFinishedAt</code> may or may not be included.</p>
+     */
+    @JsonSetter(
+        value = "readStartedAt",
+        nulls = Nulls.SKIP
+    )
+    public Builder readStartedAt(Optional<String> readStartedAt) {
+      this.readStartedAt = readStartedAt;
+      return this;
+    }
+
+    public Builder readStartedAt(String readStartedAt) {
+      this.readStartedAt = Optional.ofNullable(readStartedAt);
+      return this;
+    }
+
+    /**
+     * <p>When the export finished reading your data, as an ISO-8601 UTC timestamp.</p>
+     */
+    @JsonSetter(
+        value = "readFinishedAt",
+        nulls = Nulls.SKIP
+    )
+    public Builder readFinishedAt(Optional<String> readFinishedAt) {
+      this.readFinishedAt = readFinishedAt;
+      return this;
+    }
+
+    public Builder readFinishedAt(String readFinishedAt) {
+      this.readFinishedAt = Optional.ofNullable(readFinishedAt);
+      return this;
+    }
+
+    /**
+     * <p>Total number of uploaded files included.</p>
+     */
+    @JsonSetter(
+        value = "totalFiles",
+        nulls = Nulls.SKIP
+    )
+    public Builder totalFiles(Optional<Long> totalFiles) {
+      this.totalFiles = totalFiles;
+      return this;
+    }
+
+    public Builder totalFiles(Long totalFiles) {
+      this.totalFiles = Optional.ofNullable(totalFiles);
+      return this;
+    }
+
+    /**
+     * <p>How many exported records and documents have a payload stored outside the table (storage profile <code>LARGE_PAYLOAD</code>, or a <code>STANDARD</code> payload of 4 KB or more). Each counts as at least 8,000 bytes in the export's charge.</p>
+     */
+    @JsonSetter(
+        value = "externalizedPayloads",
+        nulls = Nulls.SKIP
+    )
+    public Builder externalizedPayloads(Optional<Long> externalizedPayloads) {
+      this.externalizedPayloads = externalizedPayloads;
+      return this;
+    }
+
+    public Builder externalizedPayloads(Long externalizedPayloads) {
+      this.externalizedPayloads = Optional.ofNullable(externalizedPayloads);
+      return this;
+    }
+
+    /**
+     * <p>The SHA-256 of <code>manifest.json</code>, hex.</p>
+     */
+    @JsonSetter(
+        value = "manifestSha256",
+        nulls = Nulls.SKIP
+    )
+    public Builder manifestSha256(Optional<String> manifestSha256) {
+      this.manifestSha256 = manifestSha256;
+      return this;
+    }
+
+    public Builder manifestSha256(String manifestSha256) {
+      this.manifestSha256 = Optional.ofNullable(manifestSha256);
+      return this;
+    }
+
     public ExportManifest build() {
-      return new ExportManifest(formatVersion, format, sizeBytes, contextsExported, totalRecords, totalDocuments, totalFolders, totalIdentities, additionalProperties);
+      return new ExportManifest(formatVersion, format, sizeBytes, contextsExported, totalRecords, totalDocuments, totalFolders, totalIdentities, exportId, sourceTenantId, complete, completenessVerified, incompleteReasons, revealSensitive, readStartedAt, readFinishedAt, totalFiles, externalizedPayloads, manifestSha256, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

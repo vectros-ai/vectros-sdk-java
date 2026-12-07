@@ -4,9 +4,12 @@
 
 package ai.vectros.types;
 
+import ai.vectros.core.Nullable;
+import ai.vectros.core.NullableNonemptyFilter;
 import ai.vectros.core.ObjectMappers;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -49,6 +52,10 @@ public final class SchemaResponse {
 
   private final Optional<SchemaResponseStorageProfile> storageProfile;
 
+  private final Optional<SchemaResponseStemming> stemming;
+
+  private final Optional<Integer> recoveryWindowDays;
+
   private final Optional<SchemaResponseFileProfile> fileProfile;
 
   private final Optional<List<String>> mediaKinds;
@@ -82,6 +89,7 @@ public final class SchemaResponse {
       Optional<List<LookupDef>> lookupFields, Optional<Map<String, RenderHintDef>> renderHints,
       Optional<Map<String, Boolean>> capabilities,
       Optional<SchemaResponseStorageProfile> storageProfile,
+      Optional<SchemaResponseStemming> stemming, Optional<Integer> recoveryWindowDays,
       Optional<SchemaResponseFileProfile> fileProfile, Optional<List<String>> mediaKinds,
       Optional<Long> maxBytes, Optional<List<String>> contentTypes,
       Optional<SchemaResponseIndexMode> indexMode,
@@ -100,6 +108,8 @@ public final class SchemaResponse {
     this.renderHints = renderHints;
     this.capabilities = capabilities;
     this.storageProfile = storageProfile;
+    this.stemming = stemming;
+    this.recoveryWindowDays = recoveryWindowDays;
     this.fileProfile = fileProfile;
     this.mediaKinds = mediaKinds;
     this.maxBytes = maxBytes;
@@ -181,7 +191,7 @@ public final class SchemaResponse {
   }
 
   /**
-   * @return Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a change-history (version) trail is kept for this type's data; it never affects the records themselves. <code>readAccessLog</code> (default false) controls accounting-of-disclosures logging for reads of this type's records. <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type.
+   * @return Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false) controls accounting-of-disclosures logging for reads of this type's records. <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type.
    */
   @JsonProperty("capabilities")
   public Optional<Map<String, Boolean>> getCapabilities() {
@@ -194,6 +204,28 @@ public final class SchemaResponse {
   @JsonProperty("storageProfile")
   public Optional<SchemaResponseStorageProfile> getStorageProfile() {
     return storageProfile;
+  }
+
+  /**
+   * @return This type's own index-time stemming (<code>en</code> or <code>none</code>), or null when it inherits the account's setting (then <code>en</code>).
+   */
+  @JsonIgnore
+  public Optional<SchemaResponseStemming> getStemming() {
+    if (stemming == null) {
+      return Optional.empty();
+    }
+    return stemming;
+  }
+
+  /**
+   * @return This type's own recovery window for replaced and deleted copies, in days (0, 35, 90, 180 or 365; 0 keeps no copy). Absent when the type inherits its app context's setting.
+   */
+  @JsonIgnore
+  public Optional<Integer> getRecoveryWindowDays() {
+    if (recoveryWindowDays == null) {
+      return Optional.empty();
+    }
+    return recoveryWindowDays;
   }
 
   /**
@@ -294,6 +326,24 @@ public final class SchemaResponse {
     return updatedAt;
   }
 
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("stemming")
+  private Optional<SchemaResponseStemming> _getStemming() {
+    return stemming;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("recoveryWindowDays")
+  private Optional<Integer> _getRecoveryWindowDays() {
+    return recoveryWindowDays;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -306,12 +356,12 @@ public final class SchemaResponse {
   }
 
   private boolean equalTo(SchemaResponse other) {
-    return created.equals(other.created) && id.equals(other.id) && typeName.equals(other.typeName) && displayName.equals(other.displayName) && description.equals(other.description) && fields.equals(other.fields) && lookupFields.equals(other.lookupFields) && renderHints.equals(other.renderHints) && capabilities.equals(other.capabilities) && storageProfile.equals(other.storageProfile) && fileProfile.equals(other.fileProfile) && mediaKinds.equals(other.mediaKinds) && maxBytes.equals(other.maxBytes) && contentTypes.equals(other.contentTypes) && indexMode.equals(other.indexMode) && allowedSurfaces.equals(other.allowedSurfaces) && active.equals(other.active) && basedOn.equals(other.basedOn) && publicView.equals(other.publicView) && writePolicy.equals(other.writePolicy) && schemaVersion.equals(other.schemaVersion) && createdAt.equals(other.createdAt) && updatedAt.equals(other.updatedAt);
+    return created.equals(other.created) && id.equals(other.id) && typeName.equals(other.typeName) && displayName.equals(other.displayName) && description.equals(other.description) && fields.equals(other.fields) && lookupFields.equals(other.lookupFields) && renderHints.equals(other.renderHints) && capabilities.equals(other.capabilities) && storageProfile.equals(other.storageProfile) && stemming.equals(other.stemming) && recoveryWindowDays.equals(other.recoveryWindowDays) && fileProfile.equals(other.fileProfile) && mediaKinds.equals(other.mediaKinds) && maxBytes.equals(other.maxBytes) && contentTypes.equals(other.contentTypes) && indexMode.equals(other.indexMode) && allowedSurfaces.equals(other.allowedSurfaces) && active.equals(other.active) && basedOn.equals(other.basedOn) && publicView.equals(other.publicView) && writePolicy.equals(other.writePolicy) && schemaVersion.equals(other.schemaVersion) && createdAt.equals(other.createdAt) && updatedAt.equals(other.updatedAt);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.created, this.id, this.typeName, this.displayName, this.description, this.fields, this.lookupFields, this.renderHints, this.capabilities, this.storageProfile, this.fileProfile, this.mediaKinds, this.maxBytes, this.contentTypes, this.indexMode, this.allowedSurfaces, this.active, this.basedOn, this.publicView, this.writePolicy, this.schemaVersion, this.createdAt, this.updatedAt);
+    return Objects.hash(this.created, this.id, this.typeName, this.displayName, this.description, this.fields, this.lookupFields, this.renderHints, this.capabilities, this.storageProfile, this.stemming, this.recoveryWindowDays, this.fileProfile, this.mediaKinds, this.maxBytes, this.contentTypes, this.indexMode, this.allowedSurfaces, this.active, this.basedOn, this.publicView, this.writePolicy, this.schemaVersion, this.createdAt, this.updatedAt);
   }
 
   @java.lang.Override
@@ -346,6 +396,10 @@ public final class SchemaResponse {
     private Optional<Map<String, Boolean>> capabilities = Optional.empty();
 
     private Optional<SchemaResponseStorageProfile> storageProfile = Optional.empty();
+
+    private Optional<SchemaResponseStemming> stemming = Optional.empty();
+
+    private Optional<Integer> recoveryWindowDays = Optional.empty();
 
     private Optional<SchemaResponseFileProfile> fileProfile = Optional.empty();
 
@@ -390,6 +444,8 @@ public final class SchemaResponse {
       renderHints(other.getRenderHints());
       capabilities(other.getCapabilities());
       storageProfile(other.getStorageProfile());
+      stemming(other.getStemming());
+      recoveryWindowDays(other.getRecoveryWindowDays());
       fileProfile(other.getFileProfile());
       mediaKinds(other.getMediaKinds());
       maxBytes(other.getMaxBytes());
@@ -543,7 +599,7 @@ public final class SchemaResponse {
     }
 
     /**
-     * <p>Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a change-history (version) trail is kept for this type's data; it never affects the records themselves. <code>readAccessLog</code> (default false) controls accounting-of-disclosures logging for reads of this type's records. <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type.</p>
+     * <p>Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false) controls accounting-of-disclosures logging for reads of this type's records. <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type.</p>
      */
     @JsonSetter(
         value = "capabilities",
@@ -573,6 +629,66 @@ public final class SchemaResponse {
 
     public Builder storageProfile(SchemaResponseStorageProfile storageProfile) {
       this.storageProfile = Optional.ofNullable(storageProfile);
+      return this;
+    }
+
+    /**
+     * <p>This type's own index-time stemming (<code>en</code> or <code>none</code>), or null when it inherits the account's setting (then <code>en</code>).</p>
+     */
+    @JsonSetter(
+        value = "stemming",
+        nulls = Nulls.SKIP
+    )
+    public Builder stemming(Optional<SchemaResponseStemming> stemming) {
+      this.stemming = stemming;
+      return this;
+    }
+
+    public Builder stemming(SchemaResponseStemming stemming) {
+      this.stemming = Optional.ofNullable(stemming);
+      return this;
+    }
+
+    public Builder stemming(Nullable<SchemaResponseStemming> stemming) {
+      if (stemming.isNull()) {
+        this.stemming = null;
+      }
+      else if (stemming.isEmpty()) {
+        this.stemming = Optional.empty();
+      }
+      else {
+        this.stemming = Optional.of(stemming.get());
+      }
+      return this;
+    }
+
+    /**
+     * <p>This type's own recovery window for replaced and deleted copies, in days (0, 35, 90, 180 or 365; 0 keeps no copy). Absent when the type inherits its app context's setting.</p>
+     */
+    @JsonSetter(
+        value = "recoveryWindowDays",
+        nulls = Nulls.SKIP
+    )
+    public Builder recoveryWindowDays(Optional<Integer> recoveryWindowDays) {
+      this.recoveryWindowDays = recoveryWindowDays;
+      return this;
+    }
+
+    public Builder recoveryWindowDays(Integer recoveryWindowDays) {
+      this.recoveryWindowDays = Optional.ofNullable(recoveryWindowDays);
+      return this;
+    }
+
+    public Builder recoveryWindowDays(Nullable<Integer> recoveryWindowDays) {
+      if (recoveryWindowDays.isNull()) {
+        this.recoveryWindowDays = null;
+      }
+      else if (recoveryWindowDays.isEmpty()) {
+        this.recoveryWindowDays = Optional.empty();
+      }
+      else {
+        this.recoveryWindowDays = Optional.of(recoveryWindowDays.get());
+      }
       return this;
     }
 
@@ -793,7 +909,7 @@ public final class SchemaResponse {
     }
 
     public SchemaResponse build() {
-      return new SchemaResponse(created, id, typeName, displayName, description, fields, lookupFields, renderHints, capabilities, storageProfile, fileProfile, mediaKinds, maxBytes, contentTypes, indexMode, allowedSurfaces, active, basedOn, publicView, writePolicy, schemaVersion, createdAt, updatedAt, additionalProperties);
+      return new SchemaResponse(created, id, typeName, displayName, description, fields, lookupFields, renderHints, capabilities, storageProfile, stemming, recoveryWindowDays, fileProfile, mediaKinds, maxBytes, contentTypes, indexMode, allowedSurfaces, active, basedOn, publicView, writePolicy, schemaVersion, createdAt, updatedAt, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

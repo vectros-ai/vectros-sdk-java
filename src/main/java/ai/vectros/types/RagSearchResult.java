@@ -139,7 +139,7 @@ public final class RagSearchResult {
   }
 
   /**
-   * @return Whether the result is a document (<code>PartnerDocument</code>) or a record (<code>GenericRecord</code>).
+   * @return Whether the result is a document (<code>Document</code>) or a record (<code>GenericRecord</code>).
    */
   @JsonProperty("sourceType")
   public Optional<String> getSourceType() {
@@ -265,7 +265,7 @@ public final class RagSearchResult {
     _FinalStage snippet(String snippet);
 
     /**
-     * <p>Whether the result is a document (<code>PartnerDocument</code>) or a record (<code>GenericRecord</code>).</p>
+     * <p>Whether the result is a document (<code>Document</code>) or a record (<code>GenericRecord</code>).</p>
      */
     _FinalStage sourceType(Optional<String> sourceType);
 
@@ -438,7 +438,7 @@ public final class RagSearchResult {
     }
 
     /**
-     * <p>Whether the result is a document (<code>PartnerDocument</code>) or a record (<code>GenericRecord</code>).</p>
+     * <p>Whether the result is a document (<code>Document</code>) or a record (<code>GenericRecord</code>).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -448,7 +448,7 @@ public final class RagSearchResult {
     }
 
     /**
-     * <p>Whether the result is a document (<code>PartnerDocument</code>) or a record (<code>GenericRecord</code>).</p>
+     * <p>Whether the result is a document (<code>Document</code>) or a record (<code>GenericRecord</code>).</p>
      */
     @java.lang.Override
     @JsonSetter(

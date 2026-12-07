@@ -16,6 +16,7 @@ import ai.vectros.errors.ConflictError;
 import ai.vectros.errors.ForbiddenError;
 import ai.vectros.errors.NotFoundError;
 import ai.vectros.errors.NotImplementedError;
+import ai.vectros.errors.PaymentRequiredError;
 import ai.vectros.errors.ServiceUnavailableError;
 import ai.vectros.errors.TooManyRequestsError;
 import ai.vectros.resources.compliance.requests.CancelSelfErasureRequest;
@@ -94,8 +95,10 @@ public class RawComplianceClient {
         try {
           switch (response.code()) {
             case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+            case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
             case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
             case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+            case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
           }
         }
         catch (JsonProcessingException ignored) {
@@ -163,8 +166,10 @@ public class RawComplianceClient {
           }
           try {
             switch (response.code()) {
+              case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
               case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
               case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+              case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
             }
           }
           catch (JsonProcessingException ignored) {
@@ -179,14 +184,14 @@ public class RawComplianceClient {
       }
 
       /**
-       * Reserved: with a root API key this operation answers <code>501</code> and starts no job. The request and response shapes are published so that integrations can be written against them: a request names the contexts, or a single end-subject, to export, and the response carries an <code>exportJobId</code> that <code>GET /v1/admin/export/{id}</code> reports on. Requires a root API key — a scoped credential is rejected with 403.
+       * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and their downloads as data-out when the first download links are issued. One export runs at a time in each environment, with a daily number of exports for each environment and a size limit set by your plan; an export still running 2 days after it was accepted fails. A single subject's export (<code>scope: subject</code>) is not available yet and will be supported in a later release; until then it answers 501. Requires a root API key; a scoped credential is rejected with 403.
        */
       public VectrosApiHttpResponse<ExportRequestResponse> createExport() {
         return createExport(ExportRequest.builder().build());
       }
 
       /**
-       * Reserved: with a root API key this operation answers <code>501</code> and starts no job. The request and response shapes are published so that integrations can be written against them: a request names the contexts, or a single end-subject, to export, and the response carries an <code>exportJobId</code> that <code>GET /v1/admin/export/{id}</code> reports on. Requires a root API key — a scoped credential is rejected with 403.
+       * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and their downloads as data-out when the first download links are issued. One export runs at a time in each environment, with a daily number of exports for each environment and a size limit set by your plan; an export still running 2 days after it was accepted fails. A single subject's export (<code>scope: subject</code>) is not available yet and will be supported in a later release; until then it answers 501. Requires a root API key; a scoped credential is rejected with 403.
        */
       public VectrosApiHttpResponse<ExportRequestResponse> createExport(
           RequestOptions requestOptions) {
@@ -194,14 +199,14 @@ public class RawComplianceClient {
       }
 
       /**
-       * Reserved: with a root API key this operation answers <code>501</code> and starts no job. The request and response shapes are published so that integrations can be written against them: a request names the contexts, or a single end-subject, to export, and the response carries an <code>exportJobId</code> that <code>GET /v1/admin/export/{id}</code> reports on. Requires a root API key — a scoped credential is rejected with 403.
+       * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and their downloads as data-out when the first download links are issued. One export runs at a time in each environment, with a daily number of exports for each environment and a size limit set by your plan; an export still running 2 days after it was accepted fails. A single subject's export (<code>scope: subject</code>) is not available yet and will be supported in a later release; until then it answers 501. Requires a root API key; a scoped credential is rejected with 403.
        */
       public VectrosApiHttpResponse<ExportRequestResponse> createExport(ExportRequest request) {
         return createExport(request,null);
       }
 
       /**
-       * Reserved: with a root API key this operation answers <code>501</code> and starts no job. The request and response shapes are published so that integrations can be written against them: a request names the contexts, or a single end-subject, to export, and the response carries an <code>exportJobId</code> that <code>GET /v1/admin/export/{id}</code> reports on. Requires a root API key — a scoped credential is rejected with 403.
+       * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and their downloads as data-out when the first download links are issued. One export runs at a time in each environment, with a daily number of exports for each environment and a size limit set by your plan; an export still running 2 days after it was accepted fails. A single subject's export (<code>scope: subject</code>) is not available yet and will be supported in a later release; until then it answers 501. Requires a root API key; a scoped credential is rejected with 403.
        */
       public VectrosApiHttpResponse<ExportRequestResponse> createExport(ExportRequest request,
           RequestOptions requestOptions) {
@@ -238,9 +243,13 @@ public class RawComplianceClient {
             }
             try {
               switch (response.code()) {
+                case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                 case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                 case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                 case 501:throw new NotImplementedError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
               }
             }
             catch (JsonProcessingException ignored) {
@@ -255,14 +264,14 @@ public class RawComplianceClient {
         }
 
         /**
-         * Reserved: with a root API key this operation answers <code>501</code>. Its response shape is the one the export operation above refers to: the job status, and a short-lived presigned download URL and a manifest (format version and per-context counts) for a completed job. Requires a root API key.
+         * Reports an export job. Once it has completed, and for 7 days after, the response carries short-lived download URLs (valid for up to 15 minutes) for <code>manifest.json</code> and for every volume, and a summary of the manifest; poll again for fresh URLs. <code>manifest.complete</code> is false, with <code>incompleteReasons</code>, when the export may be missing data; <code>manifest.completenessVerified</code> says whether an independent check confirmed it. A failed job carries <code>failureReason</code>. Requires a root API key.
          */
         public VectrosApiHttpResponse<ExportRequestResponse> getExport(String id) {
           return getExport(id,GetExportRequest.builder().build());
         }
 
         /**
-         * Reserved: with a root API key this operation answers <code>501</code>. Its response shape is the one the export operation above refers to: the job status, and a short-lived presigned download URL and a manifest (format version and per-context counts) for a completed job. Requires a root API key.
+         * Reports an export job. Once it has completed, and for 7 days after, the response carries short-lived download URLs (valid for up to 15 minutes) for <code>manifest.json</code> and for every volume, and a summary of the manifest; poll again for fresh URLs. <code>manifest.complete</code> is false, with <code>incompleteReasons</code>, when the export may be missing data; <code>manifest.completenessVerified</code> says whether an independent check confirmed it. A failed job carries <code>failureReason</code>. Requires a root API key.
          */
         public VectrosApiHttpResponse<ExportRequestResponse> getExport(String id,
             RequestOptions requestOptions) {
@@ -270,7 +279,7 @@ public class RawComplianceClient {
         }
 
         /**
-         * Reserved: with a root API key this operation answers <code>501</code>. Its response shape is the one the export operation above refers to: the job status, and a short-lived presigned download URL and a manifest (format version and per-context counts) for a completed job. Requires a root API key.
+         * Reports an export job. Once it has completed, and for 7 days after, the response carries short-lived download URLs (valid for up to 15 minutes) for <code>manifest.json</code> and for every volume, and a summary of the manifest; poll again for fresh URLs. <code>manifest.complete</code> is false, with <code>incompleteReasons</code>, when the export may be missing data; <code>manifest.completenessVerified</code> says whether an independent check confirmed it. A failed job carries <code>failureReason</code>. Requires a root API key.
          */
         public VectrosApiHttpResponse<ExportRequestResponse> getExport(String id,
             GetExportRequest request) {
@@ -278,7 +287,7 @@ public class RawComplianceClient {
         }
 
         /**
-         * Reserved: with a root API key this operation answers <code>501</code>. Its response shape is the one the export operation above refers to: the job status, and a short-lived presigned download URL and a manifest (format version and per-context counts) for a completed job. Requires a root API key.
+         * Reports an export job. Once it has completed, and for 7 days after, the response carries short-lived download URLs (valid for up to 15 minutes) for <code>manifest.json</code> and for every volume, and a summary of the manifest; poll again for fresh URLs. <code>manifest.complete</code> is false, with <code>incompleteReasons</code>, when the export may be missing data; <code>manifest.completenessVerified</code> says whether an independent check confirmed it. A failed job carries <code>failureReason</code>. Requires a root API key.
          */
         public VectrosApiHttpResponse<ExportRequestResponse> getExport(String id,
             GetExportRequest request, RequestOptions requestOptions) {
@@ -308,9 +317,10 @@ public class RawComplianceClient {
               }
               try {
                 switch (response.code()) {
+                  case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                   case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                   case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                  case 501:throw new NotImplementedError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                  case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                 }
               }
               catch (JsonProcessingException ignored) {
@@ -373,6 +383,7 @@ public class RawComplianceClient {
                 try {
                   switch (response.code()) {
                     case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                    case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                     case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                     case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                     case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
@@ -428,8 +439,10 @@ public class RawComplianceClient {
                   }
                   try {
                     switch (response.code()) {
+                      case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                       case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                       case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                      case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                     }
                   }
                   catch (JsonProcessingException ignored) {
@@ -490,6 +503,7 @@ public class RawComplianceClient {
                     try {
                       switch (response.code()) {
                         case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                        case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                         case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                         case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                         case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
@@ -561,8 +575,10 @@ public class RawComplianceClient {
                       }
                       try {
                         switch (response.code()) {
+                          case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                           case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                           case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                          case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                         }
                       }
                       catch (JsonProcessingException ignored) {

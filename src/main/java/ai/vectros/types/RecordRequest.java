@@ -128,7 +128,7 @@ public final class RecordRequest {
   }
 
   /**
-   * @return Your own stable identifier for this record. Optional, and immutable after create. Unique within your account, context, and record type: posting again with the same <code>externalId</code> returns the existing record (idempotent create), and it is the key other records reference. Maximum 256 characters.
+   * @return Your own stable identifier for this record. Optional, and immutable after create. Unique within your account, context, and record type: posting again with the same <code>externalId</code> returns the existing record (idempotent create), and it is the key other records reference. Maximum 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.
    */
   @JsonProperty("externalId")
   public Optional<String> getExternalId() {
@@ -355,7 +355,7 @@ public final class RecordRequest {
     }
 
     /**
-     * <p>Your own stable identifier for this record. Optional, and immutable after create. Unique within your account, context, and record type: posting again with the same <code>externalId</code> returns the existing record (idempotent create), and it is the key other records reference. Maximum 256 characters.</p>
+     * <p>Your own stable identifier for this record. Optional, and immutable after create. Unique within your account, context, and record type: posting again with the same <code>externalId</code> returns the existing record (idempotent create), and it is the key other records reference. Maximum 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.</p>
      */
     @JsonSetter(
         value = "externalId",

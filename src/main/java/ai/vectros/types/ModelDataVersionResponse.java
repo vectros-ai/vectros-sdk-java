@@ -80,7 +80,7 @@ public final class ModelDataVersionResponse {
   }
 
   /**
-   * @return A JSON-encoded snapshot of the item's full state immediately before this change. Deserialize it to inspect the previous payload, ownership, and other fields. Present on UPDATE and DELETE entries; null on CREATE.
+   * @return A JSON-encoded copy of the item as it was immediately before this change: the fields a read of the item returns, under the same names, plus, for a record, document, entity, folder or schema, its ownership (<code>userId</code> and <code>scopes</code>). Sensitive payload values are <code>[redacted]</code>: they are redacted when the entry is written, and stay redacted for every credential. An entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has its sensitive values masked when served, judged against the type's current schema, unless your credential may reveal them. Present on UPDATE and DELETE entries; null on CREATE.
    */
   @JsonProperty("previousContent")
   public Optional<String> getPreviousContent() {
@@ -234,7 +234,7 @@ public final class ModelDataVersionResponse {
     }
 
     /**
-     * <p>A JSON-encoded snapshot of the item's full state immediately before this change. Deserialize it to inspect the previous payload, ownership, and other fields. Present on UPDATE and DELETE entries; null on CREATE.</p>
+     * <p>A JSON-encoded copy of the item as it was immediately before this change: the fields a read of the item returns, under the same names, plus, for a record, document, entity, folder or schema, its ownership (<code>userId</code> and <code>scopes</code>). Sensitive payload values are <code>[redacted]</code>: they are redacted when the entry is written, and stay redacted for every credential. An entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has its sensitive values masked when served, judged against the type's current schema, unless your credential may reveal them. Present on UPDATE and DELETE entries; null on CREATE.</p>
      */
     @JsonSetter(
         value = "previousContent",

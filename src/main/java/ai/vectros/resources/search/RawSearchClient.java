@@ -13,6 +13,8 @@ import ai.vectros.core.VectrosApiException;
 import ai.vectros.core.VectrosApiHttpResponse;
 import ai.vectros.errors.BadRequestError;
 import ai.vectros.errors.ForbiddenError;
+import ai.vectros.errors.PaymentRequiredError;
+import ai.vectros.errors.ServiceUnavailableError;
 import ai.vectros.errors.TooManyRequestsError;
 import ai.vectros.resources.search.requests.SearchRequest;
 import ai.vectros.types.SearchResponse;
@@ -36,28 +38,28 @@ public class RawSearchClient {
   }
 
   /**
-   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>PartnerDocument</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
+   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>Document</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
    */
   public VectrosApiHttpResponse<SearchResponse> content() {
     return content(SearchRequest.builder().build());
   }
 
   /**
-   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>PartnerDocument</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
+   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>Document</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
    */
   public VectrosApiHttpResponse<SearchResponse> content(RequestOptions requestOptions) {
     return content(SearchRequest.builder().build(),requestOptions);
   }
 
   /**
-   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>PartnerDocument</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
+   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>Document</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
    */
   public VectrosApiHttpResponse<SearchResponse> content(SearchRequest request) {
     return content(request,null);
   }
 
   /**
-   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>PartnerDocument</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
+   * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>Document</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
    */
   public VectrosApiHttpResponse<SearchResponse> content(SearchRequest request,
       RequestOptions requestOptions) {
@@ -95,8 +97,10 @@ public class RawSearchClient {
         try {
           switch (response.code()) {
             case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+            case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
             case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
             case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+            case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
           }
         }
         catch (JsonProcessingException ignored) {

@@ -76,7 +76,7 @@ public final class TombstoneResponse {
   }
 
   /**
-   * @return The id of the DELETE entry in the record's version history (GET /v1/records/{id}/versions), if that history is still reachable.
+   * @return The id of the DELETE entry in the record's version history (GET /v1/records/{id}/versions), if that history is still reachable. Absent when the record's type keeps no version history (<code>capabilities.auditHistory</code> false): its delete writes this tombstone only.
    */
   @JsonProperty("deleteVersionId")
   public Optional<String> getDeleteVersionId() {
@@ -212,7 +212,7 @@ public final class TombstoneResponse {
     }
 
     /**
-     * <p>The id of the DELETE entry in the record's version history (GET /v1/records/{id}/versions), if that history is still reachable.</p>
+     * <p>The id of the DELETE entry in the record's version history (GET /v1/records/{id}/versions), if that history is still reachable. Absent when the record's type keeps no version history (<code>capabilities.auditHistory</code> false): its delete writes this tombstone only.</p>
      */
     @JsonSetter(
         value = "deleteVersionId",

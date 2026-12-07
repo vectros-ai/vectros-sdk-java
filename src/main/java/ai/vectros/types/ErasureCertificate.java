@@ -92,7 +92,7 @@ public final class ErasureCertificate {
   }
 
   /**
-   * @return The audit-trail disposition that was applied, echoing the request. <code>purge</code> is reported only for a request that was accepted for a subject type that supports it, and means the audit records of the erased rows were removed; stored audit payloads are deleted asynchronously and follow shortly after the request completes, and a delete that cannot complete is retried and raised to Vectros operations, so a completed request does not by itself prove every payload is already gone.
+   * @return The audit-trail disposition that was applied, echoing the request. <code>purge</code> means the audit records of the erased rows were removed; stored audit payloads are deleted asynchronously and follow shortly after the request completes, and a delete that cannot complete is retried and raised to Vectros operations, so a completed request does not by itself prove every payload is already gone.
    */
   @JsonProperty("auditDisposition")
   public Optional<ErasureCertificateAuditDisposition> getAuditDisposition() {
@@ -249,7 +249,7 @@ public final class ErasureCertificate {
     }
 
     /**
-     * <p>The audit-trail disposition that was applied, echoing the request. <code>purge</code> is reported only for a request that was accepted for a subject type that supports it, and means the audit records of the erased rows were removed; stored audit payloads are deleted asynchronously and follow shortly after the request completes, and a delete that cannot complete is retried and raised to Vectros operations, so a completed request does not by itself prove every payload is already gone.</p>
+     * <p>The audit-trail disposition that was applied, echoing the request. <code>purge</code> means the audit records of the erased rows were removed; stored audit payloads are deleted asynchronously and follow shortly after the request completes, and a delete that cannot complete is retried and raised to Vectros operations, so a completed request does not by itself prove every payload is already gone.</p>
      */
     @JsonSetter(
         value = "auditDisposition",

@@ -19,6 +19,7 @@ import ai.vectros.errors.InternalServerError;
 import ai.vectros.errors.NotFoundError;
 import ai.vectros.errors.NotImplementedError;
 import ai.vectros.errors.PaymentRequiredError;
+import ai.vectros.errors.ServiceUnavailableError;
 import ai.vectros.errors.TooManyRequestsError;
 import ai.vectros.errors.UnprocessableEntityError;
 import ai.vectros.resources.records.requests.BatchGetRequest;
@@ -131,8 +132,10 @@ public class RawRecordsClient {
         try {
           switch (response.code()) {
             case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+            case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
             case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
             case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+            case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
           }
         }
         catch (JsonProcessingException ignored) {
@@ -207,9 +210,11 @@ public class RawRecordsClient {
           }
           try {
             switch (response.code()) {
+              case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
               case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
               case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
               case 501:throw new NotImplementedError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+              case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
             }
           }
           catch (JsonProcessingException ignored) {
@@ -303,8 +308,10 @@ public class RawRecordsClient {
             try {
               switch (response.code()) {
                 case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                 case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                 case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
               }
             }
             catch (JsonProcessingException ignored) {
@@ -391,6 +398,15 @@ public class RawRecordsClient {
               if (response.isSuccessful()) {
                 return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RecordPage.class), response);
               }
+              try {
+                switch (response.code()) {
+                  case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                  case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                }
+              }
+              catch (JsonProcessingException ignored) {
+                // unable to map error response, throwing generic error
+              }
               Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
               throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
             }
@@ -466,10 +482,12 @@ public class RawRecordsClient {
                 try {
                   switch (response.code()) {
                     case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                    case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                     case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                     case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                     case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                     case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                    case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                   }
                 }
                 catch (JsonProcessingException ignored) {
@@ -541,7 +559,9 @@ public class RawRecordsClient {
                   try {
                     switch (response.code()) {
                       case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                      case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                       case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                      case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                     }
                   }
                   catch (JsonProcessingException ignored) {
@@ -622,10 +642,12 @@ public class RawRecordsClient {
                     try {
                       switch (response.code()) {
                         case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                        case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                         case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                         case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                         case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                         case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                        case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                       }
                     }
                     catch (JsonProcessingException ignored) {
@@ -640,14 +662,14 @@ public class RawRecordsClient {
                 }
 
                 /**
-                 * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone plus an audit-trail entry are recorded (you can later retrieve the tombstone via <code>GET /v1/records/{id}/tombstone</code>). Requires the <code>records:d:&lt;type&gt;</code> scope.
+                 * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone is recorded (you can later retrieve it via <code>GET /v1/records/{id}/tombstone</code>), plus an audit-trail entry when the record's type keeps version history (<code>capabilities.auditHistory</code>, on by default). Requires the <code>records:d:&lt;type&gt;</code> scope.
                  */
                 public VectrosApiHttpResponse<Void> deleteRecord(String id) {
                   return deleteRecord(id,DeleteRecordRequest.builder().build());
                 }
 
                 /**
-                 * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone plus an audit-trail entry are recorded (you can later retrieve the tombstone via <code>GET /v1/records/{id}/tombstone</code>). Requires the <code>records:d:&lt;type&gt;</code> scope.
+                 * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone is recorded (you can later retrieve it via <code>GET /v1/records/{id}/tombstone</code>), plus an audit-trail entry when the record's type keeps version history (<code>capabilities.auditHistory</code>, on by default). Requires the <code>records:d:&lt;type&gt;</code> scope.
                  */
                 public VectrosApiHttpResponse<Void> deleteRecord(String id,
                     RequestOptions requestOptions) {
@@ -655,7 +677,7 @@ public class RawRecordsClient {
                 }
 
                 /**
-                 * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone plus an audit-trail entry are recorded (you can later retrieve the tombstone via <code>GET /v1/records/{id}/tombstone</code>). Requires the <code>records:d:&lt;type&gt;</code> scope.
+                 * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone is recorded (you can later retrieve it via <code>GET /v1/records/{id}/tombstone</code>), plus an audit-trail entry when the record's type keeps version history (<code>capabilities.auditHistory</code>, on by default). Requires the <code>records:d:&lt;type&gt;</code> scope.
                  */
                 public VectrosApiHttpResponse<Void> deleteRecord(String id,
                     DeleteRecordRequest request) {
@@ -663,7 +685,7 @@ public class RawRecordsClient {
                 }
 
                 /**
-                 * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone plus an audit-trail entry are recorded (you can later retrieve the tombstone via <code>GET /v1/records/{id}/tombstone</code>). Requires the <code>records:d:&lt;type&gt;</code> scope.
+                 * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone is recorded (you can later retrieve it via <code>GET /v1/records/{id}/tombstone</code>), plus an audit-trail entry when the record's type keeps version history (<code>capabilities.auditHistory</code>, on by default). Requires the <code>records:d:&lt;type&gt;</code> scope.
                  */
                 public VectrosApiHttpResponse<Void> deleteRecord(String id,
                     DeleteRecordRequest request, RequestOptions requestOptions) {
@@ -693,10 +715,12 @@ public class RawRecordsClient {
                       String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                       try {
                         switch (response.code()) {
+                          case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                           case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                           case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                           case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                           case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                          case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                         }
                       }
                       catch (JsonProcessingException ignored) {
@@ -758,10 +782,12 @@ public class RawRecordsClient {
                         try {
                           switch (response.code()) {
                             case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                            case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                             case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                             case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                             case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                             case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                            case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                           }
                         }
                         catch (JsonProcessingException ignored) {
@@ -776,9 +802,9 @@ public class RawRecordsClient {
                     }
 
                     /**
-                     * Finds records by the value of a lookup field declared on the type's schema. Provide exactly one lookup mode: <code>value</code> (exact match), <code>from</code>+<code>to</code> (inclusive range, ascending by value), or <code>prefix</code> (string fields only, ascending). Range and prefix lookups are not supported on a sensitive field, because its value is stored as a blind index and has no sortable order. An exact-<code>value</code> lookup on a sensitive field is also rejected on this GET endpoint — the value must not appear in the URL — so use the <code>POST /v1/records/lookup</code> body variant for sensitive fields.
+                     * Finds records by the value of a lookup field declared on the type's schema. Provide exactly one lookup mode: <code>value</code> (exact match), <code>from</code>+<code>to</code> (inclusive range) or <code>prefix</code> (string fields only); range and prefix lookups need a field declared with <code>rangeEnabled</code>. Range and prefix results are ordered by the field's value, exact-match results by the lookup's sort key (on a <code>rangeEnabled</code> field, by record key instead), ascending unless <code>order=desc</code>. Range and prefix lookups are not supported on a sensitive field, because its value is stored as a blind index and has no sortable order. An exact-<code>value</code> lookup on a sensitive field is also rejected on this GET endpoint — the value must not appear in the URL — so use the <code>POST /v1/records/lookup</code> body variant for sensitive fields.
                      * <p>A <code>value</code> lookup can additionally be narrowed to a window of the lookup field's <strong>sort key</strong> using <code>sortFrom</code> and/or <code>sortTo</code> (inclusive) — for example, one session's records created since a timestamp. The sort key is whatever the schema declares as that lookup's <code>sortBy</code> (<code>createdAt</code> by default, <code>lastUpdated</code>, or another field), and bounds are given in that field's own units — epoch milliseconds for the two timestamp options. <strong>Records that have no value for the sorted field are never included in a bounded window</strong> — they are ordered ahead of every record that does have one, and a <code>sortFrom</code>/<code>sortTo</code> window only ever selects from records carrying a value. The sorted field does not have to be <code>required</code>.</p>
-                     * <p>Narrowing is available on any lookup field your schema declares for fast equality lookup, and on <code>externalId</code> — which is always ordered by creation time, so its bounds are epoch milliseconds whatever the schema says. It is rejected (<code>400</code>) for a field declared with <code>rangeEnabled</code>, for a field declared beyond the schema's fast-lookup budget, for a lookup whose <code>sortBy</code> names a sensitive field (a sensitive value is stored as a blind index and has no order), and for a window whose start is after its end. Ownership fields are not lookup fields on this endpoint at all — see the <code>field</code> parameter.</p>
+                     * <p>Narrowing is available on any equality lookup your schema declares, including one beyond the fast-lookup budget, and on <code>externalId</code> — which is always ordered by creation time, so its bounds are epoch milliseconds whatever the schema says. It is rejected (<code>400</code>) for a field declared with <code>rangeEnabled</code>, for a lookup whose <code>sortBy</code> names a sensitive field (a sensitive value is stored as a blind index and has no order), and for a window whose start is after its end. Ownership fields are not lookup fields on this endpoint at all — see the <code>field</code> parameter.</p>
                      * <p>While paging a narrowed lookup, keep every other parameter identical. The cursor is valid only for the exact query that returned it — changing <code>order</code>, <code>sortFrom</code>, <code>sortTo</code>, or dropping them altogether, is rejected rather than silently resumed at a position that means something different in the new query.</p>
                      * <p>Results are paginated: set <code>limit</code> for the page size and pass the returned <code>nextCursor</code> back as <code>startFrom</code> for the next page. <strong>Keep paging until <code>nextCursor</code> is null</strong> — a page can come back empty or shorter than <code>limit</code> while more results remain, so an empty page is not the end of the results. Requires the <code>records:r:&lt;type&gt;</code> scope.</p>
                      */
@@ -788,9 +814,9 @@ public class RawRecordsClient {
                     }
 
                     /**
-                     * Finds records by the value of a lookup field declared on the type's schema. Provide exactly one lookup mode: <code>value</code> (exact match), <code>from</code>+<code>to</code> (inclusive range, ascending by value), or <code>prefix</code> (string fields only, ascending). Range and prefix lookups are not supported on a sensitive field, because its value is stored as a blind index and has no sortable order. An exact-<code>value</code> lookup on a sensitive field is also rejected on this GET endpoint — the value must not appear in the URL — so use the <code>POST /v1/records/lookup</code> body variant for sensitive fields.
+                     * Finds records by the value of a lookup field declared on the type's schema. Provide exactly one lookup mode: <code>value</code> (exact match), <code>from</code>+<code>to</code> (inclusive range) or <code>prefix</code> (string fields only); range and prefix lookups need a field declared with <code>rangeEnabled</code>. Range and prefix results are ordered by the field's value, exact-match results by the lookup's sort key (on a <code>rangeEnabled</code> field, by record key instead), ascending unless <code>order=desc</code>. Range and prefix lookups are not supported on a sensitive field, because its value is stored as a blind index and has no sortable order. An exact-<code>value</code> lookup on a sensitive field is also rejected on this GET endpoint — the value must not appear in the URL — so use the <code>POST /v1/records/lookup</code> body variant for sensitive fields.
                      * <p>A <code>value</code> lookup can additionally be narrowed to a window of the lookup field's <strong>sort key</strong> using <code>sortFrom</code> and/or <code>sortTo</code> (inclusive) — for example, one session's records created since a timestamp. The sort key is whatever the schema declares as that lookup's <code>sortBy</code> (<code>createdAt</code> by default, <code>lastUpdated</code>, or another field), and bounds are given in that field's own units — epoch milliseconds for the two timestamp options. <strong>Records that have no value for the sorted field are never included in a bounded window</strong> — they are ordered ahead of every record that does have one, and a <code>sortFrom</code>/<code>sortTo</code> window only ever selects from records carrying a value. The sorted field does not have to be <code>required</code>.</p>
-                     * <p>Narrowing is available on any lookup field your schema declares for fast equality lookup, and on <code>externalId</code> — which is always ordered by creation time, so its bounds are epoch milliseconds whatever the schema says. It is rejected (<code>400</code>) for a field declared with <code>rangeEnabled</code>, for a field declared beyond the schema's fast-lookup budget, for a lookup whose <code>sortBy</code> names a sensitive field (a sensitive value is stored as a blind index and has no order), and for a window whose start is after its end. Ownership fields are not lookup fields on this endpoint at all — see the <code>field</code> parameter.</p>
+                     * <p>Narrowing is available on any equality lookup your schema declares, including one beyond the fast-lookup budget, and on <code>externalId</code> — which is always ordered by creation time, so its bounds are epoch milliseconds whatever the schema says. It is rejected (<code>400</code>) for a field declared with <code>rangeEnabled</code>, for a lookup whose <code>sortBy</code> names a sensitive field (a sensitive value is stored as a blind index and has no order), and for a window whose start is after its end. Ownership fields are not lookup fields on this endpoint at all — see the <code>field</code> parameter.</p>
                      * <p>While paging a narrowed lookup, keep every other parameter identical. The cursor is valid only for the exact query that returned it — changing <code>order</code>, <code>sortFrom</code>, <code>sortTo</code>, or dropping them altogether, is rejected rather than silently resumed at a position that means something different in the new query.</p>
                      * <p>Results are paginated: set <code>limit</code> for the page size and pass the returned <code>nextCursor</code> back as <code>startFrom</code> for the next page. <strong>Keep paging until <code>nextCursor</code> is null</strong> — a page can come back empty or shorter than <code>limit</code> while more results remain, so an empty page is not the end of the results. Requires the <code>records:r:&lt;type&gt;</code> scope.</p>
                      */
@@ -855,8 +881,10 @@ public class RawRecordsClient {
                             return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RecordLookupPage.class), response);
                           }
                           try {
-                            if (response.code() == 400) {
-                              throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                            switch (response.code()) {
+                              case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                              case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                              case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                             }
                           }
                           catch (JsonProcessingException ignored) {
@@ -917,7 +945,9 @@ public class RawRecordsClient {
                             try {
                               switch (response.code()) {
                                 case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                 case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                               }
                             }
                             catch (JsonProcessingException ignored) {
@@ -985,6 +1015,7 @@ public class RawRecordsClient {
                                   case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                   case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                   case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                  case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                 }
                               }
                               catch (JsonProcessingException ignored) {
@@ -1056,7 +1087,9 @@ public class RawRecordsClient {
                                 try {
                                   switch (response.code()) {
                                     case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                    case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                     case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                    case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                   }
                                 }
                                 catch (JsonProcessingException ignored) {
@@ -1126,8 +1159,10 @@ public class RawRecordsClient {
                                     return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, TombstoneResponse.class), response);
                                   }
                                   try {
-                                    if (response.code() == 404) {
-                                      throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                    switch (response.code()) {
+                                      case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                      case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                      case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                     }
                                   }
                                   catch (JsonProcessingException ignored) {
@@ -1201,8 +1236,10 @@ public class RawRecordsClient {
                                     }
                                     try {
                                       switch (response.code()) {
+                                        case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                         case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                         case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                        case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                       }
                                     }
                                     catch (JsonProcessingException ignored) {
@@ -1276,6 +1313,7 @@ public class RawRecordsClient {
                                           case 422:throw new UnprocessableEntityError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                           case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                           case 500:throw new InternalServerError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                          case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                         }
                                       }
                                       catch (JsonProcessingException ignored) {

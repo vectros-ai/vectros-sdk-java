@@ -14,6 +14,8 @@ public final class DocumentExtractionOutcome {
 
   public static final DocumentExtractionOutcome NOT_EXTRACTED = new DocumentExtractionOutcome(Value.NOT_EXTRACTED, "NOT_EXTRACTED");
 
+  public static final DocumentExtractionOutcome CUT_SHORT = new DocumentExtractionOutcome(Value.CUT_SHORT, "CUT_SHORT");
+
   public static final DocumentExtractionOutcome OK = new DocumentExtractionOutcome(Value.OK, "OK");
 
   public static final DocumentExtractionOutcome UNREADABLE = new DocumentExtractionOutcome(Value.UNREADABLE, "UNREADABLE");
@@ -62,6 +64,8 @@ public final class DocumentExtractionOutcome {
         return visitor.visitEncrypted();
       case NOT_EXTRACTED:
         return visitor.visitNotExtracted();
+      case CUT_SHORT:
+        return visitor.visitCutShort();
       case OK:
         return visitor.visitOk();
       case UNREADABLE:
@@ -89,6 +93,8 @@ public final class DocumentExtractionOutcome {
         return ENCRYPTED;
       case "NOT_EXTRACTED":
         return NOT_EXTRACTED;
+      case "CUT_SHORT":
+        return CUT_SHORT;
       case "OK":
         return OK;
       case "UNREADABLE":
@@ -123,6 +129,8 @@ public final class DocumentExtractionOutcome {
 
     NOT_EXTRACTED,
 
+    CUT_SHORT,
+
     UNKNOWN
   }
 
@@ -142,6 +150,8 @@ public final class DocumentExtractionOutcome {
     T visitUnreadable();
 
     T visitNotExtracted();
+
+    T visitCutShort();
 
     T visitUnknown(String unknownType);
   }

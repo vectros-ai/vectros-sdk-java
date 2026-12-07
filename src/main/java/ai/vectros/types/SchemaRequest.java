@@ -4,9 +4,12 @@
 
 package ai.vectros.types;
 
+import ai.vectros.core.Nullable;
+import ai.vectros.core.NullableNonemptyFilter;
 import ai.vectros.core.ObjectMappers;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -14,6 +17,7 @@ import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.lang.Boolean;
+import java.lang.Integer;
 import java.lang.Long;
 import java.lang.Object;
 import java.lang.String;
@@ -64,6 +68,10 @@ public final class SchemaRequest {
 
   private final Optional<String> basedOn;
 
+  private final Optional<Integer> recoveryWindowDays;
+
+  private final Optional<SchemaRequestStemming> stemming;
+
   private final Optional<PublicViewDef> publicView;
 
   private final Optional<WritePolicy> writePolicy;
@@ -79,6 +87,7 @@ public final class SchemaRequest {
       Optional<Long> maxBytes, Optional<List<String>> contentTypes,
       Optional<List<SchemaRequestAllowedSurfacesItem>> allowedSurfaces, Optional<Boolean> active,
       Optional<String> userId, Optional<List<String>> scopes, Optional<String> basedOn,
+      Optional<Integer> recoveryWindowDays, Optional<SchemaRequestStemming> stemming,
       Optional<PublicViewDef> publicView, Optional<WritePolicy> writePolicy,
       Map<String, Object> additionalProperties) {
     this.typeName = typeName;
@@ -99,6 +108,8 @@ public final class SchemaRequest {
     this.userId = userId;
     this.scopes = scopes;
     this.basedOn = basedOn;
+    this.recoveryWindowDays = recoveryWindowDays;
+    this.stemming = stemming;
     this.publicView = publicView;
     this.writePolicy = writePolicy;
     this.additionalProperties = additionalProperties;
@@ -153,7 +164,7 @@ public final class SchemaRequest {
   }
 
   /**
-   * @return Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a change-history (version) trail is kept for this type's data; setting it false stops recording the trail but never affects your record or document data itself. <code>readAccessLog</code> (default false; opt-in) controls accounting-of-disclosures logging: when true, each governed read of this schema's records writes a retained, subject-enumerable access record. The effective value resolves in order: this schema flag, then your context's default, then the platform default (false). <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type.
+   * @return Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false; opt-in) controls accounting-of-disclosures logging: when true, each governed read of this schema's records writes a retained, subject-enumerable access record. The effective value resolves in order: this schema flag, then your context's default, then the platform default (false). <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type.
    */
   @JsonProperty("capabilities")
   public Optional<Map<String, Boolean>> getCapabilities() {
@@ -248,6 +259,28 @@ public final class SchemaRequest {
     return basedOn;
   }
 
+  /**
+   * @return How many days a replaced or deleted copy of this type's stored objects is kept for recovery: its record and document payloads, document text revisions, uploaded files and their extracted text. One of 0, 35, 90, 180 or 365; 0 keeps no recovery copy (a replaced or deleted object is removed by the next lifecycle run, usually within a day or two; database rows, including small inline bodies, are still covered by the platform's database backups). Omit to inherit the app context's setting, then the account's, then 35 days. The window is fixed when each object is written: changing it never affects objects already stored. Lengthening it needs only <code>schemas:u</code>; shortening it, or setting a shorter value than the one inherited, needs the account owner (a root API key, or the developer portal) and is otherwise refused with errorCode <code>RECOVERY_WINDOW_OWNER_ONLY</code>. On update, omit to keep it; send null to remove the override.
+   */
+  @JsonIgnore
+  public Optional<Integer> getRecoveryWindowDays() {
+    if (recoveryWindowDays == null) {
+      return Optional.empty();
+    }
+    return recoveryWindowDays;
+  }
+
+  /**
+   * @return How this type's text is indexed for keyword search: <code>en</code> adds an English stemmed, accent-folded copy, so a search with <code>stemming</code> finds other forms of a word; <code>none</code> indexes the text exactly. Search storage counts the copy: about 0.8 times the size of English text, none for text with no Latin letters. Omitted, the account's default applies, then <code>en</code>. On update, omit it to keep it; null removes it.
+   */
+  @JsonIgnore
+  public Optional<SchemaRequestStemming> getStemming() {
+    if (stemming == null) {
+      return Optional.empty();
+    }
+    return stemming;
+  }
+
   @JsonProperty("publicView")
   public Optional<PublicViewDef> getPublicView() {
     return publicView;
@@ -256,6 +289,24 @@ public final class SchemaRequest {
   @JsonProperty("writePolicy")
   public Optional<WritePolicy> getWritePolicy() {
     return writePolicy;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("recoveryWindowDays")
+  private Optional<Integer> _getRecoveryWindowDays() {
+    return recoveryWindowDays;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("stemming")
+  private Optional<SchemaRequestStemming> _getStemming() {
+    return stemming;
   }
 
   @java.lang.Override
@@ -270,12 +321,12 @@ public final class SchemaRequest {
   }
 
   private boolean equalTo(SchemaRequest other) {
-    return typeName.equals(other.typeName) && displayName.equals(other.displayName) && description.equals(other.description) && fields.equals(other.fields) && lookupFields.equals(other.lookupFields) && renderHints.equals(other.renderHints) && capabilities.equals(other.capabilities) && indexMode.equals(other.indexMode) && storageProfile.equals(other.storageProfile) && fileProfile.equals(other.fileProfile) && mediaKinds.equals(other.mediaKinds) && maxBytes.equals(other.maxBytes) && contentTypes.equals(other.contentTypes) && allowedSurfaces.equals(other.allowedSurfaces) && active.equals(other.active) && userId.equals(other.userId) && scopes.equals(other.scopes) && basedOn.equals(other.basedOn) && publicView.equals(other.publicView) && writePolicy.equals(other.writePolicy);
+    return typeName.equals(other.typeName) && displayName.equals(other.displayName) && description.equals(other.description) && fields.equals(other.fields) && lookupFields.equals(other.lookupFields) && renderHints.equals(other.renderHints) && capabilities.equals(other.capabilities) && indexMode.equals(other.indexMode) && storageProfile.equals(other.storageProfile) && fileProfile.equals(other.fileProfile) && mediaKinds.equals(other.mediaKinds) && maxBytes.equals(other.maxBytes) && contentTypes.equals(other.contentTypes) && allowedSurfaces.equals(other.allowedSurfaces) && active.equals(other.active) && userId.equals(other.userId) && scopes.equals(other.scopes) && basedOn.equals(other.basedOn) && recoveryWindowDays.equals(other.recoveryWindowDays) && stemming.equals(other.stemming) && publicView.equals(other.publicView) && writePolicy.equals(other.writePolicy);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.typeName, this.displayName, this.description, this.fields, this.lookupFields, this.renderHints, this.capabilities, this.indexMode, this.storageProfile, this.fileProfile, this.mediaKinds, this.maxBytes, this.contentTypes, this.allowedSurfaces, this.active, this.userId, this.scopes, this.basedOn, this.publicView, this.writePolicy);
+    return Objects.hash(this.typeName, this.displayName, this.description, this.fields, this.lookupFields, this.renderHints, this.capabilities, this.indexMode, this.storageProfile, this.fileProfile, this.mediaKinds, this.maxBytes, this.contentTypes, this.allowedSurfaces, this.active, this.userId, this.scopes, this.basedOn, this.recoveryWindowDays, this.stemming, this.publicView, this.writePolicy);
   }
 
   @java.lang.Override
@@ -327,6 +378,10 @@ public final class SchemaRequest {
 
     private Optional<String> basedOn = Optional.empty();
 
+    private Optional<Integer> recoveryWindowDays = Optional.empty();
+
+    private Optional<SchemaRequestStemming> stemming = Optional.empty();
+
     private Optional<PublicViewDef> publicView = Optional.empty();
 
     private Optional<WritePolicy> writePolicy = Optional.empty();
@@ -356,6 +411,8 @@ public final class SchemaRequest {
       userId(other.getUserId());
       scopes(other.getScopes());
       basedOn(other.getBasedOn());
+      recoveryWindowDays(other.getRecoveryWindowDays());
+      stemming(other.getStemming());
       publicView(other.getPublicView());
       writePolicy(other.getWritePolicy());
       return this;
@@ -464,7 +521,7 @@ public final class SchemaRequest {
     }
 
     /**
-     * <p>Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a change-history (version) trail is kept for this type's data; setting it false stops recording the trail but never affects your record or document data itself. <code>readAccessLog</code> (default false; opt-in) controls accounting-of-disclosures logging: when true, each governed read of this schema's records writes a retained, subject-enumerable access record. The effective value resolves in order: this schema flag, then your context's default, then the platform default (false). <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type.</p>
+     * <p>Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false; opt-in) controls accounting-of-disclosures logging: when true, each governed read of this schema's records writes a retained, subject-enumerable access record. The effective value resolves in order: this schema flag, then your context's default, then the platform default (false). <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type.</p>
      */
     @JsonSetter(
         value = "capabilities",
@@ -668,6 +725,66 @@ public final class SchemaRequest {
       return this;
     }
 
+    /**
+     * <p>How many days a replaced or deleted copy of this type's stored objects is kept for recovery: its record and document payloads, document text revisions, uploaded files and their extracted text. One of 0, 35, 90, 180 or 365; 0 keeps no recovery copy (a replaced or deleted object is removed by the next lifecycle run, usually within a day or two; database rows, including small inline bodies, are still covered by the platform's database backups). Omit to inherit the app context's setting, then the account's, then 35 days. The window is fixed when each object is written: changing it never affects objects already stored. Lengthening it needs only <code>schemas:u</code>; shortening it, or setting a shorter value than the one inherited, needs the account owner (a root API key, or the developer portal) and is otherwise refused with errorCode <code>RECOVERY_WINDOW_OWNER_ONLY</code>. On update, omit to keep it; send null to remove the override.</p>
+     */
+    @JsonSetter(
+        value = "recoveryWindowDays",
+        nulls = Nulls.SKIP
+    )
+    public Builder recoveryWindowDays(Optional<Integer> recoveryWindowDays) {
+      this.recoveryWindowDays = recoveryWindowDays;
+      return this;
+    }
+
+    public Builder recoveryWindowDays(Integer recoveryWindowDays) {
+      this.recoveryWindowDays = Optional.ofNullable(recoveryWindowDays);
+      return this;
+    }
+
+    public Builder recoveryWindowDays(Nullable<Integer> recoveryWindowDays) {
+      if (recoveryWindowDays.isNull()) {
+        this.recoveryWindowDays = null;
+      }
+      else if (recoveryWindowDays.isEmpty()) {
+        this.recoveryWindowDays = Optional.empty();
+      }
+      else {
+        this.recoveryWindowDays = Optional.of(recoveryWindowDays.get());
+      }
+      return this;
+    }
+
+    /**
+     * <p>How this type's text is indexed for keyword search: <code>en</code> adds an English stemmed, accent-folded copy, so a search with <code>stemming</code> finds other forms of a word; <code>none</code> indexes the text exactly. Search storage counts the copy: about 0.8 times the size of English text, none for text with no Latin letters. Omitted, the account's default applies, then <code>en</code>. On update, omit it to keep it; null removes it.</p>
+     */
+    @JsonSetter(
+        value = "stemming",
+        nulls = Nulls.SKIP
+    )
+    public Builder stemming(Optional<SchemaRequestStemming> stemming) {
+      this.stemming = stemming;
+      return this;
+    }
+
+    public Builder stemming(SchemaRequestStemming stemming) {
+      this.stemming = Optional.ofNullable(stemming);
+      return this;
+    }
+
+    public Builder stemming(Nullable<SchemaRequestStemming> stemming) {
+      if (stemming.isNull()) {
+        this.stemming = null;
+      }
+      else if (stemming.isEmpty()) {
+        this.stemming = Optional.empty();
+      }
+      else {
+        this.stemming = Optional.of(stemming.get());
+      }
+      return this;
+    }
+
     @JsonSetter(
         value = "publicView",
         nulls = Nulls.SKIP
@@ -697,7 +814,7 @@ public final class SchemaRequest {
     }
 
     public SchemaRequest build() {
-      return new SchemaRequest(typeName, displayName, description, fields, lookupFields, renderHints, capabilities, indexMode, storageProfile, fileProfile, mediaKinds, maxBytes, contentTypes, allowedSurfaces, active, userId, scopes, basedOn, publicView, writePolicy, additionalProperties);
+      return new SchemaRequest(typeName, displayName, description, fields, lookupFields, renderHints, capabilities, indexMode, storageProfile, fileProfile, mediaKinds, maxBytes, contentTypes, allowedSurfaces, active, userId, scopes, basedOn, recoveryWindowDays, stemming, publicView, writePolicy, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {
