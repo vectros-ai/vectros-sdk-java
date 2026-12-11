@@ -36,6 +36,7 @@ import ai.vectros.resources.auth.requests.GetAccessLogRequest;
 import ai.vectros.resources.auth.requests.GetAccessProfileRequest;
 import ai.vectros.resources.auth.requests.GetAccessProfileVersionsRequest;
 import ai.vectros.resources.auth.requests.GetAdminLogsRequest;
+import ai.vectros.resources.auth.requests.GetAppContextDeletionCertificateRequest;
 import ai.vectros.resources.auth.requests.GetAppContextRequest;
 import ai.vectros.resources.auth.requests.GetIssuerRequest;
 import ai.vectros.resources.auth.requests.GetRoleRequest;
@@ -68,6 +69,7 @@ import ai.vectros.types.AppContextRequest;
 import ai.vectros.types.AppContextResponse;
 import ai.vectros.types.CreateInviteRequest;
 import ai.vectros.types.CreateInviteResponse;
+import ai.vectros.types.DeletionCertificate;
 import ai.vectros.types.IssuerPage;
 import ai.vectros.types.IssuerResponse;
 import ai.vectros.types.JwksResponse;
@@ -1857,48 +1859,43 @@ public class RawAuthClient {
                                                 }
 
                                                 /**
-                                                 * Returns the audit trail of changes (create, update, and delete events) for a role, newest first. Version history is always recorded for every role; there is no setting to turn it off. Results are paginated. Requires the <code>profiles:r</code> scope.
+                                                 * Returns the certificate issued when this app context's deletion completed: identifiers, times and counts only, with a fingerprint you can recompute. Available to your account's root key. A context id that was deleted and later re-created returns the certificate of its most recent completed deletion.
                                                  */
-                                                public VectrosApiHttpResponse<ModelDataVersionPage> getRoleVersions(
-                                                    String contextId, String roleId) {
-                                                  return getRoleVersions(contextId,roleId,GetRoleVersionsRequest.builder().build());
+                                                public VectrosApiHttpResponse<DeletionCertificate> getAppContextDeletionCertificate(
+                                                    String contextId) {
+                                                  return getAppContextDeletionCertificate(contextId,GetAppContextDeletionCertificateRequest.builder().build());
                                                 }
 
                                                 /**
-                                                 * Returns the audit trail of changes (create, update, and delete events) for a role, newest first. Version history is always recorded for every role; there is no setting to turn it off. Results are paginated. Requires the <code>profiles:r</code> scope.
+                                                 * Returns the certificate issued when this app context's deletion completed: identifiers, times and counts only, with a fingerprint you can recompute. Available to your account's root key. A context id that was deleted and later re-created returns the certificate of its most recent completed deletion.
                                                  */
-                                                public VectrosApiHttpResponse<ModelDataVersionPage> getRoleVersions(
-                                                    String contextId, String roleId,
+                                                public VectrosApiHttpResponse<DeletionCertificate> getAppContextDeletionCertificate(
+                                                    String contextId,
                                                     RequestOptions requestOptions) {
-                                                  return getRoleVersions(contextId,roleId,GetRoleVersionsRequest.builder().build(),requestOptions);
+                                                  return getAppContextDeletionCertificate(contextId,GetAppContextDeletionCertificateRequest.builder().build(),requestOptions);
                                                 }
 
                                                 /**
-                                                 * Returns the audit trail of changes (create, update, and delete events) for a role, newest first. Version history is always recorded for every role; there is no setting to turn it off. Results are paginated. Requires the <code>profiles:r</code> scope.
+                                                 * Returns the certificate issued when this app context's deletion completed: identifiers, times and counts only, with a fingerprint you can recompute. Available to your account's root key. A context id that was deleted and later re-created returns the certificate of its most recent completed deletion.
                                                  */
-                                                public VectrosApiHttpResponse<ModelDataVersionPage> getRoleVersions(
-                                                    String contextId, String roleId,
-                                                    GetRoleVersionsRequest request) {
-                                                  return getRoleVersions(contextId,roleId,request,null);
+                                                public VectrosApiHttpResponse<DeletionCertificate> getAppContextDeletionCertificate(
+                                                    String contextId,
+                                                    GetAppContextDeletionCertificateRequest request) {
+                                                  return getAppContextDeletionCertificate(contextId,request,null);
                                                 }
 
                                                 /**
-                                                 * Returns the audit trail of changes (create, update, and delete events) for a role, newest first. Version history is always recorded for every role; there is no setting to turn it off. Results are paginated. Requires the <code>profiles:r</code> scope.
+                                                 * Returns the certificate issued when this app context's deletion completed: identifiers, times and counts only, with a fingerprint you can recompute. Available to your account's root key. A context id that was deleted and later re-created returns the certificate of its most recent completed deletion.
                                                  */
-                                                public VectrosApiHttpResponse<ModelDataVersionPage> getRoleVersions(
-                                                    String contextId, String roleId,
-                                                    GetRoleVersionsRequest request,
+                                                public VectrosApiHttpResponse<DeletionCertificate> getAppContextDeletionCertificate(
+                                                    String contextId,
+                                                    GetAppContextDeletionCertificateRequest request,
                                                     RequestOptions requestOptions) {
                                                   HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                                     .addPathSegments("v1/app-contexts")
                                                     .addPathSegment(contextId)
-                                                    .addPathSegments("roles")
-                                                    .addPathSegment(roleId)
-                                                    .addPathSegments("versions");if (request.getStartFrom().isPresent()) {
-                                                      QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
-                                                    }
-                                                    if (requestOptions != null) {
+                                                    .addPathSegments("deletion-certificate");if (requestOptions != null) {
                                                       requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                         httpUrl.addQueryParameter(_key, _value);
                                                       } );
@@ -1917,7 +1914,7 @@ public class RawAuthClient {
                                                       ResponseBody responseBody = response.body();
                                                       String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                       if (response.isSuccessful()) {
-                                                        return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ModelDataVersionPage.class), response);
+                                                        return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, DeletionCertificate.class), response);
                                                       }
                                                       try {
                                                         switch (response.code()) {
@@ -1939,45 +1936,46 @@ public class RawAuthClient {
                                                   }
 
                                                   /**
-                                                   * Returns full usage detail for the requested calendar month, broken down by category (search, documents, records, and trigger-script execution time) with per-category credit estimates and a split between your live and test environments. Defaults to the current month when <code>year</code> and <code>month</code> are omitted. Requires the <code>billing:r</code> scope on scoped tokens; API keys always have access. <strong>A token confined to a single app context sees only that context's usage</strong>: totals, the environment split, and the <code>contexts</code> breakdown narrow to it, and the environment your context is not bound to is omitted (<code>null</code>), not zeroed. Only a token with cross-context reach sees your full account-wide totals. Two exceptions to the narrowing, since they have no per-context breakdown to narrow to: <code>reads.calls.used</code>/<code>reads.dataOut.bytes</code> (metered per account, not per context) read as <code>0</code> for a confined token rather than a narrowed figure — the corresponding overage-credit charge fields narrow correctly; and <code>credits.limit</code> stays your whole plan's ceiling, so <code>credits.remaining</code> may overstate the account's true remaining room (<code>credits.admissionLimit</code>, <code>credits.includedCredits</code> and <code>credits.overage</code> are not reported to a confined token). The <code>execution</code> section narrows correctly for a confined token, like the other per-context charge fields — but note its credits carry sub-credit remainders forward across your whole account for the period, so compare <code>execution.creditsMilli</code> against your account-wide figure rather than recomputing it from one context's <code>billableMillis</code>.
+                                                   * Returns the audit trail of changes (create, update, and delete events) for a role, newest first. Version history is always recorded for every role; there is no setting to turn it off. Results are paginated. Requires the <code>profiles:r</code> scope.
                                                    */
-                                                  public VectrosApiHttpResponse<UsageReportResponse> getUsage(
-                                                      ) {
-                                                    return getUsage(GetUsageRequest.builder().build());
+                                                  public VectrosApiHttpResponse<ModelDataVersionPage> getRoleVersions(
+                                                      String contextId, String roleId) {
+                                                    return getRoleVersions(contextId,roleId,GetRoleVersionsRequest.builder().build());
                                                   }
 
                                                   /**
-                                                   * Returns full usage detail for the requested calendar month, broken down by category (search, documents, records, and trigger-script execution time) with per-category credit estimates and a split between your live and test environments. Defaults to the current month when <code>year</code> and <code>month</code> are omitted. Requires the <code>billing:r</code> scope on scoped tokens; API keys always have access. <strong>A token confined to a single app context sees only that context's usage</strong>: totals, the environment split, and the <code>contexts</code> breakdown narrow to it, and the environment your context is not bound to is omitted (<code>null</code>), not zeroed. Only a token with cross-context reach sees your full account-wide totals. Two exceptions to the narrowing, since they have no per-context breakdown to narrow to: <code>reads.calls.used</code>/<code>reads.dataOut.bytes</code> (metered per account, not per context) read as <code>0</code> for a confined token rather than a narrowed figure — the corresponding overage-credit charge fields narrow correctly; and <code>credits.limit</code> stays your whole plan's ceiling, so <code>credits.remaining</code> may overstate the account's true remaining room (<code>credits.admissionLimit</code>, <code>credits.includedCredits</code> and <code>credits.overage</code> are not reported to a confined token). The <code>execution</code> section narrows correctly for a confined token, like the other per-context charge fields — but note its credits carry sub-credit remainders forward across your whole account for the period, so compare <code>execution.creditsMilli</code> against your account-wide figure rather than recomputing it from one context's <code>billableMillis</code>.
+                                                   * Returns the audit trail of changes (create, update, and delete events) for a role, newest first. Version history is always recorded for every role; there is no setting to turn it off. Results are paginated. Requires the <code>profiles:r</code> scope.
                                                    */
-                                                  public VectrosApiHttpResponse<UsageReportResponse> getUsage(
+                                                  public VectrosApiHttpResponse<ModelDataVersionPage> getRoleVersions(
+                                                      String contextId, String roleId,
                                                       RequestOptions requestOptions) {
-                                                    return getUsage(GetUsageRequest.builder().build(),requestOptions);
+                                                    return getRoleVersions(contextId,roleId,GetRoleVersionsRequest.builder().build(),requestOptions);
                                                   }
 
                                                   /**
-                                                   * Returns full usage detail for the requested calendar month, broken down by category (search, documents, records, and trigger-script execution time) with per-category credit estimates and a split between your live and test environments. Defaults to the current month when <code>year</code> and <code>month</code> are omitted. Requires the <code>billing:r</code> scope on scoped tokens; API keys always have access. <strong>A token confined to a single app context sees only that context's usage</strong>: totals, the environment split, and the <code>contexts</code> breakdown narrow to it, and the environment your context is not bound to is omitted (<code>null</code>), not zeroed. Only a token with cross-context reach sees your full account-wide totals. Two exceptions to the narrowing, since they have no per-context breakdown to narrow to: <code>reads.calls.used</code>/<code>reads.dataOut.bytes</code> (metered per account, not per context) read as <code>0</code> for a confined token rather than a narrowed figure — the corresponding overage-credit charge fields narrow correctly; and <code>credits.limit</code> stays your whole plan's ceiling, so <code>credits.remaining</code> may overstate the account's true remaining room (<code>credits.admissionLimit</code>, <code>credits.includedCredits</code> and <code>credits.overage</code> are not reported to a confined token). The <code>execution</code> section narrows correctly for a confined token, like the other per-context charge fields — but note its credits carry sub-credit remainders forward across your whole account for the period, so compare <code>execution.creditsMilli</code> against your account-wide figure rather than recomputing it from one context's <code>billableMillis</code>.
+                                                   * Returns the audit trail of changes (create, update, and delete events) for a role, newest first. Version history is always recorded for every role; there is no setting to turn it off. Results are paginated. Requires the <code>profiles:r</code> scope.
                                                    */
-                                                  public VectrosApiHttpResponse<UsageReportResponse> getUsage(
-                                                      GetUsageRequest request) {
-                                                    return getUsage(request,null);
+                                                  public VectrosApiHttpResponse<ModelDataVersionPage> getRoleVersions(
+                                                      String contextId, String roleId,
+                                                      GetRoleVersionsRequest request) {
+                                                    return getRoleVersions(contextId,roleId,request,null);
                                                   }
 
                                                   /**
-                                                   * Returns full usage detail for the requested calendar month, broken down by category (search, documents, records, and trigger-script execution time) with per-category credit estimates and a split between your live and test environments. Defaults to the current month when <code>year</code> and <code>month</code> are omitted. Requires the <code>billing:r</code> scope on scoped tokens; API keys always have access. <strong>A token confined to a single app context sees only that context's usage</strong>: totals, the environment split, and the <code>contexts</code> breakdown narrow to it, and the environment your context is not bound to is omitted (<code>null</code>), not zeroed. Only a token with cross-context reach sees your full account-wide totals. Two exceptions to the narrowing, since they have no per-context breakdown to narrow to: <code>reads.calls.used</code>/<code>reads.dataOut.bytes</code> (metered per account, not per context) read as <code>0</code> for a confined token rather than a narrowed figure — the corresponding overage-credit charge fields narrow correctly; and <code>credits.limit</code> stays your whole plan's ceiling, so <code>credits.remaining</code> may overstate the account's true remaining room (<code>credits.admissionLimit</code>, <code>credits.includedCredits</code> and <code>credits.overage</code> are not reported to a confined token). The <code>execution</code> section narrows correctly for a confined token, like the other per-context charge fields — but note its credits carry sub-credit remainders forward across your whole account for the period, so compare <code>execution.creditsMilli</code> against your account-wide figure rather than recomputing it from one context's <code>billableMillis</code>.
+                                                   * Returns the audit trail of changes (create, update, and delete events) for a role, newest first. Version history is always recorded for every role; there is no setting to turn it off. Results are paginated. Requires the <code>profiles:r</code> scope.
                                                    */
-                                                  public VectrosApiHttpResponse<UsageReportResponse> getUsage(
-                                                      GetUsageRequest request,
+                                                  public VectrosApiHttpResponse<ModelDataVersionPage> getRoleVersions(
+                                                      String contextId, String roleId,
+                                                      GetRoleVersionsRequest request,
                                                       RequestOptions requestOptions) {
                                                     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                      .addPathSegments("v1/usage");if (request.getYear().isPresent()) {
-                                                        QueryStringMapper.addQueryParameter(httpUrl, "year", request.getYear().get(), false);
-                                                      }
-                                                      if (request.getMonth().isPresent()) {
-                                                        QueryStringMapper.addQueryParameter(httpUrl, "month", request.getMonth().get(), false);
-                                                      }
-                                                      if (request.getContextId().isPresent()) {
-                                                        QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
+                                                      .addPathSegments("v1/app-contexts")
+                                                      .addPathSegment(contextId)
+                                                      .addPathSegments("roles")
+                                                      .addPathSegment(roleId)
+                                                      .addPathSegments("versions");if (request.getStartFrom().isPresent()) {
+                                                        QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
                                                       }
                                                       if (requestOptions != null) {
                                                         requestOptions.getQueryParameters().forEach((_key, _value) -> {
@@ -1998,13 +1996,13 @@ public class RawAuthClient {
                                                         ResponseBody responseBody = response.body();
                                                         String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                         if (response.isSuccessful()) {
-                                                          return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, UsageReportResponse.class), response);
+                                                          return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ModelDataVersionPage.class), response);
                                                         }
                                                         try {
                                                           switch (response.code()) {
-                                                            case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                             case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                             case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                            case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                             case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                           }
                                                         }
@@ -2020,40 +2018,47 @@ public class RawAuthClient {
                                                     }
 
                                                     /**
-                                                     * Retrieves a single registered issuer by issuerId. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns 404 for an issuer registered under any other context unless you re-minted the bootstrap token pinned to that context.
+                                                     * Returns full usage detail for the requested calendar month, broken down by category (search, documents, records, and trigger-script execution time) with per-category credit estimates and a split between your live and test environments. Defaults to the current month when <code>year</code> and <code>month</code> are omitted. Requires the <code>billing:r</code> scope on scoped tokens; API keys always have access. <strong>A token confined to a single app context sees only that context's usage</strong>: totals, the environment split, and the <code>contexts</code> breakdown narrow to it, and the environment your context is not bound to is omitted (<code>null</code>), not zeroed. Only a token with cross-context reach sees your full account-wide totals. Two exceptions to the narrowing, since they have no per-context breakdown to narrow to: <code>reads.calls.used</code>/<code>reads.dataOut.bytes</code> (metered per account, not per context) read as <code>0</code> for a confined token rather than a narrowed figure — the corresponding overage-credit charge fields narrow correctly; and <code>credits.limit</code> stays your whole plan's ceiling, so <code>credits.remaining</code> may overstate the account's true remaining room (<code>credits.admissionLimit</code>, <code>credits.includedCredits</code> and <code>credits.overage</code> are not reported to a confined token). The <code>execution</code> section narrows correctly for a confined token, like the other per-context charge fields — but note its credits carry sub-credit remainders forward across your whole account for the period, so compare <code>execution.creditsMilli</code> against your account-wide figure rather than recomputing it from one context's <code>billableMillis</code>.
                                                      */
-                                                    public VectrosApiHttpResponse<IssuerResponse> getIssuer(
-                                                        String issuerId) {
-                                                      return getIssuer(issuerId,GetIssuerRequest.builder().build());
+                                                    public VectrosApiHttpResponse<UsageReportResponse> getUsage(
+                                                        ) {
+                                                      return getUsage(GetUsageRequest.builder().build());
                                                     }
 
                                                     /**
-                                                     * Retrieves a single registered issuer by issuerId. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns 404 for an issuer registered under any other context unless you re-minted the bootstrap token pinned to that context.
+                                                     * Returns full usage detail for the requested calendar month, broken down by category (search, documents, records, and trigger-script execution time) with per-category credit estimates and a split between your live and test environments. Defaults to the current month when <code>year</code> and <code>month</code> are omitted. Requires the <code>billing:r</code> scope on scoped tokens; API keys always have access. <strong>A token confined to a single app context sees only that context's usage</strong>: totals, the environment split, and the <code>contexts</code> breakdown narrow to it, and the environment your context is not bound to is omitted (<code>null</code>), not zeroed. Only a token with cross-context reach sees your full account-wide totals. Two exceptions to the narrowing, since they have no per-context breakdown to narrow to: <code>reads.calls.used</code>/<code>reads.dataOut.bytes</code> (metered per account, not per context) read as <code>0</code> for a confined token rather than a narrowed figure — the corresponding overage-credit charge fields narrow correctly; and <code>credits.limit</code> stays your whole plan's ceiling, so <code>credits.remaining</code> may overstate the account's true remaining room (<code>credits.admissionLimit</code>, <code>credits.includedCredits</code> and <code>credits.overage</code> are not reported to a confined token). The <code>execution</code> section narrows correctly for a confined token, like the other per-context charge fields — but note its credits carry sub-credit remainders forward across your whole account for the period, so compare <code>execution.creditsMilli</code> against your account-wide figure rather than recomputing it from one context's <code>billableMillis</code>.
                                                      */
-                                                    public VectrosApiHttpResponse<IssuerResponse> getIssuer(
-                                                        String issuerId,
+                                                    public VectrosApiHttpResponse<UsageReportResponse> getUsage(
                                                         RequestOptions requestOptions) {
-                                                      return getIssuer(issuerId,GetIssuerRequest.builder().build(),requestOptions);
+                                                      return getUsage(GetUsageRequest.builder().build(),requestOptions);
                                                     }
 
                                                     /**
-                                                     * Retrieves a single registered issuer by issuerId. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns 404 for an issuer registered under any other context unless you re-minted the bootstrap token pinned to that context.
+                                                     * Returns full usage detail for the requested calendar month, broken down by category (search, documents, records, and trigger-script execution time) with per-category credit estimates and a split between your live and test environments. Defaults to the current month when <code>year</code> and <code>month</code> are omitted. Requires the <code>billing:r</code> scope on scoped tokens; API keys always have access. <strong>A token confined to a single app context sees only that context's usage</strong>: totals, the environment split, and the <code>contexts</code> breakdown narrow to it, and the environment your context is not bound to is omitted (<code>null</code>), not zeroed. Only a token with cross-context reach sees your full account-wide totals. Two exceptions to the narrowing, since they have no per-context breakdown to narrow to: <code>reads.calls.used</code>/<code>reads.dataOut.bytes</code> (metered per account, not per context) read as <code>0</code> for a confined token rather than a narrowed figure — the corresponding overage-credit charge fields narrow correctly; and <code>credits.limit</code> stays your whole plan's ceiling, so <code>credits.remaining</code> may overstate the account's true remaining room (<code>credits.admissionLimit</code>, <code>credits.includedCredits</code> and <code>credits.overage</code> are not reported to a confined token). The <code>execution</code> section narrows correctly for a confined token, like the other per-context charge fields — but note its credits carry sub-credit remainders forward across your whole account for the period, so compare <code>execution.creditsMilli</code> against your account-wide figure rather than recomputing it from one context's <code>billableMillis</code>.
                                                      */
-                                                    public VectrosApiHttpResponse<IssuerResponse> getIssuer(
-                                                        String issuerId, GetIssuerRequest request) {
-                                                      return getIssuer(issuerId,request,null);
+                                                    public VectrosApiHttpResponse<UsageReportResponse> getUsage(
+                                                        GetUsageRequest request) {
+                                                      return getUsage(request,null);
                                                     }
 
                                                     /**
-                                                     * Retrieves a single registered issuer by issuerId. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns 404 for an issuer registered under any other context unless you re-minted the bootstrap token pinned to that context.
+                                                     * Returns full usage detail for the requested calendar month, broken down by category (search, documents, records, and trigger-script execution time) with per-category credit estimates and a split between your live and test environments. Defaults to the current month when <code>year</code> and <code>month</code> are omitted. Requires the <code>billing:r</code> scope on scoped tokens; API keys always have access. <strong>A token confined to a single app context sees only that context's usage</strong>: totals, the environment split, and the <code>contexts</code> breakdown narrow to it, and the environment your context is not bound to is omitted (<code>null</code>), not zeroed. Only a token with cross-context reach sees your full account-wide totals. Two exceptions to the narrowing, since they have no per-context breakdown to narrow to: <code>reads.calls.used</code>/<code>reads.dataOut.bytes</code> (metered per account, not per context) read as <code>0</code> for a confined token rather than a narrowed figure — the corresponding overage-credit charge fields narrow correctly; and <code>credits.limit</code> stays your whole plan's ceiling, so <code>credits.remaining</code> may overstate the account's true remaining room (<code>credits.admissionLimit</code>, <code>credits.includedCredits</code> and <code>credits.overage</code> are not reported to a confined token). The <code>execution</code> section narrows correctly for a confined token, like the other per-context charge fields — but note its credits carry sub-credit remainders forward across your whole account for the period, so compare <code>execution.creditsMilli</code> against your account-wide figure rather than recomputing it from one context's <code>billableMillis</code>.
                                                      */
-                                                    public VectrosApiHttpResponse<IssuerResponse> getIssuer(
-                                                        String issuerId, GetIssuerRequest request,
+                                                    public VectrosApiHttpResponse<UsageReportResponse> getUsage(
+                                                        GetUsageRequest request,
                                                         RequestOptions requestOptions) {
                                                       HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                        .addPathSegments("v1/auth/issuers")
-                                                        .addPathSegment(issuerId);if (requestOptions != null) {
+                                                        .addPathSegments("v1/usage");if (request.getYear().isPresent()) {
+                                                          QueryStringMapper.addQueryParameter(httpUrl, "year", request.getYear().get(), false);
+                                                        }
+                                                        if (request.getMonth().isPresent()) {
+                                                          QueryStringMapper.addQueryParameter(httpUrl, "month", request.getMonth().get(), false);
+                                                        }
+                                                        if (request.getContextId().isPresent()) {
+                                                          QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
+                                                        }
+                                                        if (requestOptions != null) {
                                                           requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                             httpUrl.addQueryParameter(_key, _value);
                                                           } );
@@ -2072,13 +2077,13 @@ public class RawAuthClient {
                                                           ResponseBody responseBody = response.body();
                                                           String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                           if (response.isSuccessful()) {
-                                                            return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, IssuerResponse.class), response);
+                                                            return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, UsageReportResponse.class), response);
                                                           }
                                                           try {
                                                             switch (response.code()) {
+                                                              case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                               case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                               case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                              case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                               case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                             }
                                                           }
@@ -2094,37 +2099,36 @@ public class RawAuthClient {
                                                       }
 
                                                       /**
-                                                       * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
+                                                       * Retrieves a single registered issuer by issuerId. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns 404 for an issuer registered under any other context unless you re-minted the bootstrap token pinned to that context.
                                                        */
-                                                      public VectrosApiHttpResponse<IssuerResponse> updateIssuer(
+                                                      public VectrosApiHttpResponse<IssuerResponse> getIssuer(
                                                           String issuerId) {
-                                                        return updateIssuer(issuerId,IssuerUpdateRequest.builder().build());
+                                                        return getIssuer(issuerId,GetIssuerRequest.builder().build());
                                                       }
 
                                                       /**
-                                                       * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
+                                                       * Retrieves a single registered issuer by issuerId. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns 404 for an issuer registered under any other context unless you re-minted the bootstrap token pinned to that context.
                                                        */
-                                                      public VectrosApiHttpResponse<IssuerResponse> updateIssuer(
+                                                      public VectrosApiHttpResponse<IssuerResponse> getIssuer(
                                                           String issuerId,
                                                           RequestOptions requestOptions) {
-                                                        return updateIssuer(issuerId,IssuerUpdateRequest.builder().build(),requestOptions);
+                                                        return getIssuer(issuerId,GetIssuerRequest.builder().build(),requestOptions);
                                                       }
 
                                                       /**
-                                                       * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
+                                                       * Retrieves a single registered issuer by issuerId. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns 404 for an issuer registered under any other context unless you re-minted the bootstrap token pinned to that context.
                                                        */
-                                                      public VectrosApiHttpResponse<IssuerResponse> updateIssuer(
+                                                      public VectrosApiHttpResponse<IssuerResponse> getIssuer(
                                                           String issuerId,
-                                                          IssuerUpdateRequest request) {
-                                                        return updateIssuer(issuerId,request,null);
+                                                          GetIssuerRequest request) {
+                                                        return getIssuer(issuerId,request,null);
                                                       }
 
                                                       /**
-                                                       * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
+                                                       * Retrieves a single registered issuer by issuerId. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns 404 for an issuer registered under any other context unless you re-minted the bootstrap token pinned to that context.
                                                        */
-                                                      public VectrosApiHttpResponse<IssuerResponse> updateIssuer(
-                                                          String issuerId,
-                                                          IssuerUpdateRequest request,
+                                                      public VectrosApiHttpResponse<IssuerResponse> getIssuer(
+                                                          String issuerId, GetIssuerRequest request,
                                                           RequestOptions requestOptions) {
                                                         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
@@ -2134,20 +2138,12 @@ public class RawAuthClient {
                                                               httpUrl.addQueryParameter(_key, _value);
                                                             } );
                                                           }
-                                                          RequestBody body;
-                                                          try {
-                                                            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
-                                                          }
-                                                          catch(JsonProcessingException e) {
-                                                            throw new VectrosApiException("Failed to serialize request", e);
-                                                          }
-                                                          Request okhttpRequest = new Request.Builder()
+                                                          Request.Builder _requestBuilder = new Request.Builder()
                                                             .url(httpUrl.build())
-                                                            .method("PUT", body)
+                                                            .method("GET", null)
                                                             .headers(Headers.of(clientOptions.headers(requestOptions)))
-                                                            .addHeader("Content-Type", "application/json")
-                                                            .addHeader("Accept", "application/json")
-                                                            .build();
+                                                            .addHeader("Accept", "application/json");
+                                                          Request okhttpRequest = _requestBuilder.build();
                                                           OkHttpClient client = clientOptions.httpClient();
                                                           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                             client = clientOptions.httpClientWithTimeout(requestOptions);
@@ -2160,12 +2156,9 @@ public class RawAuthClient {
                                                             }
                                                             try {
                                                               switch (response.code()) {
-                                                                case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                 case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                 case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                 case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                 case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                               }
                                                             }
@@ -2181,37 +2174,37 @@ public class RawAuthClient {
                                                         }
 
                                                         /**
-                                                         * Deregisters a trusted third-party IdP issuer. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context may only deregister an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may deregister any issuer. Refused if any user account was ever created or matched via this issuer (by a prior self-signup or accepted invite, through <code>POST /v1/auth/token/exchange</code>) — that access cannot be silently orphaned. This is unconditional on the affected users' <code>status</code>: suspending them first does not lift the refusal. <strong>A bound registration cannot be replaced, self-service, within its own app context</strong>: registering a replacement issuer under a different issuerId in the SAME context also fails, because the context's one-active-issuer claim is released only when THIS registration is deleted. Two real options: suspend this issuer (stops new exchanges immediately) and register a replacement under a DIFFERENT app context — note that targets a different context, so this context's existing users/roles/access profiles are not carried over; or contact support, who can force-release this registration so a replacement may be registered in the SAME context under a new issuerId. <strong>The support path is not a lighter-weight alternative to the first — it PERMANENTLY RETIRES this issuerId and leaves every bound user unable to ever exchange through it again; it does not preserve continuity for them any better than registering under a different context does.</strong> An issuer that has never been used for an exchange (no bound users yet) can always be deregistered.
+                                                         * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
                                                          */
-                                                        public VectrosApiHttpResponse<Void> deleteIssuer(
+                                                        public VectrosApiHttpResponse<IssuerResponse> updateIssuer(
                                                             String issuerId) {
-                                                          return deleteIssuer(issuerId,DeleteIssuerRequest.builder().build());
+                                                          return updateIssuer(issuerId,IssuerUpdateRequest.builder().build());
                                                         }
 
                                                         /**
-                                                         * Deregisters a trusted third-party IdP issuer. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context may only deregister an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may deregister any issuer. Refused if any user account was ever created or matched via this issuer (by a prior self-signup or accepted invite, through <code>POST /v1/auth/token/exchange</code>) — that access cannot be silently orphaned. This is unconditional on the affected users' <code>status</code>: suspending them first does not lift the refusal. <strong>A bound registration cannot be replaced, self-service, within its own app context</strong>: registering a replacement issuer under a different issuerId in the SAME context also fails, because the context's one-active-issuer claim is released only when THIS registration is deleted. Two real options: suspend this issuer (stops new exchanges immediately) and register a replacement under a DIFFERENT app context — note that targets a different context, so this context's existing users/roles/access profiles are not carried over; or contact support, who can force-release this registration so a replacement may be registered in the SAME context under a new issuerId. <strong>The support path is not a lighter-weight alternative to the first — it PERMANENTLY RETIRES this issuerId and leaves every bound user unable to ever exchange through it again; it does not preserve continuity for them any better than registering under a different context does.</strong> An issuer that has never been used for an exchange (no bound users yet) can always be deregistered.
+                                                         * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
                                                          */
-                                                        public VectrosApiHttpResponse<Void> deleteIssuer(
+                                                        public VectrosApiHttpResponse<IssuerResponse> updateIssuer(
                                                             String issuerId,
                                                             RequestOptions requestOptions) {
-                                                          return deleteIssuer(issuerId,DeleteIssuerRequest.builder().build(),requestOptions);
+                                                          return updateIssuer(issuerId,IssuerUpdateRequest.builder().build(),requestOptions);
                                                         }
 
                                                         /**
-                                                         * Deregisters a trusted third-party IdP issuer. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context may only deregister an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may deregister any issuer. Refused if any user account was ever created or matched via this issuer (by a prior self-signup or accepted invite, through <code>POST /v1/auth/token/exchange</code>) — that access cannot be silently orphaned. This is unconditional on the affected users' <code>status</code>: suspending them first does not lift the refusal. <strong>A bound registration cannot be replaced, self-service, within its own app context</strong>: registering a replacement issuer under a different issuerId in the SAME context also fails, because the context's one-active-issuer claim is released only when THIS registration is deleted. Two real options: suspend this issuer (stops new exchanges immediately) and register a replacement under a DIFFERENT app context — note that targets a different context, so this context's existing users/roles/access profiles are not carried over; or contact support, who can force-release this registration so a replacement may be registered in the SAME context under a new issuerId. <strong>The support path is not a lighter-weight alternative to the first — it PERMANENTLY RETIRES this issuerId and leaves every bound user unable to ever exchange through it again; it does not preserve continuity for them any better than registering under a different context does.</strong> An issuer that has never been used for an exchange (no bound users yet) can always be deregistered.
+                                                         * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
                                                          */
-                                                        public VectrosApiHttpResponse<Void> deleteIssuer(
+                                                        public VectrosApiHttpResponse<IssuerResponse> updateIssuer(
                                                             String issuerId,
-                                                            DeleteIssuerRequest request) {
-                                                          return deleteIssuer(issuerId,request,null);
+                                                            IssuerUpdateRequest request) {
+                                                          return updateIssuer(issuerId,request,null);
                                                         }
 
                                                         /**
-                                                         * Deregisters a trusted third-party IdP issuer. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context may only deregister an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may deregister any issuer. Refused if any user account was ever created or matched via this issuer (by a prior self-signup or accepted invite, through <code>POST /v1/auth/token/exchange</code>) — that access cannot be silently orphaned. This is unconditional on the affected users' <code>status</code>: suspending them first does not lift the refusal. <strong>A bound registration cannot be replaced, self-service, within its own app context</strong>: registering a replacement issuer under a different issuerId in the SAME context also fails, because the context's one-active-issuer claim is released only when THIS registration is deleted. Two real options: suspend this issuer (stops new exchanges immediately) and register a replacement under a DIFFERENT app context — note that targets a different context, so this context's existing users/roles/access profiles are not carried over; or contact support, who can force-release this registration so a replacement may be registered in the SAME context under a new issuerId. <strong>The support path is not a lighter-weight alternative to the first — it PERMANENTLY RETIRES this issuerId and leaves every bound user unable to ever exchange through it again; it does not preserve continuity for them any better than registering under a different context does.</strong> An issuer that has never been used for an exchange (no bound users yet) can always be deregistered.
+                                                         * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
                                                          */
-                                                        public VectrosApiHttpResponse<Void> deleteIssuer(
+                                                        public VectrosApiHttpResponse<IssuerResponse> updateIssuer(
                                                             String issuerId,
-                                                            DeleteIssuerRequest request,
+                                                            IssuerUpdateRequest request,
                                                             RequestOptions requestOptions) {
                                                           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
@@ -2221,24 +2214,33 @@ public class RawAuthClient {
                                                                 httpUrl.addQueryParameter(_key, _value);
                                                               } );
                                                             }
-                                                            Request.Builder _requestBuilder = new Request.Builder()
+                                                            RequestBody body;
+                                                            try {
+                                                              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                            }
+                                                            catch(JsonProcessingException e) {
+                                                              throw new VectrosApiException("Failed to serialize request", e);
+                                                            }
+                                                            Request okhttpRequest = new Request.Builder()
                                                               .url(httpUrl.build())
-                                                              .method("DELETE", null)
+                                                              .method("PUT", body)
                                                               .headers(Headers.of(clientOptions.headers(requestOptions)))
-                                                              .addHeader("Accept", "application/json");
-                                                            Request okhttpRequest = _requestBuilder.build();
+                                                              .addHeader("Content-Type", "application/json")
+                                                              .addHeader("Accept", "application/json")
+                                                              .build();
                                                             OkHttpClient client = clientOptions.httpClient();
                                                             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                               client = clientOptions.httpClientWithTimeout(requestOptions);
                                                             }
                                                             try (Response response = client.newCall(okhttpRequest).execute()) {
                                                               ResponseBody responseBody = response.body();
-                                                              if (response.isSuccessful()) {
-                                                                return new VectrosApiHttpResponse<>(null, response);
-                                                              }
                                                               String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                                                              if (response.isSuccessful()) {
+                                                                return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, IssuerResponse.class), response);
+                                                              }
                                                               try {
                                                                 switch (response.code()) {
+                                                                  case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                   case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                   case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                   case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
@@ -2259,51 +2261,49 @@ public class RawAuthClient {
                                                           }
 
                                                           /**
-                                                           * Returns the issuers registered in your tenant. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only the issuers registered in that context; a root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns an empty page for a tenant whose issuers are all registered under a different context unless you re-minted the bootstrap token pinned to that context. Returns a <code>{data, nextCursor}</code> envelope.
+                                                           * Deregisters a trusted third-party IdP issuer. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context may only deregister an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may deregister any issuer. Refused if any user account was ever created or matched via this issuer (by a prior self-signup or accepted invite, through <code>POST /v1/auth/token/exchange</code>) — that access cannot be silently orphaned. This is unconditional on the affected users' <code>status</code>: suspending them first does not lift the refusal. <strong>A bound registration cannot be replaced, self-service, within its own app context</strong>: registering a replacement issuer under a different issuerId in the SAME context also fails, because the context's one-active-issuer claim is released only when THIS registration is deleted. Two real options: suspend this issuer (stops new exchanges immediately) and register a replacement under a DIFFERENT app context — note that targets a different context, so this context's existing users/roles/access profiles are not carried over; or contact support, who can force-release this registration so a replacement may be registered in the SAME context under a new issuerId. <strong>The support path is not a lighter-weight alternative to the first — it PERMANENTLY RETIRES this issuerId and leaves every bound user unable to ever exchange through it again; it does not preserve continuity for them any better than registering under a different context does.</strong> An issuer that has never been used for an exchange (no bound users yet) can always be deregistered.
                                                            */
-                                                          public VectrosApiHttpResponse<IssuerPage> listIssuers(
-                                                              ) {
-                                                            return listIssuers(ListIssuersRequest.builder().build());
+                                                          public VectrosApiHttpResponse<Void> deleteIssuer(
+                                                              String issuerId) {
+                                                            return deleteIssuer(issuerId,DeleteIssuerRequest.builder().build());
                                                           }
 
                                                           /**
-                                                           * Returns the issuers registered in your tenant. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only the issuers registered in that context; a root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns an empty page for a tenant whose issuers are all registered under a different context unless you re-minted the bootstrap token pinned to that context. Returns a <code>{data, nextCursor}</code> envelope.
+                                                           * Deregisters a trusted third-party IdP issuer. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context may only deregister an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may deregister any issuer. Refused if any user account was ever created or matched via this issuer (by a prior self-signup or accepted invite, through <code>POST /v1/auth/token/exchange</code>) — that access cannot be silently orphaned. This is unconditional on the affected users' <code>status</code>: suspending them first does not lift the refusal. <strong>A bound registration cannot be replaced, self-service, within its own app context</strong>: registering a replacement issuer under a different issuerId in the SAME context also fails, because the context's one-active-issuer claim is released only when THIS registration is deleted. Two real options: suspend this issuer (stops new exchanges immediately) and register a replacement under a DIFFERENT app context — note that targets a different context, so this context's existing users/roles/access profiles are not carried over; or contact support, who can force-release this registration so a replacement may be registered in the SAME context under a new issuerId. <strong>The support path is not a lighter-weight alternative to the first — it PERMANENTLY RETIRES this issuerId and leaves every bound user unable to ever exchange through it again; it does not preserve continuity for them any better than registering under a different context does.</strong> An issuer that has never been used for an exchange (no bound users yet) can always be deregistered.
                                                            */
-                                                          public VectrosApiHttpResponse<IssuerPage> listIssuers(
+                                                          public VectrosApiHttpResponse<Void> deleteIssuer(
+                                                              String issuerId,
                                                               RequestOptions requestOptions) {
-                                                            return listIssuers(ListIssuersRequest.builder().build(),requestOptions);
+                                                            return deleteIssuer(issuerId,DeleteIssuerRequest.builder().build(),requestOptions);
                                                           }
 
                                                           /**
-                                                           * Returns the issuers registered in your tenant. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only the issuers registered in that context; a root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns an empty page for a tenant whose issuers are all registered under a different context unless you re-minted the bootstrap token pinned to that context. Returns a <code>{data, nextCursor}</code> envelope.
+                                                           * Deregisters a trusted third-party IdP issuer. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context may only deregister an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may deregister any issuer. Refused if any user account was ever created or matched via this issuer (by a prior self-signup or accepted invite, through <code>POST /v1/auth/token/exchange</code>) — that access cannot be silently orphaned. This is unconditional on the affected users' <code>status</code>: suspending them first does not lift the refusal. <strong>A bound registration cannot be replaced, self-service, within its own app context</strong>: registering a replacement issuer under a different issuerId in the SAME context also fails, because the context's one-active-issuer claim is released only when THIS registration is deleted. Two real options: suspend this issuer (stops new exchanges immediately) and register a replacement under a DIFFERENT app context — note that targets a different context, so this context's existing users/roles/access profiles are not carried over; or contact support, who can force-release this registration so a replacement may be registered in the SAME context under a new issuerId. <strong>The support path is not a lighter-weight alternative to the first — it PERMANENTLY RETIRES this issuerId and leaves every bound user unable to ever exchange through it again; it does not preserve continuity for them any better than registering under a different context does.</strong> An issuer that has never been used for an exchange (no bound users yet) can always be deregistered.
                                                            */
-                                                          public VectrosApiHttpResponse<IssuerPage> listIssuers(
-                                                              ListIssuersRequest request) {
-                                                            return listIssuers(request,null);
+                                                          public VectrosApiHttpResponse<Void> deleteIssuer(
+                                                              String issuerId,
+                                                              DeleteIssuerRequest request) {
+                                                            return deleteIssuer(issuerId,request,null);
                                                           }
 
                                                           /**
-                                                           * Returns the issuers registered in your tenant. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only the issuers registered in that context; a root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns an empty page for a tenant whose issuers are all registered under a different context unless you re-minted the bootstrap token pinned to that context. Returns a <code>{data, nextCursor}</code> envelope.
+                                                           * Deregisters a trusted third-party IdP issuer. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context may only deregister an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may deregister any issuer. Refused if any user account was ever created or matched via this issuer (by a prior self-signup or accepted invite, through <code>POST /v1/auth/token/exchange</code>) — that access cannot be silently orphaned. This is unconditional on the affected users' <code>status</code>: suspending them first does not lift the refusal. <strong>A bound registration cannot be replaced, self-service, within its own app context</strong>: registering a replacement issuer under a different issuerId in the SAME context also fails, because the context's one-active-issuer claim is released only when THIS registration is deleted. Two real options: suspend this issuer (stops new exchanges immediately) and register a replacement under a DIFFERENT app context — note that targets a different context, so this context's existing users/roles/access profiles are not carried over; or contact support, who can force-release this registration so a replacement may be registered in the SAME context under a new issuerId. <strong>The support path is not a lighter-weight alternative to the first — it PERMANENTLY RETIRES this issuerId and leaves every bound user unable to ever exchange through it again; it does not preserve continuity for them any better than registering under a different context does.</strong> An issuer that has never been used for an exchange (no bound users yet) can always be deregistered.
                                                            */
-                                                          public VectrosApiHttpResponse<IssuerPage> listIssuers(
-                                                              ListIssuersRequest request,
+                                                          public VectrosApiHttpResponse<Void> deleteIssuer(
+                                                              String issuerId,
+                                                              DeleteIssuerRequest request,
                                                               RequestOptions requestOptions) {
                                                             HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                              .addPathSegments("v1/auth/issuers");if (request.getStartFrom().isPresent()) {
-                                                                QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
-                                                              }
-                                                              if (request.getLimit().isPresent()) {
-                                                                QueryStringMapper.addQueryParameter(httpUrl, "limit", request.getLimit().get(), false);
-                                                              }
-                                                              if (requestOptions != null) {
+                                                              .addPathSegments("v1/auth/issuers")
+                                                              .addPathSegment(issuerId);if (requestOptions != null) {
                                                                 requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                   httpUrl.addQueryParameter(_key, _value);
                                                                 } );
                                                               }
                                                               Request.Builder _requestBuilder = new Request.Builder()
                                                                 .url(httpUrl.build())
-                                                                .method("GET", null)
+                                                                .method("DELETE", null)
                                                                 .headers(Headers.of(clientOptions.headers(requestOptions)))
                                                                 .addHeader("Accept", "application/json");
                                                               Request okhttpRequest = _requestBuilder.build();
@@ -2313,14 +2313,17 @@ public class RawAuthClient {
                                                               }
                                                               try (Response response = client.newCall(okhttpRequest).execute()) {
                                                                 ResponseBody responseBody = response.body();
-                                                                String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                                 if (response.isSuccessful()) {
-                                                                  return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, IssuerPage.class), response);
+                                                                  return new VectrosApiHttpResponse<>(null, response);
                                                                 }
+                                                                String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                                 try {
                                                                   switch (response.code()) {
                                                                     case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                     case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                    case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                    case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                    case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                     case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                   }
                                                                 }
@@ -2336,40 +2339,54 @@ public class RawAuthClient {
                                                             }
 
                                                             /**
-                                                             * Registers a trusted third-party IdP issuer that BYO-IdP token exchange (<code>POST /v1/auth/token/exchange</code>) may accept a <code>subject_token</code> from. Requires a root API key or the CLI bootstrap's provisioning capability — never an ordinary grantable scope. A credential authorized only via the provisioning capability may register only against the app context it is bound to; naming a different one returns 403. A root API key is unaffected and may register against any of its contexts. A registration without <code>restrictedToDomain</code> is created <code>pending_verification</code> with a one-time challenge (<code>verificationClaim</code>, <code>verificationNonce</code>, <code>verificationExpiresAt</code>) and accepts no token until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code> or, when it cannot be verified with a claim challenge, until an operator approves it (<code>POST /v1/auth/issuers/{issuerId}/request-approval</code>); it claims no <code>(issuer, audience)</code> pair until then, so registering never reveals whether another tenant holds one. A registration scoped to an already-verified domain with <code>restrictedToDomain</code> is <code>active</code> at once. Idempotent by <code>issuerId</code> within your tenant. If <code>issuerId</code> collides with a registration owned by a different app context than the one you're confined to, the request fails with 400 rather than returning that context's configuration. An app context may have at most one active issuer — deregister the existing one first if you need to replace it. One issuer MAY serve several contexts, each via its own registration row with a distinct <code>audience</code>. Optionally name <code>restrictedToDomain</code> to scope this registration's (issuer, audience) uniqueness to a specific VERIFIED domain rather than the bare pair — see that field's own description. A domain-scoped registration proves control of the DOMAIN, not of the issuer itself: it routes only tokens carrying that domain's <code>hd</code> claim.
+                                                             * Returns the issuers registered in your tenant. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only the issuers registered in that context; a root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns an empty page for a tenant whose issuers are all registered under a different context unless you re-minted the bootstrap token pinned to that context. Returns a <code>{data, nextCursor}</code> envelope.
                                                              */
-                                                            public VectrosApiHttpResponse<IssuerResponse> registerIssuer(
-                                                                IssuerRequest request) {
-                                                              return registerIssuer(request,null);
+                                                            public VectrosApiHttpResponse<IssuerPage> listIssuers(
+                                                                ) {
+                                                              return listIssuers(ListIssuersRequest.builder().build());
                                                             }
 
                                                             /**
-                                                             * Registers a trusted third-party IdP issuer that BYO-IdP token exchange (<code>POST /v1/auth/token/exchange</code>) may accept a <code>subject_token</code> from. Requires a root API key or the CLI bootstrap's provisioning capability — never an ordinary grantable scope. A credential authorized only via the provisioning capability may register only against the app context it is bound to; naming a different one returns 403. A root API key is unaffected and may register against any of its contexts. A registration without <code>restrictedToDomain</code> is created <code>pending_verification</code> with a one-time challenge (<code>verificationClaim</code>, <code>verificationNonce</code>, <code>verificationExpiresAt</code>) and accepts no token until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code> or, when it cannot be verified with a claim challenge, until an operator approves it (<code>POST /v1/auth/issuers/{issuerId}/request-approval</code>); it claims no <code>(issuer, audience)</code> pair until then, so registering never reveals whether another tenant holds one. A registration scoped to an already-verified domain with <code>restrictedToDomain</code> is <code>active</code> at once. Idempotent by <code>issuerId</code> within your tenant. If <code>issuerId</code> collides with a registration owned by a different app context than the one you're confined to, the request fails with 400 rather than returning that context's configuration. An app context may have at most one active issuer — deregister the existing one first if you need to replace it. One issuer MAY serve several contexts, each via its own registration row with a distinct <code>audience</code>. Optionally name <code>restrictedToDomain</code> to scope this registration's (issuer, audience) uniqueness to a specific VERIFIED domain rather than the bare pair — see that field's own description. A domain-scoped registration proves control of the DOMAIN, not of the issuer itself: it routes only tokens carrying that domain's <code>hd</code> claim.
+                                                             * Returns the issuers registered in your tenant. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only the issuers registered in that context; a root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns an empty page for a tenant whose issuers are all registered under a different context unless you re-minted the bootstrap token pinned to that context. Returns a <code>{data, nextCursor}</code> envelope.
                                                              */
-                                                            public VectrosApiHttpResponse<IssuerResponse> registerIssuer(
-                                                                IssuerRequest request,
+                                                            public VectrosApiHttpResponse<IssuerPage> listIssuers(
+                                                                RequestOptions requestOptions) {
+                                                              return listIssuers(ListIssuersRequest.builder().build(),requestOptions);
+                                                            }
+
+                                                            /**
+                                                             * Returns the issuers registered in your tenant. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only the issuers registered in that context; a root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns an empty page for a tenant whose issuers are all registered under a different context unless you re-minted the bootstrap token pinned to that context. Returns a <code>{data, nextCursor}</code> envelope.
+                                                             */
+                                                            public VectrosApiHttpResponse<IssuerPage> listIssuers(
+                                                                ListIssuersRequest request) {
+                                                              return listIssuers(request,null);
+                                                            }
+
+                                                            /**
+                                                             * Returns the issuers registered in your tenant. Requires a root API key or the bootstrap's provisioning capability. A credential confined to one app context sees only the issuers registered in that context; a root API key sees every context. An ordinary bootstrap credential that didn't specify a context resolves to the <code>default</code> app context specifically, not every context — so this call returns an empty page for a tenant whose issuers are all registered under a different context unless you re-minted the bootstrap token pinned to that context. Returns a <code>{data, nextCursor}</code> envelope.
+                                                             */
+                                                            public VectrosApiHttpResponse<IssuerPage> listIssuers(
+                                                                ListIssuersRequest request,
                                                                 RequestOptions requestOptions) {
                                                               HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                                .addPathSegments("v1/auth/issuers");if (requestOptions != null) {
+                                                                .addPathSegments("v1/auth/issuers");if (request.getStartFrom().isPresent()) {
+                                                                  QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
+                                                                }
+                                                                if (request.getLimit().isPresent()) {
+                                                                  QueryStringMapper.addQueryParameter(httpUrl, "limit", request.getLimit().get(), false);
+                                                                }
+                                                                if (requestOptions != null) {
                                                                   requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                     httpUrl.addQueryParameter(_key, _value);
                                                                   } );
                                                                 }
-                                                                RequestBody body;
-                                                                try {
-                                                                  body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
-                                                                }
-                                                                catch(JsonProcessingException e) {
-                                                                  throw new VectrosApiException("Failed to serialize request", e);
-                                                                }
-                                                                Request okhttpRequest = new Request.Builder()
+                                                                Request.Builder _requestBuilder = new Request.Builder()
                                                                   .url(httpUrl.build())
-                                                                  .method("POST", body)
+                                                                  .method("GET", null)
                                                                   .headers(Headers.of(clientOptions.headers(requestOptions)))
-                                                                  .addHeader("Content-Type", "application/json")
-                                                                  .addHeader("Accept", "application/json")
-                                                                  .build();
+                                                                  .addHeader("Accept", "application/json");
+                                                                Request okhttpRequest = _requestBuilder.build();
                                                                 OkHttpClient client = clientOptions.httpClient();
                                                                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                   client = clientOptions.httpClientWithTimeout(requestOptions);
@@ -2378,14 +2395,12 @@ public class RawAuthClient {
                                                                   ResponseBody responseBody = response.body();
                                                                   String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                                   if (response.isSuccessful()) {
-                                                                    return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, IssuerResponse.class), response);
+                                                                    return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, IssuerPage.class), response);
                                                                   }
                                                                   try {
                                                                     switch (response.code()) {
-                                                                      case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                       case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                       case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                      case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                       case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                     }
                                                                   }
@@ -2401,26 +2416,22 @@ public class RawAuthClient {
                                                               }
 
                                                               /**
-                                                               * Asks a platform operator to approve a <code>pending_verification</code> registration that cannot be verified with a claim challenge: its users sign in through an identity provider you have no admin console for (for example Google sign-in for personal accounts), or the issuer publishes no OpenID Connect discovery document. Until the operator approves it, the registration accepts no tokens. The first request extends the challenge to 30 days from the request; repeating it updates the note. After a denial you may request once more. Requires a root API key or the provisioning capability. A credential confined to one app context can only request approval for an issuer registered in that context; any other issuerId returns 404.
+                                                               * Registers a trusted third-party IdP issuer that BYO-IdP token exchange (<code>POST /v1/auth/token/exchange</code>) may accept a <code>subject_token</code> from. Requires a root API key or the CLI bootstrap's provisioning capability — never an ordinary grantable scope. A credential authorized only via the provisioning capability may register only against the app context it is bound to; naming a different one returns 403. A root API key is unaffected and may register against any of its contexts. A registration without <code>restrictedToDomain</code> is created <code>pending_verification</code> with a one-time challenge (<code>verificationClaim</code>, <code>verificationNonce</code>, <code>verificationExpiresAt</code>) and accepts no token until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code> or, when it cannot be verified with a claim challenge, until an operator approves it (<code>POST /v1/auth/issuers/{issuerId}/request-approval</code>); it claims no <code>(issuer, audience)</code> pair until then, so registering never reveals whether another tenant holds one. A registration scoped to an already-verified domain with <code>restrictedToDomain</code> is <code>active</code> at once. Idempotent by <code>issuerId</code> within your tenant. If <code>issuerId</code> collides with a registration owned by a different app context than the one you're confined to, the request fails with 400 rather than returning that context's configuration. An app context may have at most one active issuer — deregister the existing one first if you need to replace it. One issuer MAY serve several contexts, each via its own registration row with a distinct <code>audience</code>. Optionally name <code>restrictedToDomain</code> to scope this registration's (issuer, audience) uniqueness to a specific VERIFIED domain rather than the bare pair — see that field's own description. A domain-scoped registration proves control of the DOMAIN, not of the issuer itself: it routes only tokens carrying that domain's <code>hd</code> claim.
                                                                */
-                                                              public VectrosApiHttpResponse<IssuerResponse> requestIssuerApproval(
-                                                                  String issuerId,
-                                                                  IssuerApprovalRequest request) {
-                                                                return requestIssuerApproval(issuerId,request,null);
+                                                              public VectrosApiHttpResponse<IssuerResponse> registerIssuer(
+                                                                  IssuerRequest request) {
+                                                                return registerIssuer(request,null);
                                                               }
 
                                                               /**
-                                                               * Asks a platform operator to approve a <code>pending_verification</code> registration that cannot be verified with a claim challenge: its users sign in through an identity provider you have no admin console for (for example Google sign-in for personal accounts), or the issuer publishes no OpenID Connect discovery document. Until the operator approves it, the registration accepts no tokens. The first request extends the challenge to 30 days from the request; repeating it updates the note. After a denial you may request once more. Requires a root API key or the provisioning capability. A credential confined to one app context can only request approval for an issuer registered in that context; any other issuerId returns 404.
+                                                               * Registers a trusted third-party IdP issuer that BYO-IdP token exchange (<code>POST /v1/auth/token/exchange</code>) may accept a <code>subject_token</code> from. Requires a root API key or the CLI bootstrap's provisioning capability — never an ordinary grantable scope. A credential authorized only via the provisioning capability may register only against the app context it is bound to; naming a different one returns 403. A root API key is unaffected and may register against any of its contexts. A registration without <code>restrictedToDomain</code> is created <code>pending_verification</code> with a one-time challenge (<code>verificationClaim</code>, <code>verificationNonce</code>, <code>verificationExpiresAt</code>) and accepts no token until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code> or, when it cannot be verified with a claim challenge, until an operator approves it (<code>POST /v1/auth/issuers/{issuerId}/request-approval</code>); it claims no <code>(issuer, audience)</code> pair until then, so registering never reveals whether another tenant holds one. A registration scoped to an already-verified domain with <code>restrictedToDomain</code> is <code>active</code> at once. Idempotent by <code>issuerId</code> within your tenant. If <code>issuerId</code> collides with a registration owned by a different app context than the one you're confined to, the request fails with 400 rather than returning that context's configuration. An app context may have at most one active issuer — deregister the existing one first if you need to replace it. One issuer MAY serve several contexts, each via its own registration row with a distinct <code>audience</code>. Optionally name <code>restrictedToDomain</code> to scope this registration's (issuer, audience) uniqueness to a specific VERIFIED domain rather than the bare pair — see that field's own description. A domain-scoped registration proves control of the DOMAIN, not of the issuer itself: it routes only tokens carrying that domain's <code>hd</code> claim.
                                                                */
-                                                              public VectrosApiHttpResponse<IssuerResponse> requestIssuerApproval(
-                                                                  String issuerId,
-                                                                  IssuerApprovalRequest request,
+                                                              public VectrosApiHttpResponse<IssuerResponse> registerIssuer(
+                                                                  IssuerRequest request,
                                                                   RequestOptions requestOptions) {
                                                                 HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                                  .addPathSegments("v1/auth/issuers")
-                                                                  .addPathSegment(issuerId)
-                                                                  .addPathSegments("request-approval");if (requestOptions != null) {
+                                                                  .addPathSegments("v1/auth/issuers");if (requestOptions != null) {
                                                                     requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                       httpUrl.addQueryParameter(_key, _value);
                                                                     } );
@@ -2454,8 +2465,6 @@ public class RawAuthClient {
                                                                         case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                         case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                         case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                        case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                        case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                         case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                         case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                       }
@@ -2472,26 +2481,26 @@ public class RawAuthClient {
                                                                 }
 
                                                                 /**
-                                                                 * Proves you administer the IdP application a <code>pending_verification</code> registration names, activating it. A registration created without <code>restrictedToDomain</code> accepts no tokens until this succeeds. Configure your IdP, with an admin-controlled rule (an Auth0 Action, an Okta inline hook, an Entra claims-mapping policy, a Keycloak protocol mapper), to add the registration's <code>verificationClaim</code> to the tokens it issues, set to its <code>verificationNonce</code>; sign in once; and send that token here. The <code>jwksUri</code> you registered must be exactly the <code>jwks_uri</code> your issuer's OpenID Connect discovery document (<code>&lt;issuer&gt;/.well-known/openid-configuration</code>) publishes, and the token must verify against that key set — an issuer that publishes no discovery document cannot be verified this way; ask an operator to approve it instead with <code>POST /v1/auth/issuers/{issuerId}/request-approval</code>. The token is checked and discarded; it is never stored. The <code>(issuer, audience)</code> pair is claimed at this moment, so a pair another registration already holds is refused with 400. A challenge expires 7 days after registration, or 30 days after a request for operator approval; an expired registration cannot be verified — delete it and register again. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only verify an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId.
+                                                                 * Asks a platform operator to approve a <code>pending_verification</code> registration that cannot be verified with a claim challenge: its users sign in through an identity provider you have no admin console for (for example Google sign-in for personal accounts), or the issuer publishes no OpenID Connect discovery document. Until the operator approves it, the registration accepts no tokens. The first request extends the challenge to 30 days from the request; repeating it updates the note. After a denial you may request once more. Requires a root API key or the provisioning capability. A credential confined to one app context can only request approval for an issuer registered in that context; any other issuerId returns 404.
                                                                  */
-                                                                public VectrosApiHttpResponse<IssuerResponse> verifyIssuer(
+                                                                public VectrosApiHttpResponse<IssuerResponse> requestIssuerApproval(
                                                                     String issuerId,
-                                                                    IssuerVerifyRequest request) {
-                                                                  return verifyIssuer(issuerId,request,null);
+                                                                    IssuerApprovalRequest request) {
+                                                                  return requestIssuerApproval(issuerId,request,null);
                                                                 }
 
                                                                 /**
-                                                                 * Proves you administer the IdP application a <code>pending_verification</code> registration names, activating it. A registration created without <code>restrictedToDomain</code> accepts no tokens until this succeeds. Configure your IdP, with an admin-controlled rule (an Auth0 Action, an Okta inline hook, an Entra claims-mapping policy, a Keycloak protocol mapper), to add the registration's <code>verificationClaim</code> to the tokens it issues, set to its <code>verificationNonce</code>; sign in once; and send that token here. The <code>jwksUri</code> you registered must be exactly the <code>jwks_uri</code> your issuer's OpenID Connect discovery document (<code>&lt;issuer&gt;/.well-known/openid-configuration</code>) publishes, and the token must verify against that key set — an issuer that publishes no discovery document cannot be verified this way; ask an operator to approve it instead with <code>POST /v1/auth/issuers/{issuerId}/request-approval</code>. The token is checked and discarded; it is never stored. The <code>(issuer, audience)</code> pair is claimed at this moment, so a pair another registration already holds is refused with 400. A challenge expires 7 days after registration, or 30 days after a request for operator approval; an expired registration cannot be verified — delete it and register again. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only verify an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId.
+                                                                 * Asks a platform operator to approve a <code>pending_verification</code> registration that cannot be verified with a claim challenge: its users sign in through an identity provider you have no admin console for (for example Google sign-in for personal accounts), or the issuer publishes no OpenID Connect discovery document. Until the operator approves it, the registration accepts no tokens. The first request extends the challenge to 30 days from the request; repeating it updates the note. After a denial you may request once more. Requires a root API key or the provisioning capability. A credential confined to one app context can only request approval for an issuer registered in that context; any other issuerId returns 404.
                                                                  */
-                                                                public VectrosApiHttpResponse<IssuerResponse> verifyIssuer(
+                                                                public VectrosApiHttpResponse<IssuerResponse> requestIssuerApproval(
                                                                     String issuerId,
-                                                                    IssuerVerifyRequest request,
+                                                                    IssuerApprovalRequest request,
                                                                     RequestOptions requestOptions) {
                                                                   HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                                                     .addPathSegments("v1/auth/issuers")
                                                                     .addPathSegment(issuerId)
-                                                                    .addPathSegments("verify");if (requestOptions != null) {
+                                                                    .addPathSegments("request-approval");if (requestOptions != null) {
                                                                       requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                         httpUrl.addQueryParameter(_key, _value);
                                                                       } );
@@ -2543,29 +2552,42 @@ public class RawAuthClient {
                                                                   }
 
                                                                   /**
-                                                                   * Returns the identity bound to your credential — your account, principal type, key id, and scope details — so you can confirm who you are authenticated as and that the credential is valid. MCP clients use this to render &quot;signed in as ...&quot; in a chat UI without a separate identity endpoint.
+                                                                   * Proves you administer the IdP application a <code>pending_verification</code> registration names, activating it. A registration created without <code>restrictedToDomain</code> accepts no tokens until this succeeds. Configure your IdP, with an admin-controlled rule (an Auth0 Action, an Okta inline hook, an Entra claims-mapping policy, a Keycloak protocol mapper), to add the registration's <code>verificationClaim</code> to the tokens it issues, set to its <code>verificationNonce</code>; sign in once; and send that token here. The <code>jwksUri</code> you registered must be exactly the <code>jwks_uri</code> your issuer's OpenID Connect discovery document (<code>&lt;issuer&gt;/.well-known/openid-configuration</code>) publishes, and the token must verify against that key set — an issuer that publishes no discovery document cannot be verified this way; ask an operator to approve it instead with <code>POST /v1/auth/issuers/{issuerId}/request-approval</code>. The token is checked and discarded; it is never stored. The <code>(issuer, audience)</code> pair is claimed at this moment, so a pair another registration already holds is refused with 400. A challenge expires 7 days after registration, or 30 days after a request for operator approval; an expired registration cannot be verified — delete it and register again. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only verify an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId.
                                                                    */
-                                                                  public VectrosApiHttpResponse<PingResponse> ping(
-                                                                      ) {
-                                                                    return ping(null);
+                                                                  public VectrosApiHttpResponse<IssuerResponse> verifyIssuer(
+                                                                      String issuerId,
+                                                                      IssuerVerifyRequest request) {
+                                                                    return verifyIssuer(issuerId,request,null);
                                                                   }
 
                                                                   /**
-                                                                   * Returns the identity bound to your credential — your account, principal type, key id, and scope details — so you can confirm who you are authenticated as and that the credential is valid. MCP clients use this to render &quot;signed in as ...&quot; in a chat UI without a separate identity endpoint.
+                                                                   * Proves you administer the IdP application a <code>pending_verification</code> registration names, activating it. A registration created without <code>restrictedToDomain</code> accepts no tokens until this succeeds. Configure your IdP, with an admin-controlled rule (an Auth0 Action, an Okta inline hook, an Entra claims-mapping policy, a Keycloak protocol mapper), to add the registration's <code>verificationClaim</code> to the tokens it issues, set to its <code>verificationNonce</code>; sign in once; and send that token here. The <code>jwksUri</code> you registered must be exactly the <code>jwks_uri</code> your issuer's OpenID Connect discovery document (<code>&lt;issuer&gt;/.well-known/openid-configuration</code>) publishes, and the token must verify against that key set — an issuer that publishes no discovery document cannot be verified this way; ask an operator to approve it instead with <code>POST /v1/auth/issuers/{issuerId}/request-approval</code>. The token is checked and discarded; it is never stored. The <code>(issuer, audience)</code> pair is claimed at this moment, so a pair another registration already holds is refused with 400. A challenge expires 7 days after registration, or 30 days after a request for operator approval; an expired registration cannot be verified — delete it and register again. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only verify an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId.
                                                                    */
-                                                                  public VectrosApiHttpResponse<PingResponse> ping(
+                                                                  public VectrosApiHttpResponse<IssuerResponse> verifyIssuer(
+                                                                      String issuerId,
+                                                                      IssuerVerifyRequest request,
                                                                       RequestOptions requestOptions) {
                                                                     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                                      .addPathSegments("v1/ping");if (requestOptions != null) {
+                                                                      .addPathSegments("v1/auth/issuers")
+                                                                      .addPathSegment(issuerId)
+                                                                      .addPathSegments("verify");if (requestOptions != null) {
                                                                         requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                           httpUrl.addQueryParameter(_key, _value);
                                                                         } );
                                                                       }
+                                                                      RequestBody body;
+                                                                      try {
+                                                                        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                                      }
+                                                                      catch(JsonProcessingException e) {
+                                                                        throw new VectrosApiException("Failed to serialize request", e);
+                                                                      }
                                                                       Request okhttpRequest = new Request.Builder()
                                                                         .url(httpUrl.build())
-                                                                        .method("GET", null)
+                                                                        .method("POST", body)
                                                                         .headers(Headers.of(clientOptions.headers(requestOptions)))
+                                                                        .addHeader("Content-Type", "application/json")
                                                                         .addHeader("Accept", "application/json")
                                                                         .build();
                                                                       OkHttpClient client = clientOptions.httpClient();
@@ -2576,11 +2598,16 @@ public class RawAuthClient {
                                                                         ResponseBody responseBody = response.body();
                                                                         String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                                         if (response.isSuccessful()) {
-                                                                          return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, PingResponse.class), response);
+                                                                          return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, IssuerResponse.class), response);
                                                                         }
                                                                         try {
                                                                           switch (response.code()) {
+                                                                            case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                             case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                            case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                            case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                            case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                            case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                             case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                           }
                                                                         }
@@ -2596,59 +2623,31 @@ public class RawAuthClient {
                                                                     }
 
                                                                     /**
-                                                                     * Returns the access profiles for the given principal. Looking up your OWN principal — or holding the <code>context-directory-read</code> capability — returns the profiles across ALL of your contexts, letting you answer questions like &quot;which apps does this user have access to?&quot;. A context-bound credential looking up a DIFFERENT principal instead sees only that principal's profile in your credential's own context (at most one result), never across contexts it has no authority over. Results are always confined to your account. Requires the <code>profiles:r</code> scope.
+                                                                     * Returns the identity bound to your credential — your account, principal type, key id, and scope details — so you can confirm who you are authenticated as and that the credential is valid. MCP clients use this to render &quot;signed in as ...&quot; in a chat UI without a separate identity endpoint.
                                                                      */
-                                                                    public VectrosApiHttpResponse<AccessProfilePage> listProfilesForPrincipal(
-                                                                        String principalId) {
-                                                                      return listProfilesForPrincipal(principalId,ListProfilesForPrincipalRequest.builder().build());
+                                                                    public VectrosApiHttpResponse<PingResponse> ping(
+                                                                        ) {
+                                                                      return ping(null);
                                                                     }
 
                                                                     /**
-                                                                     * Returns the access profiles for the given principal. Looking up your OWN principal — or holding the <code>context-directory-read</code> capability — returns the profiles across ALL of your contexts, letting you answer questions like &quot;which apps does this user have access to?&quot;. A context-bound credential looking up a DIFFERENT principal instead sees only that principal's profile in your credential's own context (at most one result), never across contexts it has no authority over. Results are always confined to your account. Requires the <code>profiles:r</code> scope.
+                                                                     * Returns the identity bound to your credential — your account, principal type, key id, and scope details — so you can confirm who you are authenticated as and that the credential is valid. MCP clients use this to render &quot;signed in as ...&quot; in a chat UI without a separate identity endpoint.
                                                                      */
-                                                                    public VectrosApiHttpResponse<AccessProfilePage> listProfilesForPrincipal(
-                                                                        String principalId,
-                                                                        RequestOptions requestOptions) {
-                                                                      return listProfilesForPrincipal(principalId,ListProfilesForPrincipalRequest.builder().build(),requestOptions);
-                                                                    }
-
-                                                                    /**
-                                                                     * Returns the access profiles for the given principal. Looking up your OWN principal — or holding the <code>context-directory-read</code> capability — returns the profiles across ALL of your contexts, letting you answer questions like &quot;which apps does this user have access to?&quot;. A context-bound credential looking up a DIFFERENT principal instead sees only that principal's profile in your credential's own context (at most one result), never across contexts it has no authority over. Results are always confined to your account. Requires the <code>profiles:r</code> scope.
-                                                                     */
-                                                                    public VectrosApiHttpResponse<AccessProfilePage> listProfilesForPrincipal(
-                                                                        String principalId,
-                                                                        ListProfilesForPrincipalRequest request) {
-                                                                      return listProfilesForPrincipal(principalId,request,null);
-                                                                    }
-
-                                                                    /**
-                                                                     * Returns the access profiles for the given principal. Looking up your OWN principal — or holding the <code>context-directory-read</code> capability — returns the profiles across ALL of your contexts, letting you answer questions like &quot;which apps does this user have access to?&quot;. A context-bound credential looking up a DIFFERENT principal instead sees only that principal's profile in your credential's own context (at most one result), never across contexts it has no authority over. Results are always confined to your account. Requires the <code>profiles:r</code> scope.
-                                                                     */
-                                                                    public VectrosApiHttpResponse<AccessProfilePage> listProfilesForPrincipal(
-                                                                        String principalId,
-                                                                        ListProfilesForPrincipalRequest request,
+                                                                    public VectrosApiHttpResponse<PingResponse> ping(
                                                                         RequestOptions requestOptions) {
                                                                       HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                                        .addPathSegments("v1/principals")
-                                                                        .addPathSegment(principalId)
-                                                                        .addPathSegments("profiles");if (request.getStartFrom().isPresent()) {
-                                                                          QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
-                                                                        }
-                                                                        if (request.getLimit().isPresent()) {
-                                                                          QueryStringMapper.addQueryParameter(httpUrl, "limit", request.getLimit().get(), false);
-                                                                        }
-                                                                        if (requestOptions != null) {
+                                                                        .addPathSegments("v1/ping");if (requestOptions != null) {
                                                                           requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                             httpUrl.addQueryParameter(_key, _value);
                                                                           } );
                                                                         }
-                                                                        Request.Builder _requestBuilder = new Request.Builder()
+                                                                        Request okhttpRequest = new Request.Builder()
                                                                           .url(httpUrl.build())
                                                                           .method("GET", null)
                                                                           .headers(Headers.of(clientOptions.headers(requestOptions)))
-                                                                          .addHeader("Accept", "application/json");
-                                                                        Request okhttpRequest = _requestBuilder.build();
+                                                                          .addHeader("Accept", "application/json")
+                                                                          .build();
                                                                         OkHttpClient client = clientOptions.httpClient();
                                                                         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                           client = clientOptions.httpClientWithTimeout(requestOptions);
@@ -2657,13 +2656,11 @@ public class RawAuthClient {
                                                                           ResponseBody responseBody = response.body();
                                                                           String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                                           if (response.isSuccessful()) {
-                                                                            return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, AccessProfilePage.class), response);
+                                                                            return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, PingResponse.class), response);
                                                                           }
                                                                           try {
                                                                             switch (response.code()) {
-                                                                              case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                               case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                              case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                               case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                             }
                                                                           }
@@ -2679,42 +2676,47 @@ public class RawAuthClient {
                                                                       }
 
                                                                       /**
-                                                                       * Lists the publishable app keys of your credential's environment, active and revoked, a page at a time. A credential confined to one app context lists only that context's keys, so its page can be shorter than <code>limit</code> while <code>nextCursor</code> is not null: keep paging, passing <code>nextCursor</code> as <code>startFrom</code>, until it is null. A server key's secret is never listed. Requires the <code>public-keys:r</code> scope.
+                                                                       * Returns the access profiles for the given principal. Looking up your OWN principal — or holding the <code>context-directory-read</code> capability — returns the profiles across ALL of your contexts, letting you answer questions like &quot;which apps does this user have access to?&quot;. A context-bound credential looking up a DIFFERENT principal instead sees only that principal's profile in your credential's own context (at most one result), never across contexts it has no authority over. Results are always confined to your account. Requires the <code>profiles:r</code> scope.
                                                                        */
-                                                                      public VectrosApiHttpResponse<PublicAppKeyPage> listPublicAppKeys(
-                                                                          ) {
-                                                                        return listPublicAppKeys(ListPublicAppKeysRequest.builder().build());
+                                                                      public VectrosApiHttpResponse<AccessProfilePage> listProfilesForPrincipal(
+                                                                          String principalId) {
+                                                                        return listProfilesForPrincipal(principalId,ListProfilesForPrincipalRequest.builder().build());
                                                                       }
 
                                                                       /**
-                                                                       * Lists the publishable app keys of your credential's environment, active and revoked, a page at a time. A credential confined to one app context lists only that context's keys, so its page can be shorter than <code>limit</code> while <code>nextCursor</code> is not null: keep paging, passing <code>nextCursor</code> as <code>startFrom</code>, until it is null. A server key's secret is never listed. Requires the <code>public-keys:r</code> scope.
+                                                                       * Returns the access profiles for the given principal. Looking up your OWN principal — or holding the <code>context-directory-read</code> capability — returns the profiles across ALL of your contexts, letting you answer questions like &quot;which apps does this user have access to?&quot;. A context-bound credential looking up a DIFFERENT principal instead sees only that principal's profile in your credential's own context (at most one result), never across contexts it has no authority over. Results are always confined to your account. Requires the <code>profiles:r</code> scope.
                                                                        */
-                                                                      public VectrosApiHttpResponse<PublicAppKeyPage> listPublicAppKeys(
+                                                                      public VectrosApiHttpResponse<AccessProfilePage> listProfilesForPrincipal(
+                                                                          String principalId,
                                                                           RequestOptions requestOptions) {
-                                                                        return listPublicAppKeys(ListPublicAppKeysRequest.builder().build(),requestOptions);
+                                                                        return listProfilesForPrincipal(principalId,ListProfilesForPrincipalRequest.builder().build(),requestOptions);
                                                                       }
 
                                                                       /**
-                                                                       * Lists the publishable app keys of your credential's environment, active and revoked, a page at a time. A credential confined to one app context lists only that context's keys, so its page can be shorter than <code>limit</code> while <code>nextCursor</code> is not null: keep paging, passing <code>nextCursor</code> as <code>startFrom</code>, until it is null. A server key's secret is never listed. Requires the <code>public-keys:r</code> scope.
+                                                                       * Returns the access profiles for the given principal. Looking up your OWN principal — or holding the <code>context-directory-read</code> capability — returns the profiles across ALL of your contexts, letting you answer questions like &quot;which apps does this user have access to?&quot;. A context-bound credential looking up a DIFFERENT principal instead sees only that principal's profile in your credential's own context (at most one result), never across contexts it has no authority over. Results are always confined to your account. Requires the <code>profiles:r</code> scope.
                                                                        */
-                                                                      public VectrosApiHttpResponse<PublicAppKeyPage> listPublicAppKeys(
-                                                                          ListPublicAppKeysRequest request) {
-                                                                        return listPublicAppKeys(request,null);
+                                                                      public VectrosApiHttpResponse<AccessProfilePage> listProfilesForPrincipal(
+                                                                          String principalId,
+                                                                          ListProfilesForPrincipalRequest request) {
+                                                                        return listProfilesForPrincipal(principalId,request,null);
                                                                       }
 
                                                                       /**
-                                                                       * Lists the publishable app keys of your credential's environment, active and revoked, a page at a time. A credential confined to one app context lists only that context's keys, so its page can be shorter than <code>limit</code> while <code>nextCursor</code> is not null: keep paging, passing <code>nextCursor</code> as <code>startFrom</code>, until it is null. A server key's secret is never listed. Requires the <code>public-keys:r</code> scope.
+                                                                       * Returns the access profiles for the given principal. Looking up your OWN principal — or holding the <code>context-directory-read</code> capability — returns the profiles across ALL of your contexts, letting you answer questions like &quot;which apps does this user have access to?&quot;. A context-bound credential looking up a DIFFERENT principal instead sees only that principal's profile in your credential's own context (at most one result), never across contexts it has no authority over. Results are always confined to your account. Requires the <code>profiles:r</code> scope.
                                                                        */
-                                                                      public VectrosApiHttpResponse<PublicAppKeyPage> listPublicAppKeys(
-                                                                          ListPublicAppKeysRequest request,
+                                                                      public VectrosApiHttpResponse<AccessProfilePage> listProfilesForPrincipal(
+                                                                          String principalId,
+                                                                          ListProfilesForPrincipalRequest request,
                                                                           RequestOptions requestOptions) {
                                                                         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                                          .addPathSegments("v1/admin/public-keys");if (request.getLimit().isPresent()) {
-                                                                            QueryStringMapper.addQueryParameter(httpUrl, "limit", request.getLimit().get(), false);
-                                                                          }
-                                                                          if (request.getStartFrom().isPresent()) {
+                                                                          .addPathSegments("v1/principals")
+                                                                          .addPathSegment(principalId)
+                                                                          .addPathSegments("profiles");if (request.getStartFrom().isPresent()) {
                                                                             QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
+                                                                          }
+                                                                          if (request.getLimit().isPresent()) {
+                                                                            QueryStringMapper.addQueryParameter(httpUrl, "limit", request.getLimit().get(), false);
                                                                           }
                                                                           if (requestOptions != null) {
                                                                             requestOptions.getQueryParameters().forEach((_key, _value) -> {
@@ -2735,7 +2737,7 @@ public class RawAuthClient {
                                                                             ResponseBody responseBody = response.body();
                                                                             String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                                             if (response.isSuccessful()) {
-                                                                              return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, PublicAppKeyPage.class), response);
+                                                                              return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, AccessProfilePage.class), response);
                                                                             }
                                                                             try {
                                                                               switch (response.code()) {
@@ -2757,58 +2759,53 @@ public class RawAuthClient {
                                                                         }
 
                                                                         /**
-                                                                         * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the one you are replacing first; pages using it stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
+                                                                         * Lists the publishable app keys of your credential's environment, active and revoked, a page at a time. A credential confined to one app context lists only that context's keys, so its page can be shorter than <code>limit</code> while <code>nextCursor</code> is not null: keep paging, passing <code>nextCursor</code> as <code>startFrom</code>, until it is null. A server key's secret is never listed. Requires the <code>public-keys:r</code> scope.
                                                                          */
-                                                                        public VectrosApiHttpResponse<PublicAppKeyResponse> createPublicAppKey(
+                                                                        public VectrosApiHttpResponse<PublicAppKeyPage> listPublicAppKeys(
                                                                             ) {
-                                                                          return createPublicAppKey(CreatePublicAppKeyRequest.builder().build());
+                                                                          return listPublicAppKeys(ListPublicAppKeysRequest.builder().build());
                                                                         }
 
                                                                         /**
-                                                                         * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the one you are replacing first; pages using it stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
+                                                                         * Lists the publishable app keys of your credential's environment, active and revoked, a page at a time. A credential confined to one app context lists only that context's keys, so its page can be shorter than <code>limit</code> while <code>nextCursor</code> is not null: keep paging, passing <code>nextCursor</code> as <code>startFrom</code>, until it is null. A server key's secret is never listed. Requires the <code>public-keys:r</code> scope.
                                                                          */
-                                                                        public VectrosApiHttpResponse<PublicAppKeyResponse> createPublicAppKey(
+                                                                        public VectrosApiHttpResponse<PublicAppKeyPage> listPublicAppKeys(
                                                                             RequestOptions requestOptions) {
-                                                                          return createPublicAppKey(CreatePublicAppKeyRequest.builder().build(),requestOptions);
+                                                                          return listPublicAppKeys(ListPublicAppKeysRequest.builder().build(),requestOptions);
                                                                         }
 
                                                                         /**
-                                                                         * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the one you are replacing first; pages using it stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
+                                                                         * Lists the publishable app keys of your credential's environment, active and revoked, a page at a time. A credential confined to one app context lists only that context's keys, so its page can be shorter than <code>limit</code> while <code>nextCursor</code> is not null: keep paging, passing <code>nextCursor</code> as <code>startFrom</code>, until it is null. A server key's secret is never listed. Requires the <code>public-keys:r</code> scope.
                                                                          */
-                                                                        public VectrosApiHttpResponse<PublicAppKeyResponse> createPublicAppKey(
-                                                                            CreatePublicAppKeyRequest request) {
-                                                                          return createPublicAppKey(request,null);
+                                                                        public VectrosApiHttpResponse<PublicAppKeyPage> listPublicAppKeys(
+                                                                            ListPublicAppKeysRequest request) {
+                                                                          return listPublicAppKeys(request,null);
                                                                         }
 
                                                                         /**
-                                                                         * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the one you are replacing first; pages using it stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
+                                                                         * Lists the publishable app keys of your credential's environment, active and revoked, a page at a time. A credential confined to one app context lists only that context's keys, so its page can be shorter than <code>limit</code> while <code>nextCursor</code> is not null: keep paging, passing <code>nextCursor</code> as <code>startFrom</code>, until it is null. A server key's secret is never listed. Requires the <code>public-keys:r</code> scope.
                                                                          */
-                                                                        public VectrosApiHttpResponse<PublicAppKeyResponse> createPublicAppKey(
-                                                                            CreatePublicAppKeyRequest request,
+                                                                        public VectrosApiHttpResponse<PublicAppKeyPage> listPublicAppKeys(
+                                                                            ListPublicAppKeysRequest request,
                                                                             RequestOptions requestOptions) {
                                                                           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                                            .addPathSegments("v1/admin/public-keys");if (requestOptions != null) {
+                                                                            .addPathSegments("v1/admin/public-keys");if (request.getLimit().isPresent()) {
+                                                                              QueryStringMapper.addQueryParameter(httpUrl, "limit", request.getLimit().get(), false);
+                                                                            }
+                                                                            if (request.getStartFrom().isPresent()) {
+                                                                              QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
+                                                                            }
+                                                                            if (requestOptions != null) {
                                                                               requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                                 httpUrl.addQueryParameter(_key, _value);
                                                                               } );
                                                                             }
-                                                                            RequestBody body;
-                                                                            try {
-                                                                              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
-                                                                            }
-                                                                            catch(Exception e) {
-                                                                              throw new RuntimeException(e);
-                                                                            }
                                                                             Request.Builder _requestBuilder = new Request.Builder()
                                                                               .url(httpUrl.build())
-                                                                              .method("POST", body)
+                                                                              .method("GET", null)
                                                                               .headers(Headers.of(clientOptions.headers(requestOptions)))
-                                                                              .addHeader("Content-Type", "application/json")
                                                                               .addHeader("Accept", "application/json");
-                                                                            if (request.getIdempotencyKey().isPresent()) {
-                                                                              _requestBuilder.addHeader("Idempotency-Key", request.getIdempotencyKey().get());
-                                                                            }
                                                                             Request okhttpRequest = _requestBuilder.build();
                                                                             OkHttpClient client = clientOptions.httpClient();
                                                                             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
@@ -2818,16 +2815,13 @@ public class RawAuthClient {
                                                                               ResponseBody responseBody = response.body();
                                                                               String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                                               if (response.isSuccessful()) {
-                                                                                return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, PublicAppKeyResponse.class), response);
+                                                                                return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, PublicAppKeyPage.class), response);
                                                                               }
                                                                               try {
                                                                                 switch (response.code()) {
                                                                                   case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                   case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                   case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                                  case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                                  case 422:throw new UnprocessableEntityError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                                  case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                   case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                 }
                                                                               }
@@ -2843,51 +2837,58 @@ public class RawAuthClient {
                                                                           }
 
                                                                           /**
-                                                                           * Revokes a publishable app key. Revoking a key also revokes every older key of the same app context, because a revocation applies to every key version below a minimum: the response lists every key it covers. Revoked keys stop being accepted shortly after the revocation. Revocation is permanent; issue a new key to replace it. Revoking an already revoked key repeats the revocation and returns the same list. Requires the <code>public-keys:d</code> scope.
+                                                                           * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
                                                                            */
-                                                                          public VectrosApiHttpResponse<RevokedPublicAppKeys> revokePublicAppKey(
-                                                                              String keyId) {
-                                                                            return revokePublicAppKey(keyId,RevokePublicAppKeyRequest.builder().build());
+                                                                          public VectrosApiHttpResponse<PublicAppKeyResponse> createPublicAppKey(
+                                                                              ) {
+                                                                            return createPublicAppKey(CreatePublicAppKeyRequest.builder().build());
                                                                           }
 
                                                                           /**
-                                                                           * Revokes a publishable app key. Revoking a key also revokes every older key of the same app context, because a revocation applies to every key version below a minimum: the response lists every key it covers. Revoked keys stop being accepted shortly after the revocation. Revocation is permanent; issue a new key to replace it. Revoking an already revoked key repeats the revocation and returns the same list. Requires the <code>public-keys:d</code> scope.
+                                                                           * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
                                                                            */
-                                                                          public VectrosApiHttpResponse<RevokedPublicAppKeys> revokePublicAppKey(
-                                                                              String keyId,
+                                                                          public VectrosApiHttpResponse<PublicAppKeyResponse> createPublicAppKey(
                                                                               RequestOptions requestOptions) {
-                                                                            return revokePublicAppKey(keyId,RevokePublicAppKeyRequest.builder().build(),requestOptions);
+                                                                            return createPublicAppKey(CreatePublicAppKeyRequest.builder().build(),requestOptions);
                                                                           }
 
                                                                           /**
-                                                                           * Revokes a publishable app key. Revoking a key also revokes every older key of the same app context, because a revocation applies to every key version below a minimum: the response lists every key it covers. Revoked keys stop being accepted shortly after the revocation. Revocation is permanent; issue a new key to replace it. Revoking an already revoked key repeats the revocation and returns the same list. Requires the <code>public-keys:d</code> scope.
+                                                                           * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
                                                                            */
-                                                                          public VectrosApiHttpResponse<RevokedPublicAppKeys> revokePublicAppKey(
-                                                                              String keyId,
-                                                                              RevokePublicAppKeyRequest request) {
-                                                                            return revokePublicAppKey(keyId,request,null);
+                                                                          public VectrosApiHttpResponse<PublicAppKeyResponse> createPublicAppKey(
+                                                                              CreatePublicAppKeyRequest request) {
+                                                                            return createPublicAppKey(request,null);
                                                                           }
 
                                                                           /**
-                                                                           * Revokes a publishable app key. Revoking a key also revokes every older key of the same app context, because a revocation applies to every key version below a minimum: the response lists every key it covers. Revoked keys stop being accepted shortly after the revocation. Revocation is permanent; issue a new key to replace it. Revoking an already revoked key repeats the revocation and returns the same list. Requires the <code>public-keys:d</code> scope.
+                                                                           * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
                                                                            */
-                                                                          public VectrosApiHttpResponse<RevokedPublicAppKeys> revokePublicAppKey(
-                                                                              String keyId,
-                                                                              RevokePublicAppKeyRequest request,
+                                                                          public VectrosApiHttpResponse<PublicAppKeyResponse> createPublicAppKey(
+                                                                              CreatePublicAppKeyRequest request,
                                                                               RequestOptions requestOptions) {
                                                                             HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                                              .addPathSegments("v1/admin/public-keys")
-                                                                              .addPathSegment(keyId);if (requestOptions != null) {
+                                                                              .addPathSegments("v1/admin/public-keys");if (requestOptions != null) {
                                                                                 requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                                   httpUrl.addQueryParameter(_key, _value);
                                                                                 } );
                                                                               }
+                                                                              RequestBody body;
+                                                                              try {
+                                                                                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                                              }
+                                                                              catch(Exception e) {
+                                                                                throw new RuntimeException(e);
+                                                                              }
                                                                               Request.Builder _requestBuilder = new Request.Builder()
                                                                                 .url(httpUrl.build())
-                                                                                .method("DELETE", null)
+                                                                                .method("POST", body)
                                                                                 .headers(Headers.of(clientOptions.headers(requestOptions)))
+                                                                                .addHeader("Content-Type", "application/json")
                                                                                 .addHeader("Accept", "application/json");
+                                                                              if (request.getIdempotencyKey().isPresent()) {
+                                                                                _requestBuilder.addHeader("Idempotency-Key", request.getIdempotencyKey().get());
+                                                                              }
                                                                               Request okhttpRequest = _requestBuilder.build();
                                                                               OkHttpClient client = clientOptions.httpClient();
                                                                               if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
@@ -2897,14 +2898,15 @@ public class RawAuthClient {
                                                                                 ResponseBody responseBody = response.body();
                                                                                 String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                                                 if (response.isSuccessful()) {
-                                                                                  return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RevokedPublicAppKeys.class), response);
+                                                                                  return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, PublicAppKeyResponse.class), response);
                                                                                 }
                                                                                 try {
                                                                                   switch (response.code()) {
+                                                                                    case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                     case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                     case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                                    case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                     case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                                    case 422:throw new UnprocessableEntityError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                     case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                     case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                   }
@@ -2921,40 +2923,52 @@ public class RawAuthClient {
                                                                             }
 
                                                                             /**
-                                                                             * Creates a short-lived JWT bearer token restricted to specific actions and, optionally, to a particular user or identity entity (in any namespace). Use this to hand a narrowly-scoped credential to a browser or downstream service so it never sees your root API key. Only callable with a root API key (<code>sk_*</code>).
+                                                                             * Revokes a publishable app key. Revoking a key also revokes every older key of the same app context, because a revocation applies to every key version below a minimum: the response lists every key it covers. Revoked keys stop being accepted shortly after the revocation. Revocation is permanent; issue a new key to replace it. Revoking an already revoked key repeats the revocation and returns the same list. Requires the <code>public-keys:d</code> scope.
                                                                              */
-                                                                            public VectrosApiHttpResponse<MintTokenResponse> mintToken(
-                                                                                TokenRequest request) {
-                                                                              return mintToken(request,null);
+                                                                            public VectrosApiHttpResponse<RevokedPublicAppKeys> revokePublicAppKey(
+                                                                                String keyId) {
+                                                                              return revokePublicAppKey(keyId,RevokePublicAppKeyRequest.builder().build());
                                                                             }
 
                                                                             /**
-                                                                             * Creates a short-lived JWT bearer token restricted to specific actions and, optionally, to a particular user or identity entity (in any namespace). Use this to hand a narrowly-scoped credential to a browser or downstream service so it never sees your root API key. Only callable with a root API key (<code>sk_*</code>).
+                                                                             * Revokes a publishable app key. Revoking a key also revokes every older key of the same app context, because a revocation applies to every key version below a minimum: the response lists every key it covers. Revoked keys stop being accepted shortly after the revocation. Revocation is permanent; issue a new key to replace it. Revoking an already revoked key repeats the revocation and returns the same list. Requires the <code>public-keys:d</code> scope.
                                                                              */
-                                                                            public VectrosApiHttpResponse<MintTokenResponse> mintToken(
-                                                                                TokenRequest request,
+                                                                            public VectrosApiHttpResponse<RevokedPublicAppKeys> revokePublicAppKey(
+                                                                                String keyId,
+                                                                                RequestOptions requestOptions) {
+                                                                              return revokePublicAppKey(keyId,RevokePublicAppKeyRequest.builder().build(),requestOptions);
+                                                                            }
+
+                                                                            /**
+                                                                             * Revokes a publishable app key. Revoking a key also revokes every older key of the same app context, because a revocation applies to every key version below a minimum: the response lists every key it covers. Revoked keys stop being accepted shortly after the revocation. Revocation is permanent; issue a new key to replace it. Revoking an already revoked key repeats the revocation and returns the same list. Requires the <code>public-keys:d</code> scope.
+                                                                             */
+                                                                            public VectrosApiHttpResponse<RevokedPublicAppKeys> revokePublicAppKey(
+                                                                                String keyId,
+                                                                                RevokePublicAppKeyRequest request) {
+                                                                              return revokePublicAppKey(keyId,request,null);
+                                                                            }
+
+                                                                            /**
+                                                                             * Revokes a publishable app key. Revoking a key also revokes every older key of the same app context, because a revocation applies to every key version below a minimum: the response lists every key it covers. Revoked keys stop being accepted shortly after the revocation. Revocation is permanent; issue a new key to replace it. Revoking an already revoked key repeats the revocation and returns the same list. Requires the <code>public-keys:d</code> scope.
+                                                                             */
+                                                                            public VectrosApiHttpResponse<RevokedPublicAppKeys> revokePublicAppKey(
+                                                                                String keyId,
+                                                                                RevokePublicAppKeyRequest request,
                                                                                 RequestOptions requestOptions) {
                                                                               HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                                                .addPathSegments("v1/auth/token");if (requestOptions != null) {
+                                                                                .addPathSegments("v1/admin/public-keys")
+                                                                                .addPathSegment(keyId);if (requestOptions != null) {
                                                                                   requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                                     httpUrl.addQueryParameter(_key, _value);
                                                                                   } );
                                                                                 }
-                                                                                RequestBody body;
-                                                                                try {
-                                                                                  body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
-                                                                                }
-                                                                                catch(JsonProcessingException e) {
-                                                                                  throw new VectrosApiException("Failed to serialize request", e);
-                                                                                }
-                                                                                Request okhttpRequest = new Request.Builder()
+                                                                                Request.Builder _requestBuilder = new Request.Builder()
                                                                                   .url(httpUrl.build())
-                                                                                  .method("POST", body)
+                                                                                  .method("DELETE", null)
                                                                                   .headers(Headers.of(clientOptions.headers(requestOptions)))
-                                                                                  .addHeader("Content-Type", "application/json")
-                                                                                  .addHeader("Accept", "application/json")
-                                                                                  .build();
+                                                                                  .addHeader("Accept", "application/json");
+                                                                                Request okhttpRequest = _requestBuilder.build();
                                                                                 OkHttpClient client = clientOptions.httpClient();
                                                                                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                                   client = clientOptions.httpClientWithTimeout(requestOptions);
@@ -2963,14 +2977,14 @@ public class RawAuthClient {
                                                                                   ResponseBody responseBody = response.body();
                                                                                   String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                                                   if (response.isSuccessful()) {
-                                                                                    return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, MintTokenResponse.class), response);
+                                                                                    return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RevokedPublicAppKeys.class), response);
                                                                                   }
                                                                                   try {
                                                                                     switch (response.code()) {
-                                                                                      case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                       case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                       case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                       case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                                      case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                       case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                       case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                     }
@@ -2987,22 +3001,22 @@ public class RawAuthClient {
                                                                               }
 
                                                                               /**
-                                                                               * Invite a new member to one of your app contexts by email, OR grant an existing member access to an additional app context by inviting their same email again. Idempotent on the combination of context and email: re-inviting the same email into the SAME context rotates the token and resends the invitation rather than creating a duplicate — this requires the <code>users:r</code> and <code>users:u</code> scopes in addition to <code>users:c</code>, because resending rotates a credential on an existing invitation and invalidates any link already sent. Without them the collision returns 409 instead, with no invitation details and no change to the outstanding invitation. Inviting the SAME email into a DIFFERENT app context in this tenant, where that email already resolves to an existing member: if that member is active AND already has (or, once accepted, will have) a credential that works for the new context's own identity provider, this immediately grants them access to the new context (no email is sent — there is nothing to accept, <code>emailSent</code> is false) — this additionally requires the <code>users:r</code> scope (no <code>users:u</code>, since nothing is mutated), because the response names the existing member's userId, a fact about them your credential could not otherwise learn through this endpoint. If that active member's ONLY existing credential is for a DIFFERENT identity provider than the one the new context uses, a normal, independent invitation is created instead (its own new member id, a real token/accept link) — attaching them silently would leave no way for them to ever actually sign in to that context. If the existing member's original invitation is still pending, this attaches the new context's access to that same outstanding invitation and rotates its token (<code>users:r</code>+<code>users:u</code>, same as an ordinary resend — both the disclosure and the credential rotation apply here). A SUSPENDED member's email does not get new-context access this way — reactivate them explicitly first. Returns HTTP 201 in every one of those cases. Returns 409 if that email already belongs to an active or suspended member of THIS specific app context, already has a PENDING invitation for THIS specific app context, or resolves to an existing member elsewhere in the tenant and your token lacks the additional scope the grant/attach requires (<code>users:r</code>, or <code>users:r</code>+<code>users:u</code> for the still-pending case). An email that already has an identity in your OTHER tenant (test vs. live) is not a collision either — it creates an additional, independent membership in this tenant for that same identity. When <code>sendEmail</code> is false, the response includes the raw token and a ready-to-use accept link so you can deliver the invitation through your own email provider. Requires the <code>users:c</code> scope — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context, as an equally sufficient alternative to every <code>users:c</code>/<code>users:r</code>/<code>users:u</code> requirement in this description.
+                                                                               * Creates a short-lived JWT bearer token restricted to specific actions and, optionally, to a particular user or identity entity (in any namespace). Use this to hand a narrowly-scoped credential to a browser or downstream service so it never sees your root API key. Only callable with a root API key (<code>sk_*</code>).
                                                                                */
-                                                                              public VectrosApiHttpResponse<CreateInviteResponse> createInvite(
-                                                                                  CreateInviteRequest request) {
-                                                                                return createInvite(request,null);
+                                                                              public VectrosApiHttpResponse<MintTokenResponse> mintToken(
+                                                                                  TokenRequest request) {
+                                                                                return mintToken(request,null);
                                                                               }
 
                                                                               /**
-                                                                               * Invite a new member to one of your app contexts by email, OR grant an existing member access to an additional app context by inviting their same email again. Idempotent on the combination of context and email: re-inviting the same email into the SAME context rotates the token and resends the invitation rather than creating a duplicate — this requires the <code>users:r</code> and <code>users:u</code> scopes in addition to <code>users:c</code>, because resending rotates a credential on an existing invitation and invalidates any link already sent. Without them the collision returns 409 instead, with no invitation details and no change to the outstanding invitation. Inviting the SAME email into a DIFFERENT app context in this tenant, where that email already resolves to an existing member: if that member is active AND already has (or, once accepted, will have) a credential that works for the new context's own identity provider, this immediately grants them access to the new context (no email is sent — there is nothing to accept, <code>emailSent</code> is false) — this additionally requires the <code>users:r</code> scope (no <code>users:u</code>, since nothing is mutated), because the response names the existing member's userId, a fact about them your credential could not otherwise learn through this endpoint. If that active member's ONLY existing credential is for a DIFFERENT identity provider than the one the new context uses, a normal, independent invitation is created instead (its own new member id, a real token/accept link) — attaching them silently would leave no way for them to ever actually sign in to that context. If the existing member's original invitation is still pending, this attaches the new context's access to that same outstanding invitation and rotates its token (<code>users:r</code>+<code>users:u</code>, same as an ordinary resend — both the disclosure and the credential rotation apply here). A SUSPENDED member's email does not get new-context access this way — reactivate them explicitly first. Returns HTTP 201 in every one of those cases. Returns 409 if that email already belongs to an active or suspended member of THIS specific app context, already has a PENDING invitation for THIS specific app context, or resolves to an existing member elsewhere in the tenant and your token lacks the additional scope the grant/attach requires (<code>users:r</code>, or <code>users:r</code>+<code>users:u</code> for the still-pending case). An email that already has an identity in your OTHER tenant (test vs. live) is not a collision either — it creates an additional, independent membership in this tenant for that same identity. When <code>sendEmail</code> is false, the response includes the raw token and a ready-to-use accept link so you can deliver the invitation through your own email provider. Requires the <code>users:c</code> scope — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context, as an equally sufficient alternative to every <code>users:c</code>/<code>users:r</code>/<code>users:u</code> requirement in this description.
+                                                                               * Creates a short-lived JWT bearer token restricted to specific actions and, optionally, to a particular user or identity entity (in any namespace). Use this to hand a narrowly-scoped credential to a browser or downstream service so it never sees your root API key. Only callable with a root API key (<code>sk_*</code>).
                                                                                */
-                                                                              public VectrosApiHttpResponse<CreateInviteResponse> createInvite(
-                                                                                  CreateInviteRequest request,
+                                                                              public VectrosApiHttpResponse<MintTokenResponse> mintToken(
+                                                                                  TokenRequest request,
                                                                                   RequestOptions requestOptions) {
                                                                                 HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                                                  .addPathSegments("v1/users/invite");if (requestOptions != null) {
+                                                                                  .addPathSegments("v1/auth/token");if (requestOptions != null) {
                                                                                     requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                                       httpUrl.addQueryParameter(_key, _value);
                                                                                     } );
@@ -3029,7 +3043,7 @@ public class RawAuthClient {
                                                                                     ResponseBody responseBody = response.body();
                                                                                     String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                                                     if (response.isSuccessful()) {
-                                                                                      return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, CreateInviteResponse.class), response);
+                                                                                      return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, MintTokenResponse.class), response);
                                                                                     }
                                                                                     try {
                                                                                       switch (response.code()) {
@@ -3037,7 +3051,6 @@ public class RawAuthClient {
                                                                                         case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                         case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                         case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                                        case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                         case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                         case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                       }
@@ -3054,22 +3067,22 @@ public class RawAuthClient {
                                                                                 }
 
                                                                                 /**
-                                                                                 * Resend an outstanding invitation, identified by its email and app context. Rotates the invitation token and extends its expiry, then (when <code>sendEmail</code> is true) re-delivers the email. Rotating the token invalidates any previously issued link for this invitation, so only the newest link works. The invitee's pending permissions are left unchanged. Because this rotates a credential on an existing invitation, it requires the <code>users:c</code>, <code>users:r</code> and <code>users:u</code> scopes — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context.
+                                                                                 * Invite a new member to one of your app contexts by email, OR grant an existing member access to an additional app context by inviting their same email again. Idempotent on the combination of context and email: re-inviting the same email into the SAME context rotates the token and resends the invitation rather than creating a duplicate — this requires the <code>users:r</code> and <code>users:u</code> scopes in addition to <code>users:c</code>, because resending rotates a credential on an existing invitation and invalidates any link already sent. Without them the collision returns 409 instead, with no invitation details and no change to the outstanding invitation. Inviting the SAME email into a DIFFERENT app context in this tenant, where that email already resolves to an existing member: if that member is active AND already has (or, once accepted, will have) a credential that works for the new context's own identity provider, this immediately grants them access to the new context (no email is sent — there is nothing to accept, <code>emailSent</code> is false) — this additionally requires the <code>users:r</code> scope (no <code>users:u</code>, since nothing is mutated), because the response names the existing member's userId, a fact about them your credential could not otherwise learn through this endpoint. If that active member's ONLY existing credential is for a DIFFERENT identity provider than the one the new context uses, a normal, independent invitation is created instead (its own new member id, a real token/accept link) — attaching them silently would leave no way for them to ever actually sign in to that context. If the existing member's original invitation is still pending, this attaches the new context's access to that same outstanding invitation and rotates its token (<code>users:r</code>+<code>users:u</code>, same as an ordinary resend — both the disclosure and the credential rotation apply here). A SUSPENDED member's email does not get new-context access this way — reactivate them explicitly first. Returns HTTP 201 in every one of those cases. Returns 409 if that email already belongs to an active or suspended member of THIS specific app context, already has a PENDING invitation for THIS specific app context, or resolves to an existing member elsewhere in the tenant and your token lacks the additional scope the grant/attach requires (<code>users:r</code>, or <code>users:r</code>+<code>users:u</code> for the still-pending case). An email that already has an identity in your OTHER tenant (test vs. live) is not a collision either — it creates an additional, independent membership in this tenant for that same identity. When <code>sendEmail</code> is false, the response includes the raw token and a ready-to-use accept link so you can deliver the invitation through your own email provider. Requires the <code>users:c</code> scope — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context, as an equally sufficient alternative to every <code>users:c</code>/<code>users:r</code>/<code>users:u</code> requirement in this description.
                                                                                  */
-                                                                                public VectrosApiHttpResponse<CreateInviteResponse> resendInvite(
+                                                                                public VectrosApiHttpResponse<CreateInviteResponse> createInvite(
                                                                                     CreateInviteRequest request) {
-                                                                                  return resendInvite(request,null);
+                                                                                  return createInvite(request,null);
                                                                                 }
 
                                                                                 /**
-                                                                                 * Resend an outstanding invitation, identified by its email and app context. Rotates the invitation token and extends its expiry, then (when <code>sendEmail</code> is true) re-delivers the email. Rotating the token invalidates any previously issued link for this invitation, so only the newest link works. The invitee's pending permissions are left unchanged. Because this rotates a credential on an existing invitation, it requires the <code>users:c</code>, <code>users:r</code> and <code>users:u</code> scopes — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context.
+                                                                                 * Invite a new member to one of your app contexts by email, OR grant an existing member access to an additional app context by inviting their same email again. Idempotent on the combination of context and email: re-inviting the same email into the SAME context rotates the token and resends the invitation rather than creating a duplicate — this requires the <code>users:r</code> and <code>users:u</code> scopes in addition to <code>users:c</code>, because resending rotates a credential on an existing invitation and invalidates any link already sent. Without them the collision returns 409 instead, with no invitation details and no change to the outstanding invitation. Inviting the SAME email into a DIFFERENT app context in this tenant, where that email already resolves to an existing member: if that member is active AND already has (or, once accepted, will have) a credential that works for the new context's own identity provider, this immediately grants them access to the new context (no email is sent — there is nothing to accept, <code>emailSent</code> is false) — this additionally requires the <code>users:r</code> scope (no <code>users:u</code>, since nothing is mutated), because the response names the existing member's userId, a fact about them your credential could not otherwise learn through this endpoint. If that active member's ONLY existing credential is for a DIFFERENT identity provider than the one the new context uses, a normal, independent invitation is created instead (its own new member id, a real token/accept link) — attaching them silently would leave no way for them to ever actually sign in to that context. If the existing member's original invitation is still pending, this attaches the new context's access to that same outstanding invitation and rotates its token (<code>users:r</code>+<code>users:u</code>, same as an ordinary resend — both the disclosure and the credential rotation apply here). A SUSPENDED member's email does not get new-context access this way — reactivate them explicitly first. Returns HTTP 201 in every one of those cases. Returns 409 if that email already belongs to an active or suspended member of THIS specific app context, already has a PENDING invitation for THIS specific app context, or resolves to an existing member elsewhere in the tenant and your token lacks the additional scope the grant/attach requires (<code>users:r</code>, or <code>users:r</code>+<code>users:u</code> for the still-pending case). An email that already has an identity in your OTHER tenant (test vs. live) is not a collision either — it creates an additional, independent membership in this tenant for that same identity. When <code>sendEmail</code> is false, the response includes the raw token and a ready-to-use accept link so you can deliver the invitation through your own email provider. Requires the <code>users:c</code> scope — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context, as an equally sufficient alternative to every <code>users:c</code>/<code>users:r</code>/<code>users:u</code> requirement in this description.
                                                                                  */
-                                                                                public VectrosApiHttpResponse<CreateInviteResponse> resendInvite(
+                                                                                public VectrosApiHttpResponse<CreateInviteResponse> createInvite(
                                                                                     CreateInviteRequest request,
                                                                                     RequestOptions requestOptions) {
                                                                                   HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                                                    .addPathSegments("v1/users/invite/resend");if (requestOptions != null) {
+                                                                                    .addPathSegments("v1/users/invite");if (requestOptions != null) {
                                                                                       requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                                         httpUrl.addQueryParameter(_key, _value);
                                                                                       } );
@@ -3121,30 +3134,22 @@ public class RawAuthClient {
                                                                                   }
 
                                                                                   /**
-                                                                                   * Re-mints the presented <code>st_*</code> scoped token with one or more <code>identity.&lt;namespace&gt;</code> values changed — for a caller whose ROLE explicitly grants assuming those values (an invited hr-admin, a multi-org case-handler) and needs to change which value new writes place records under. The request body names one or more namespaces in canonical <code>scope:&lt;namespace&gt;</code> form, e.g. <code>{&quot;scope:org&quot;: &quot;orgB&quot;}</code> — each value must be a plain literal, never a <code>${{ ... }}</code> placeholder. When you name MORE THAN ONE namespace, a single one of your roles must grant all of them together: the combination is never assembled from two different roles, because no role author would have vouched for it. <code>st_*</code>-only — a root API key or <code>ssk_*</code> scoped API key gets 403; neither needs this (root already has full authority, and an <code>ssk_*</code>'s identity shape is not what this resolves against).
-                                                                                   * <p><strong>Only an original token may assume.</strong> A token produced BY this endpoint cannot assume again (403) — every assume starts from the token you exchanged for, so the identity you end up with is always one a single role explicitly granted rather than a combination reached by chaining calls. Keep your original token if you need to switch more than once, or exchange for a new one.</p>
-                                                                                   * <p><strong>Entitlement is checked LIVE, against your roles as they are right now</strong> — not against a copy frozen into your token when it was minted. The requested value must be explicitly granted by a role's <code>assumable</code> field for that namespace: a POINT check against the one value requested, and a deliberately separate, explicitly-authored question from what the role's <code>data_scope</code> permits reading or writing. Holding broad <code>data_scope</code> reach in a namespace does NOT by itself grant assuming any value in it.</p>
-                                                                                   * <p><strong>What is preserved, and what is not.</strong> Every clause of your token that does not reference a requested namespace is preserved verbatim, as are all other claims (<code>partner_user_id</code>, <code>context_id</code>, mint attribution). Clauses that DO reference a requested namespace are kept only if they come from a role that authorized the new value. A role that does not authorize it loses all of its clauses touching that namespace — including any scoped to the value you already held. Assume into a value one role grants and you keep that role's reach, not the reach of roles that never vouched for it.</p>
-                                                                                   * <p>The re-minted token's <code>exp</code> is IDENTICAL to the presented token's — this call can never extend a session's life. A fresh, independently-revocable <code>jti</code> is stamped on every call, and (except when the presented token predates jti support and has none to chain from) the token also carries a <code>root_jti</code> revocation-lineage claim so revoking the token you started from closes every value ever assumed from it. Uses the ordinary Vectros <code>{&quot;message&quot;:...}</code> error shape, not the OAuth envelope <code>POST /v1/auth/token/exchange</code> uses — this endpoint's caller is always Vectros-SDK code already holding a bearer token, never generic OAuth tooling.</p>
+                                                                                   * Resend an outstanding invitation, identified by its email and app context. Rotates the invitation token and extends its expiry, then (when <code>sendEmail</code> is true) re-delivers the email. Rotating the token invalidates any previously issued link for this invitation, so only the newest link works. The invitee's pending permissions are left unchanged. Because this rotates a credential on an existing invitation, it requires the <code>users:c</code>, <code>users:r</code> and <code>users:u</code> scopes — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context.
                                                                                    */
-                                                                                  public VectrosApiHttpResponse<TokenAssumeResponse> assumeToken(
-                                                                                      Map<String, Object> request) {
-                                                                                    return assumeToken(request,null);
+                                                                                  public VectrosApiHttpResponse<CreateInviteResponse> resendInvite(
+                                                                                      CreateInviteRequest request) {
+                                                                                    return resendInvite(request,null);
                                                                                   }
 
                                                                                   /**
-                                                                                   * Re-mints the presented <code>st_*</code> scoped token with one or more <code>identity.&lt;namespace&gt;</code> values changed — for a caller whose ROLE explicitly grants assuming those values (an invited hr-admin, a multi-org case-handler) and needs to change which value new writes place records under. The request body names one or more namespaces in canonical <code>scope:&lt;namespace&gt;</code> form, e.g. <code>{&quot;scope:org&quot;: &quot;orgB&quot;}</code> — each value must be a plain literal, never a <code>${{ ... }}</code> placeholder. When you name MORE THAN ONE namespace, a single one of your roles must grant all of them together: the combination is never assembled from two different roles, because no role author would have vouched for it. <code>st_*</code>-only — a root API key or <code>ssk_*</code> scoped API key gets 403; neither needs this (root already has full authority, and an <code>ssk_*</code>'s identity shape is not what this resolves against).
-                                                                                   * <p><strong>Only an original token may assume.</strong> A token produced BY this endpoint cannot assume again (403) — every assume starts from the token you exchanged for, so the identity you end up with is always one a single role explicitly granted rather than a combination reached by chaining calls. Keep your original token if you need to switch more than once, or exchange for a new one.</p>
-                                                                                   * <p><strong>Entitlement is checked LIVE, against your roles as they are right now</strong> — not against a copy frozen into your token when it was minted. The requested value must be explicitly granted by a role's <code>assumable</code> field for that namespace: a POINT check against the one value requested, and a deliberately separate, explicitly-authored question from what the role's <code>data_scope</code> permits reading or writing. Holding broad <code>data_scope</code> reach in a namespace does NOT by itself grant assuming any value in it.</p>
-                                                                                   * <p><strong>What is preserved, and what is not.</strong> Every clause of your token that does not reference a requested namespace is preserved verbatim, as are all other claims (<code>partner_user_id</code>, <code>context_id</code>, mint attribution). Clauses that DO reference a requested namespace are kept only if they come from a role that authorized the new value. A role that does not authorize it loses all of its clauses touching that namespace — including any scoped to the value you already held. Assume into a value one role grants and you keep that role's reach, not the reach of roles that never vouched for it.</p>
-                                                                                   * <p>The re-minted token's <code>exp</code> is IDENTICAL to the presented token's — this call can never extend a session's life. A fresh, independently-revocable <code>jti</code> is stamped on every call, and (except when the presented token predates jti support and has none to chain from) the token also carries a <code>root_jti</code> revocation-lineage claim so revoking the token you started from closes every value ever assumed from it. Uses the ordinary Vectros <code>{&quot;message&quot;:...}</code> error shape, not the OAuth envelope <code>POST /v1/auth/token/exchange</code> uses — this endpoint's caller is always Vectros-SDK code already holding a bearer token, never generic OAuth tooling.</p>
+                                                                                   * Resend an outstanding invitation, identified by its email and app context. Rotates the invitation token and extends its expiry, then (when <code>sendEmail</code> is true) re-delivers the email. Rotating the token invalidates any previously issued link for this invitation, so only the newest link works. The invitee's pending permissions are left unchanged. Because this rotates a credential on an existing invitation, it requires the <code>users:c</code>, <code>users:r</code> and <code>users:u</code> scopes — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context.
                                                                                    */
-                                                                                  public VectrosApiHttpResponse<TokenAssumeResponse> assumeToken(
-                                                                                      Map<String, Object> request,
+                                                                                  public VectrosApiHttpResponse<CreateInviteResponse> resendInvite(
+                                                                                      CreateInviteRequest request,
                                                                                       RequestOptions requestOptions) {
                                                                                     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                                                      .addPathSegments("v1/auth/token/assume");if (requestOptions != null) {
+                                                                                      .addPathSegments("v1/users/invite/resend");if (requestOptions != null) {
                                                                                         requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                                           httpUrl.addQueryParameter(_key, _value);
                                                                                         } );
@@ -3171,14 +3176,14 @@ public class RawAuthClient {
                                                                                         ResponseBody responseBody = response.body();
                                                                                         String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                                                         if (response.isSuccessful()) {
-                                                                                          return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, TokenAssumeResponse.class), response);
+                                                                                          return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, CreateInviteResponse.class), response);
                                                                                         }
                                                                                         try {
                                                                                           switch (response.code()) {
                                                                                             case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                                            case 401:throw new UnauthorizedError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                             case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                             case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                                            case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                             case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                             case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                             case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
@@ -3196,22 +3201,30 @@ public class RawAuthClient {
                                                                                     }
 
                                                                                     /**
-                                                                                     * RFC 8693 OAuth 2.0 Token Exchange. Trades a JWT issued by a third-party identity provider you've registered (<code>POST /v1/auth/issuers</code>) for a Vectros <code>st_*</code> scoped bearer token — no Vectros credential required to call this endpoint. The exchanged token's scope is resolved entirely server-side from the matched user's access profile; this endpoint accepts no caller-supplied scope, resource, or audience parameter (RFC 8693 §2.1's <code>resource</code>/<code>audience</code>/<code>scope</code> are not used in v1 — the registered <code>(issuer, audience)</code> pair alone pins the target tenant and app context). On a first-time login (no existing Vectros identity for this subject), two opt-in binding paths exist: <code>invite_token</code> (a <code>PENDING</code> sub-user invitation), and — if the registration declares one or more self-signup policies — <code>signup_type</code> (a brand-new user is created and bound to the policy's configured role). If <code>invite_token</code> is present at all, it is the ONLY path tried — a failed invite never falls through to self-signup. Neither field is required for a subject with an existing identity. If your issuer is registered against more than one app context (each via its own audience), <code>context_id</code> selects which one to target; omit it when your token's <code>aud</code> claim matches only one registered context — the common case, unaffected by this field. Uses the OAuth-standard error envelope (<code>{&quot;error&quot;:..., &quot;error_description&quot;:...}</code>, RFC 6749 §5.2), NOT this API's usual <code>{&quot;message&quot;:...}</code> shape — its client is generic OAuth tooling, not the Vectros SDK. The one exception is the per-IP <code>429</code>, which the edge returns before the request reaches this endpoint, in this API's rate-limit shape (<code>{&quot;errorCode&quot;:&quot;RATE_LIMITED&quot;,...}</code>).
+                                                                                     * Re-mints the presented <code>st_*</code> scoped token with one or more <code>identity.&lt;namespace&gt;</code> values changed — for a caller whose ROLE explicitly grants assuming those values (an invited hr-admin, a multi-org case-handler) and needs to change which value new writes place records under. The request body names one or more namespaces in canonical <code>scope:&lt;namespace&gt;</code> form, e.g. <code>{&quot;scope:org&quot;: &quot;orgB&quot;}</code> — each value must be a plain literal, never a <code>${{ ... }}</code> placeholder. When you name MORE THAN ONE namespace, a single one of your roles must grant all of them together: the combination is never assembled from two different roles, because no role author would have vouched for it. <code>st_*</code>-only — a root API key or <code>ssk_*</code> scoped API key gets 403; neither needs this (root already has full authority, and an <code>ssk_*</code>'s identity shape is not what this resolves against).
+                                                                                     * <p><strong>Only an original token may assume.</strong> A token produced BY this endpoint cannot assume again (403) — every assume starts from the token you exchanged for, so the identity you end up with is always one a single role explicitly granted rather than a combination reached by chaining calls. Keep your original token if you need to switch more than once, or exchange for a new one.</p>
+                                                                                     * <p><strong>Entitlement is checked LIVE, against your roles as they are right now</strong> — not against a copy frozen into your token when it was minted. The requested value must be explicitly granted by a role's <code>assumable</code> field for that namespace: a POINT check against the one value requested, and a deliberately separate, explicitly-authored question from what the role's <code>data_scope</code> permits reading or writing. Holding broad <code>data_scope</code> reach in a namespace does NOT by itself grant assuming any value in it.</p>
+                                                                                     * <p><strong>What is preserved, and what is not.</strong> Every clause of your token that does not reference a requested namespace is preserved verbatim, as are all other claims (<code>partner_user_id</code>, <code>context_id</code>, mint attribution). Clauses that DO reference a requested namespace are kept only if they come from a role that authorized the new value. A role that does not authorize it loses all of its clauses touching that namespace — including any scoped to the value you already held. Assume into a value one role grants and you keep that role's reach, not the reach of roles that never vouched for it.</p>
+                                                                                     * <p>The re-minted token's <code>exp</code> is IDENTICAL to the presented token's — this call can never extend a session's life. A fresh, independently-revocable <code>jti</code> is stamped on every call, and (except when the presented token predates jti support and has none to chain from) the token also carries a <code>root_jti</code> revocation-lineage claim so revoking the token you started from closes every value ever assumed from it. Uses the ordinary Vectros <code>{&quot;message&quot;:...}</code> error shape, not the OAuth envelope <code>POST /v1/auth/token/exchange</code> uses — this endpoint's caller is always Vectros-SDK code already holding a bearer token, never generic OAuth tooling.</p>
                                                                                      */
-                                                                                    public VectrosApiHttpResponse<TokenExchangeResponse> exchangeToken(
-                                                                                        TokenExchangeRequest request) {
-                                                                                      return exchangeToken(request,null);
+                                                                                    public VectrosApiHttpResponse<TokenAssumeResponse> assumeToken(
+                                                                                        Map<String, Object> request) {
+                                                                                      return assumeToken(request,null);
                                                                                     }
 
                                                                                     /**
-                                                                                     * RFC 8693 OAuth 2.0 Token Exchange. Trades a JWT issued by a third-party identity provider you've registered (<code>POST /v1/auth/issuers</code>) for a Vectros <code>st_*</code> scoped bearer token — no Vectros credential required to call this endpoint. The exchanged token's scope is resolved entirely server-side from the matched user's access profile; this endpoint accepts no caller-supplied scope, resource, or audience parameter (RFC 8693 §2.1's <code>resource</code>/<code>audience</code>/<code>scope</code> are not used in v1 — the registered <code>(issuer, audience)</code> pair alone pins the target tenant and app context). On a first-time login (no existing Vectros identity for this subject), two opt-in binding paths exist: <code>invite_token</code> (a <code>PENDING</code> sub-user invitation), and — if the registration declares one or more self-signup policies — <code>signup_type</code> (a brand-new user is created and bound to the policy's configured role). If <code>invite_token</code> is present at all, it is the ONLY path tried — a failed invite never falls through to self-signup. Neither field is required for a subject with an existing identity. If your issuer is registered against more than one app context (each via its own audience), <code>context_id</code> selects which one to target; omit it when your token's <code>aud</code> claim matches only one registered context — the common case, unaffected by this field. Uses the OAuth-standard error envelope (<code>{&quot;error&quot;:..., &quot;error_description&quot;:...}</code>, RFC 6749 §5.2), NOT this API's usual <code>{&quot;message&quot;:...}</code> shape — its client is generic OAuth tooling, not the Vectros SDK. The one exception is the per-IP <code>429</code>, which the edge returns before the request reaches this endpoint, in this API's rate-limit shape (<code>{&quot;errorCode&quot;:&quot;RATE_LIMITED&quot;,...}</code>).
+                                                                                     * Re-mints the presented <code>st_*</code> scoped token with one or more <code>identity.&lt;namespace&gt;</code> values changed — for a caller whose ROLE explicitly grants assuming those values (an invited hr-admin, a multi-org case-handler) and needs to change which value new writes place records under. The request body names one or more namespaces in canonical <code>scope:&lt;namespace&gt;</code> form, e.g. <code>{&quot;scope:org&quot;: &quot;orgB&quot;}</code> — each value must be a plain literal, never a <code>${{ ... }}</code> placeholder. When you name MORE THAN ONE namespace, a single one of your roles must grant all of them together: the combination is never assembled from two different roles, because no role author would have vouched for it. <code>st_*</code>-only — a root API key or <code>ssk_*</code> scoped API key gets 403; neither needs this (root already has full authority, and an <code>ssk_*</code>'s identity shape is not what this resolves against).
+                                                                                     * <p><strong>Only an original token may assume.</strong> A token produced BY this endpoint cannot assume again (403) — every assume starts from the token you exchanged for, so the identity you end up with is always one a single role explicitly granted rather than a combination reached by chaining calls. Keep your original token if you need to switch more than once, or exchange for a new one.</p>
+                                                                                     * <p><strong>Entitlement is checked LIVE, against your roles as they are right now</strong> — not against a copy frozen into your token when it was minted. The requested value must be explicitly granted by a role's <code>assumable</code> field for that namespace: a POINT check against the one value requested, and a deliberately separate, explicitly-authored question from what the role's <code>data_scope</code> permits reading or writing. Holding broad <code>data_scope</code> reach in a namespace does NOT by itself grant assuming any value in it.</p>
+                                                                                     * <p><strong>What is preserved, and what is not.</strong> Every clause of your token that does not reference a requested namespace is preserved verbatim, as are all other claims (<code>partner_user_id</code>, <code>context_id</code>, mint attribution). Clauses that DO reference a requested namespace are kept only if they come from a role that authorized the new value. A role that does not authorize it loses all of its clauses touching that namespace — including any scoped to the value you already held. Assume into a value one role grants and you keep that role's reach, not the reach of roles that never vouched for it.</p>
+                                                                                     * <p>The re-minted token's <code>exp</code> is IDENTICAL to the presented token's — this call can never extend a session's life. A fresh, independently-revocable <code>jti</code> is stamped on every call, and (except when the presented token predates jti support and has none to chain from) the token also carries a <code>root_jti</code> revocation-lineage claim so revoking the token you started from closes every value ever assumed from it. Uses the ordinary Vectros <code>{&quot;message&quot;:...}</code> error shape, not the OAuth envelope <code>POST /v1/auth/token/exchange</code> uses — this endpoint's caller is always Vectros-SDK code already holding a bearer token, never generic OAuth tooling.</p>
                                                                                      */
-                                                                                    public VectrosApiHttpResponse<TokenExchangeResponse> exchangeToken(
-                                                                                        TokenExchangeRequest request,
+                                                                                    public VectrosApiHttpResponse<TokenAssumeResponse> assumeToken(
+                                                                                        Map<String, Object> request,
                                                                                         RequestOptions requestOptions) {
                                                                                       HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                                                                        .addPathSegments("v1/auth/token/exchange");if (requestOptions != null) {
+                                                                                        .addPathSegments("v1/auth/token/assume");if (requestOptions != null) {
                                                                                           requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                                             httpUrl.addQueryParameter(_key, _value);
                                                                                           } );
@@ -3238,15 +3251,15 @@ public class RawAuthClient {
                                                                                           ResponseBody responseBody = response.body();
                                                                                           String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                                                                           if (response.isSuccessful()) {
-                                                                                            return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, TokenExchangeResponse.class), response);
+                                                                                            return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, TokenAssumeResponse.class), response);
                                                                                           }
                                                                                           try {
                                                                                             switch (response.code()) {
                                                                                               case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                               case 401:throw new UnauthorizedError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                                              case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                               case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                                              case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                                                                              case 413:throw new ContentTooLargeError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                                              case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                               case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                               case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                                                                             }
@@ -3261,4 +3274,71 @@ public class RawAuthClient {
                                                                                           throw new VectrosApiException("Network error executing HTTP request", e);
                                                                                         }
                                                                                       }
-                                                                                    }
+
+                                                                                      /**
+                                                                                       * RFC 8693 OAuth 2.0 Token Exchange. Trades a JWT issued by a third-party identity provider you've registered (<code>POST /v1/auth/issuers</code>) for a Vectros <code>st_*</code> scoped bearer token — no Vectros credential required to call this endpoint. The exchanged token's scope is resolved entirely server-side from the matched user's access profile; this endpoint accepts no caller-supplied scope, resource, or audience parameter (RFC 8693 §2.1's <code>resource</code>/<code>audience</code>/<code>scope</code> are not used in v1 — the registered <code>(issuer, audience)</code> pair alone pins the target tenant and app context). On a first-time login (no existing Vectros identity for this subject), two opt-in binding paths exist: <code>invite_token</code> (a <code>PENDING</code> sub-user invitation), and — if the registration declares one or more self-signup policies — <code>signup_type</code> (a brand-new user is created and bound to the policy's configured role). If <code>invite_token</code> is present at all, it is the ONLY path tried — a failed invite never falls through to self-signup. Neither field is required for a subject with an existing identity. If your issuer is registered against more than one app context (each via its own audience), <code>context_id</code> selects which one to target; omit it when your token's <code>aud</code> claim matches only one registered context — the common case, unaffected by this field. Uses the OAuth-standard error envelope (<code>{&quot;error&quot;:..., &quot;error_description&quot;:...}</code>, RFC 6749 §5.2), NOT this API's usual <code>{&quot;message&quot;:...}</code> shape — its client is generic OAuth tooling, not the Vectros SDK. The one exception is the per-IP <code>429</code>, which the edge returns before the request reaches this endpoint, in this API's rate-limit shape (<code>{&quot;errorCode&quot;:&quot;RATE_LIMITED&quot;,...}</code>).
+                                                                                       */
+                                                                                      public VectrosApiHttpResponse<TokenExchangeResponse> exchangeToken(
+                                                                                          TokenExchangeRequest request) {
+                                                                                        return exchangeToken(request,null);
+                                                                                      }
+
+                                                                                      /**
+                                                                                       * RFC 8693 OAuth 2.0 Token Exchange. Trades a JWT issued by a third-party identity provider you've registered (<code>POST /v1/auth/issuers</code>) for a Vectros <code>st_*</code> scoped bearer token — no Vectros credential required to call this endpoint. The exchanged token's scope is resolved entirely server-side from the matched user's access profile; this endpoint accepts no caller-supplied scope, resource, or audience parameter (RFC 8693 §2.1's <code>resource</code>/<code>audience</code>/<code>scope</code> are not used in v1 — the registered <code>(issuer, audience)</code> pair alone pins the target tenant and app context). On a first-time login (no existing Vectros identity for this subject), two opt-in binding paths exist: <code>invite_token</code> (a <code>PENDING</code> sub-user invitation), and — if the registration declares one or more self-signup policies — <code>signup_type</code> (a brand-new user is created and bound to the policy's configured role). If <code>invite_token</code> is present at all, it is the ONLY path tried — a failed invite never falls through to self-signup. Neither field is required for a subject with an existing identity. If your issuer is registered against more than one app context (each via its own audience), <code>context_id</code> selects which one to target; omit it when your token's <code>aud</code> claim matches only one registered context — the common case, unaffected by this field. Uses the OAuth-standard error envelope (<code>{&quot;error&quot;:..., &quot;error_description&quot;:...}</code>, RFC 6749 §5.2), NOT this API's usual <code>{&quot;message&quot;:...}</code> shape — its client is generic OAuth tooling, not the Vectros SDK. The one exception is the per-IP <code>429</code>, which the edge returns before the request reaches this endpoint, in this API's rate-limit shape (<code>{&quot;errorCode&quot;:&quot;RATE_LIMITED&quot;,...}</code>).
+                                                                                       */
+                                                                                      public VectrosApiHttpResponse<TokenExchangeResponse> exchangeToken(
+                                                                                          TokenExchangeRequest request,
+                                                                                          RequestOptions requestOptions) {
+                                                                                        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
+
+                                                                                          .addPathSegments("v1/auth/token/exchange");if (requestOptions != null) {
+                                                                                            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                                                                                              httpUrl.addQueryParameter(_key, _value);
+                                                                                            } );
+                                                                                          }
+                                                                                          RequestBody body;
+                                                                                          try {
+                                                                                            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                                                          }
+                                                                                          catch(JsonProcessingException e) {
+                                                                                            throw new VectrosApiException("Failed to serialize request", e);
+                                                                                          }
+                                                                                          Request okhttpRequest = new Request.Builder()
+                                                                                            .url(httpUrl.build())
+                                                                                            .method("POST", body)
+                                                                                            .headers(Headers.of(clientOptions.headers(requestOptions)))
+                                                                                            .addHeader("Content-Type", "application/json")
+                                                                                            .addHeader("Accept", "application/json")
+                                                                                            .build();
+                                                                                          OkHttpClient client = clientOptions.httpClient();
+                                                                                          if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+                                                                                            client = clientOptions.httpClientWithTimeout(requestOptions);
+                                                                                          }
+                                                                                          try (Response response = client.newCall(okhttpRequest).execute()) {
+                                                                                            ResponseBody responseBody = response.body();
+                                                                                            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                                                                                            if (response.isSuccessful()) {
+                                                                                              return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, TokenExchangeResponse.class), response);
+                                                                                            }
+                                                                                            try {
+                                                                                              switch (response.code()) {
+                                                                                                case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                                                case 401:throw new UnauthorizedError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                                                case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                                                case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                                                case 413:throw new ContentTooLargeError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                                                case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                                                case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                                                              }
+                                                                                            }
+                                                                                            catch (JsonProcessingException ignored) {
+                                                                                              // unable to map error response, throwing generic error
+                                                                                            }
+                                                                                            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+                                                                                            throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                                                                                          }
+                                                                                          catch (IOException e) {
+                                                                                            throw new VectrosApiException("Network error executing HTTP request", e);
+                                                                                          }
+                                                                                        }
+                                                                                      }

@@ -74,6 +74,26 @@ public final class CreditBreakdown {
 
   private final Optional<Long> dataExportMilli;
 
+  private final Optional<Long> readAccessLog;
+
+  private final Optional<Long> readAccessLogMilli;
+
+  private final Optional<Long> setupOperations;
+
+  private final Optional<Long> setupOperationsMilli;
+
+  private final Optional<Long> tokenMints;
+
+  private final Optional<Long> tokenMintsMilli;
+
+  private final Optional<Long> webhookAttempts;
+
+  private final Optional<Long> webhookAttemptsMilli;
+
+  private final Optional<Long> publicSearchReindex;
+
+  private final Optional<Long> publicSearchReindexMilli;
+
   private final Map<String, Object> additionalProperties;
 
   private CreditBreakdown(Optional<Long> searchQueries, Optional<Long> searchQueriesMilli,
@@ -85,7 +105,11 @@ public final class CreditBreakdown {
       Optional<Long> scriptExecutionMilli, Optional<Long> publicAccess,
       Optional<Long> publicAccessMilli, Optional<Long> geocodeStored,
       Optional<Long> geocodeStoredMilli, Optional<Long> dataExport, Optional<Long> dataExportMilli,
-      Map<String, Object> additionalProperties) {
+      Optional<Long> readAccessLog, Optional<Long> readAccessLogMilli,
+      Optional<Long> setupOperations, Optional<Long> setupOperationsMilli,
+      Optional<Long> tokenMints, Optional<Long> tokenMintsMilli, Optional<Long> webhookAttempts,
+      Optional<Long> webhookAttemptsMilli, Optional<Long> publicSearchReindex,
+      Optional<Long> publicSearchReindexMilli, Map<String, Object> additionalProperties) {
     this.searchQueries = searchQueries;
     this.searchQueriesMilli = searchQueriesMilli;
     this.searchIngest = searchIngest;
@@ -110,6 +134,16 @@ public final class CreditBreakdown {
     this.geocodeStoredMilli = geocodeStoredMilli;
     this.dataExport = dataExport;
     this.dataExportMilli = dataExportMilli;
+    this.readAccessLog = readAccessLog;
+    this.readAccessLogMilli = readAccessLogMilli;
+    this.setupOperations = setupOperations;
+    this.setupOperationsMilli = setupOperationsMilli;
+    this.tokenMints = tokenMints;
+    this.tokenMintsMilli = tokenMintsMilli;
+    this.webhookAttempts = webhookAttempts;
+    this.webhookAttemptsMilli = webhookAttemptsMilli;
+    this.publicSearchReindex = publicSearchReindex;
+    this.publicSearchReindexMilli = publicSearchReindexMilli;
     this.additionalProperties = additionalProperties;
   }
 
@@ -130,7 +164,7 @@ public final class CreditBreakdown {
   }
 
   /**
-   * @return Credits consumed by ingesting documents and records into search indices, including the document ingest fee and the price of each file upload
+   * @return Credits consumed by indexing documents and records for search (each item indexed, and each write that changed what the index holds), removing items from the index, the document ingest fee and the price of each file upload
    */
   @JsonProperty("searchIngest")
   public Optional<Long> getSearchIngest() {
@@ -194,7 +228,7 @@ public final class CreditBreakdown {
   }
 
   /**
-   * @return Estimated storage credits this period (final billing runs at cycle end)
+   * @return Estimated storage credits this period. Storage is billed each week, for the bytes held over that week.
    */
   @JsonProperty("storageEstimate")
   public Optional<Long> getStorageEstimate() {
@@ -242,7 +276,7 @@ public final class CreditBreakdown {
   }
 
   /**
-   * @return Credits consumed by script execution time (trigger rules, synchronous <code>POST /v1/scripts/execute</code> calls and agent script tools) beyond the allowance your billable operations earned. See the <code>execution</code> section for the millisecond figures behind this charge.
+   * @return Credits consumed by script executions (trigger rules, synchronous <code>POST /v1/scripts/execute</code> calls and agent script tools): the per-execution fee, plus execution time beyond the allowance your billable operations earned. See the <code>execution</code> section for the figures behind this charge.
    */
   @JsonProperty("scriptExecution")
   public Optional<Long> getScriptExecution() {
@@ -305,6 +339,86 @@ public final class CreditBreakdown {
     return dataExportMilli;
   }
 
+  /**
+   * @return Credits consumed by read-access log entries: 4 milli-credits for each logged read, inside the read allowance too. A data export's log entry is not charged here.
+   */
+  @JsonProperty("readAccessLog")
+  public Optional<Long> getReadAccessLog() {
+    return readAccessLog;
+  }
+
+  /**
+   * @return readAccessLog in milli-credit precision (exact)
+   */
+  @JsonProperty("readAccessLogMilli")
+  public Optional<Long> getReadAccessLogMilli() {
+    return readAccessLogMilli;
+  }
+
+  /**
+   * @return Credits consumed by setup operations: 40 milli-credits for each API call that creates or changes a folder, schema, role, scoped or publishable key, sign-in issuer, app context, access profile, trigger rule, agent, script or namespace, or deletes a folder, schema, role, script or namespace. A repeated call that changes nothing is not charged, except a new script version or a new agent version, which is charged each time.
+   */
+  @JsonProperty("setupOperations")
+  public Optional<Long> getSetupOperations() {
+    return setupOperations;
+  }
+
+  /**
+   * @return setupOperations in milli-credit precision (exact)
+   */
+  @JsonProperty("setupOperationsMilli")
+  public Optional<Long> getSetupOperationsMilli() {
+    return setupOperationsMilli;
+  }
+
+  /**
+   * @return Credits consumed by scoped-token mints: 12 milli-credits for each token issued by <code>POST /v1/auth/token</code>. Token exchange and assume are not charged.
+   */
+  @JsonProperty("tokenMints")
+  public Optional<Long> getTokenMints() {
+    return tokenMints;
+  }
+
+  /**
+   * @return tokenMints in milli-credit precision (exact)
+   */
+  @JsonProperty("tokenMintsMilli")
+  public Optional<Long> getTokenMintsMilli() {
+    return tokenMintsMilli;
+  }
+
+  /**
+   * @return Credits consumed by webhook deliveries: 25 milli-credits for each delivery attempt that sent a request to your endpoint, whatever the outcome; each retry is its own attempt. Attempts that send nothing, <code>limit.reached</code> deliveries, and attempts sent while your account is at its credit limit are not charged.
+   */
+  @JsonProperty("webhookAttempts")
+  public Optional<Long> getWebhookAttempts() {
+    return webhookAttempts;
+  }
+
+  /**
+   * @return webhookAttempts in milli-credit precision (exact)
+   */
+  @JsonProperty("webhookAttemptsMilli")
+  public Optional<Long> getWebhookAttemptsMilli() {
+    return webhookAttemptsMilli;
+  }
+
+  /**
+   * @return Credits consumed by re-indexing for public search: when a type that already has records starts offering public search, or its public view changes between record and projection mode, each record (or public copy) re-indexed so a search can filter it by publish time is charged once as an indexed write, the record write plus its indexing.
+   */
+  @JsonProperty("publicSearchReindex")
+  public Optional<Long> getPublicSearchReindex() {
+    return publicSearchReindex;
+  }
+
+  /**
+   * @return publicSearchReindex in milli-credit precision (exact)
+   */
+  @JsonProperty("publicSearchReindexMilli")
+  public Optional<Long> getPublicSearchReindexMilli() {
+    return publicSearchReindexMilli;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -317,12 +431,12 @@ public final class CreditBreakdown {
   }
 
   private boolean equalTo(CreditBreakdown other) {
-    return searchQueries.equals(other.searchQueries) && searchQueriesMilli.equals(other.searchQueriesMilli) && searchIngest.equals(other.searchIngest) && searchIngestMilli.equals(other.searchIngestMilli) && documents.equals(other.documents) && documentsMilli.equals(other.documentsMilli) && records.equals(other.records) && recordsMilli.equals(other.recordsMilli) && identity.equals(other.identity) && identityMilli.equals(other.identityMilli) && storageEstimate.equals(other.storageEstimate) && storageEstimateMilli.equals(other.storageEstimateMilli) && reads.equals(other.reads) && readsMilli.equals(other.readsMilli) && dataOut.equals(other.dataOut) && dataOutMilli.equals(other.dataOutMilli) && scriptExecution.equals(other.scriptExecution) && scriptExecutionMilli.equals(other.scriptExecutionMilli) && publicAccess.equals(other.publicAccess) && publicAccessMilli.equals(other.publicAccessMilli) && geocodeStored.equals(other.geocodeStored) && geocodeStoredMilli.equals(other.geocodeStoredMilli) && dataExport.equals(other.dataExport) && dataExportMilli.equals(other.dataExportMilli);
+    return searchQueries.equals(other.searchQueries) && searchQueriesMilli.equals(other.searchQueriesMilli) && searchIngest.equals(other.searchIngest) && searchIngestMilli.equals(other.searchIngestMilli) && documents.equals(other.documents) && documentsMilli.equals(other.documentsMilli) && records.equals(other.records) && recordsMilli.equals(other.recordsMilli) && identity.equals(other.identity) && identityMilli.equals(other.identityMilli) && storageEstimate.equals(other.storageEstimate) && storageEstimateMilli.equals(other.storageEstimateMilli) && reads.equals(other.reads) && readsMilli.equals(other.readsMilli) && dataOut.equals(other.dataOut) && dataOutMilli.equals(other.dataOutMilli) && scriptExecution.equals(other.scriptExecution) && scriptExecutionMilli.equals(other.scriptExecutionMilli) && publicAccess.equals(other.publicAccess) && publicAccessMilli.equals(other.publicAccessMilli) && geocodeStored.equals(other.geocodeStored) && geocodeStoredMilli.equals(other.geocodeStoredMilli) && dataExport.equals(other.dataExport) && dataExportMilli.equals(other.dataExportMilli) && readAccessLog.equals(other.readAccessLog) && readAccessLogMilli.equals(other.readAccessLogMilli) && setupOperations.equals(other.setupOperations) && setupOperationsMilli.equals(other.setupOperationsMilli) && tokenMints.equals(other.tokenMints) && tokenMintsMilli.equals(other.tokenMintsMilli) && webhookAttempts.equals(other.webhookAttempts) && webhookAttemptsMilli.equals(other.webhookAttemptsMilli) && publicSearchReindex.equals(other.publicSearchReindex) && publicSearchReindexMilli.equals(other.publicSearchReindexMilli);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.searchQueries, this.searchQueriesMilli, this.searchIngest, this.searchIngestMilli, this.documents, this.documentsMilli, this.records, this.recordsMilli, this.identity, this.identityMilli, this.storageEstimate, this.storageEstimateMilli, this.reads, this.readsMilli, this.dataOut, this.dataOutMilli, this.scriptExecution, this.scriptExecutionMilli, this.publicAccess, this.publicAccessMilli, this.geocodeStored, this.geocodeStoredMilli, this.dataExport, this.dataExportMilli);
+    return Objects.hash(this.searchQueries, this.searchQueriesMilli, this.searchIngest, this.searchIngestMilli, this.documents, this.documentsMilli, this.records, this.recordsMilli, this.identity, this.identityMilli, this.storageEstimate, this.storageEstimateMilli, this.reads, this.readsMilli, this.dataOut, this.dataOutMilli, this.scriptExecution, this.scriptExecutionMilli, this.publicAccess, this.publicAccessMilli, this.geocodeStored, this.geocodeStoredMilli, this.dataExport, this.dataExportMilli, this.readAccessLog, this.readAccessLogMilli, this.setupOperations, this.setupOperationsMilli, this.tokenMints, this.tokenMintsMilli, this.webhookAttempts, this.webhookAttemptsMilli, this.publicSearchReindex, this.publicSearchReindexMilli);
   }
 
   @java.lang.Override
@@ -386,6 +500,26 @@ public final class CreditBreakdown {
 
     private Optional<Long> dataExportMilli = Optional.empty();
 
+    private Optional<Long> readAccessLog = Optional.empty();
+
+    private Optional<Long> readAccessLogMilli = Optional.empty();
+
+    private Optional<Long> setupOperations = Optional.empty();
+
+    private Optional<Long> setupOperationsMilli = Optional.empty();
+
+    private Optional<Long> tokenMints = Optional.empty();
+
+    private Optional<Long> tokenMintsMilli = Optional.empty();
+
+    private Optional<Long> webhookAttempts = Optional.empty();
+
+    private Optional<Long> webhookAttemptsMilli = Optional.empty();
+
+    private Optional<Long> publicSearchReindex = Optional.empty();
+
+    private Optional<Long> publicSearchReindexMilli = Optional.empty();
+
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -417,6 +551,16 @@ public final class CreditBreakdown {
       geocodeStoredMilli(other.getGeocodeStoredMilli());
       dataExport(other.getDataExport());
       dataExportMilli(other.getDataExportMilli());
+      readAccessLog(other.getReadAccessLog());
+      readAccessLogMilli(other.getReadAccessLogMilli());
+      setupOperations(other.getSetupOperations());
+      setupOperationsMilli(other.getSetupOperationsMilli());
+      tokenMints(other.getTokenMints());
+      tokenMintsMilli(other.getTokenMintsMilli());
+      webhookAttempts(other.getWebhookAttempts());
+      webhookAttemptsMilli(other.getWebhookAttemptsMilli());
+      publicSearchReindex(other.getPublicSearchReindex());
+      publicSearchReindexMilli(other.getPublicSearchReindexMilli());
       return this;
     }
 
@@ -455,7 +599,7 @@ public final class CreditBreakdown {
     }
 
     /**
-     * <p>Credits consumed by ingesting documents and records into search indices, including the document ingest fee and the price of each file upload</p>
+     * <p>Credits consumed by indexing documents and records for search (each item indexed, and each write that changed what the index holds), removing items from the index, the document ingest fee and the price of each file upload</p>
      */
     @JsonSetter(
         value = "searchIngest",
@@ -591,7 +735,7 @@ public final class CreditBreakdown {
     }
 
     /**
-     * <p>Estimated storage credits this period (final billing runs at cycle end)</p>
+     * <p>Estimated storage credits this period. Storage is billed each week, for the bytes held over that week.</p>
      */
     @JsonSetter(
         value = "storageEstimate",
@@ -693,7 +837,7 @@ public final class CreditBreakdown {
     }
 
     /**
-     * <p>Credits consumed by script execution time (trigger rules, synchronous <code>POST /v1/scripts/execute</code> calls and agent script tools) beyond the allowance your billable operations earned. See the <code>execution</code> section for the millisecond figures behind this charge.</p>
+     * <p>Credits consumed by script executions (trigger rules, synchronous <code>POST /v1/scripts/execute</code> calls and agent script tools): the per-execution fee, plus execution time beyond the allowance your billable operations earned. See the <code>execution</code> section for the figures behind this charge.</p>
      */
     @JsonSetter(
         value = "scriptExecution",
@@ -828,8 +972,178 @@ public final class CreditBreakdown {
       return this;
     }
 
+    /**
+     * <p>Credits consumed by read-access log entries: 4 milli-credits for each logged read, inside the read allowance too. A data export's log entry is not charged here.</p>
+     */
+    @JsonSetter(
+        value = "readAccessLog",
+        nulls = Nulls.SKIP
+    )
+    public Builder readAccessLog(Optional<Long> readAccessLog) {
+      this.readAccessLog = readAccessLog;
+      return this;
+    }
+
+    public Builder readAccessLog(Long readAccessLog) {
+      this.readAccessLog = Optional.ofNullable(readAccessLog);
+      return this;
+    }
+
+    /**
+     * <p>readAccessLog in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "readAccessLogMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder readAccessLogMilli(Optional<Long> readAccessLogMilli) {
+      this.readAccessLogMilli = readAccessLogMilli;
+      return this;
+    }
+
+    public Builder readAccessLogMilli(Long readAccessLogMilli) {
+      this.readAccessLogMilli = Optional.ofNullable(readAccessLogMilli);
+      return this;
+    }
+
+    /**
+     * <p>Credits consumed by setup operations: 40 milli-credits for each API call that creates or changes a folder, schema, role, scoped or publishable key, sign-in issuer, app context, access profile, trigger rule, agent, script or namespace, or deletes a folder, schema, role, script or namespace. A repeated call that changes nothing is not charged, except a new script version or a new agent version, which is charged each time.</p>
+     */
+    @JsonSetter(
+        value = "setupOperations",
+        nulls = Nulls.SKIP
+    )
+    public Builder setupOperations(Optional<Long> setupOperations) {
+      this.setupOperations = setupOperations;
+      return this;
+    }
+
+    public Builder setupOperations(Long setupOperations) {
+      this.setupOperations = Optional.ofNullable(setupOperations);
+      return this;
+    }
+
+    /**
+     * <p>setupOperations in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "setupOperationsMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder setupOperationsMilli(Optional<Long> setupOperationsMilli) {
+      this.setupOperationsMilli = setupOperationsMilli;
+      return this;
+    }
+
+    public Builder setupOperationsMilli(Long setupOperationsMilli) {
+      this.setupOperationsMilli = Optional.ofNullable(setupOperationsMilli);
+      return this;
+    }
+
+    /**
+     * <p>Credits consumed by scoped-token mints: 12 milli-credits for each token issued by <code>POST /v1/auth/token</code>. Token exchange and assume are not charged.</p>
+     */
+    @JsonSetter(
+        value = "tokenMints",
+        nulls = Nulls.SKIP
+    )
+    public Builder tokenMints(Optional<Long> tokenMints) {
+      this.tokenMints = tokenMints;
+      return this;
+    }
+
+    public Builder tokenMints(Long tokenMints) {
+      this.tokenMints = Optional.ofNullable(tokenMints);
+      return this;
+    }
+
+    /**
+     * <p>tokenMints in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "tokenMintsMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder tokenMintsMilli(Optional<Long> tokenMintsMilli) {
+      this.tokenMintsMilli = tokenMintsMilli;
+      return this;
+    }
+
+    public Builder tokenMintsMilli(Long tokenMintsMilli) {
+      this.tokenMintsMilli = Optional.ofNullable(tokenMintsMilli);
+      return this;
+    }
+
+    /**
+     * <p>Credits consumed by webhook deliveries: 25 milli-credits for each delivery attempt that sent a request to your endpoint, whatever the outcome; each retry is its own attempt. Attempts that send nothing, <code>limit.reached</code> deliveries, and attempts sent while your account is at its credit limit are not charged.</p>
+     */
+    @JsonSetter(
+        value = "webhookAttempts",
+        nulls = Nulls.SKIP
+    )
+    public Builder webhookAttempts(Optional<Long> webhookAttempts) {
+      this.webhookAttempts = webhookAttempts;
+      return this;
+    }
+
+    public Builder webhookAttempts(Long webhookAttempts) {
+      this.webhookAttempts = Optional.ofNullable(webhookAttempts);
+      return this;
+    }
+
+    /**
+     * <p>webhookAttempts in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "webhookAttemptsMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder webhookAttemptsMilli(Optional<Long> webhookAttemptsMilli) {
+      this.webhookAttemptsMilli = webhookAttemptsMilli;
+      return this;
+    }
+
+    public Builder webhookAttemptsMilli(Long webhookAttemptsMilli) {
+      this.webhookAttemptsMilli = Optional.ofNullable(webhookAttemptsMilli);
+      return this;
+    }
+
+    /**
+     * <p>Credits consumed by re-indexing for public search: when a type that already has records starts offering public search, or its public view changes between record and projection mode, each record (or public copy) re-indexed so a search can filter it by publish time is charged once as an indexed write, the record write plus its indexing.</p>
+     */
+    @JsonSetter(
+        value = "publicSearchReindex",
+        nulls = Nulls.SKIP
+    )
+    public Builder publicSearchReindex(Optional<Long> publicSearchReindex) {
+      this.publicSearchReindex = publicSearchReindex;
+      return this;
+    }
+
+    public Builder publicSearchReindex(Long publicSearchReindex) {
+      this.publicSearchReindex = Optional.ofNullable(publicSearchReindex);
+      return this;
+    }
+
+    /**
+     * <p>publicSearchReindex in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "publicSearchReindexMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder publicSearchReindexMilli(Optional<Long> publicSearchReindexMilli) {
+      this.publicSearchReindexMilli = publicSearchReindexMilli;
+      return this;
+    }
+
+    public Builder publicSearchReindexMilli(Long publicSearchReindexMilli) {
+      this.publicSearchReindexMilli = Optional.ofNullable(publicSearchReindexMilli);
+      return this;
+    }
+
     public CreditBreakdown build() {
-      return new CreditBreakdown(searchQueries, searchQueriesMilli, searchIngest, searchIngestMilli, documents, documentsMilli, records, recordsMilli, identity, identityMilli, storageEstimate, storageEstimateMilli, reads, readsMilli, dataOut, dataOutMilli, scriptExecution, scriptExecutionMilli, publicAccess, publicAccessMilli, geocodeStored, geocodeStoredMilli, dataExport, dataExportMilli, additionalProperties);
+      return new CreditBreakdown(searchQueries, searchQueriesMilli, searchIngest, searchIngestMilli, documents, documentsMilli, records, recordsMilli, identity, identityMilli, storageEstimate, storageEstimateMilli, reads, readsMilli, dataOut, dataOutMilli, scriptExecution, scriptExecutionMilli, publicAccess, publicAccessMilli, geocodeStored, geocodeStoredMilli, dataExport, dataExportMilli, readAccessLog, readAccessLogMilli, setupOperations, setupOperationsMilli, tokenMints, tokenMintsMilli, webhookAttempts, webhookAttemptsMilli, publicSearchReindex, publicSearchReindexMilli, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

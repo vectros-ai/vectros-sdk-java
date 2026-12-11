@@ -48,7 +48,7 @@ public final class ReadAccessSection {
   }
 
   /**
-   * @return Number of logged reads (one per emitted access record) this period. Not currently charged.
+   * @return Number of logged reads (one per emitted access record) this period.
    */
   @JsonProperty("rows")
   public Optional<Long> getRows() {
@@ -56,7 +56,7 @@ public final class ReadAccessSection {
   }
 
   /**
-   * @return Currently 0: logged-read writes are not charged.
+   * @return Milli-credits charged for logged reads this period: 4 for each logged read, also on the <code>credits.breakdown.readAccessLog</code> line. A data export's log entry is not charged.
    */
   @JsonProperty("rowCredits")
   public Optional<Long> getRowCredits() {
@@ -130,7 +130,7 @@ public final class ReadAccessSection {
     }
 
     /**
-     * <p>Number of logged reads (one per emitted access record) this period. Not currently charged.</p>
+     * <p>Number of logged reads (one per emitted access record) this period.</p>
      */
     @JsonSetter(
         value = "rows",
@@ -147,7 +147,7 @@ public final class ReadAccessSection {
     }
 
     /**
-     * <p>Currently 0: logged-read writes are not charged.</p>
+     * <p>Milli-credits charged for logged reads this period: 4 for each logged read, also on the <code>credits.breakdown.readAccessLog</code> line. A data export's log entry is not charged.</p>
      */
     @JsonSetter(
         value = "rowCredits",

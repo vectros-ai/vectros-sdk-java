@@ -39,6 +39,8 @@ public final class LimitsSection {
 
   private final Optional<LimitInForce> exportSizeLimitBytes;
 
+  private final Optional<LimitInForce> subjectExportsPerDay;
+
   private final Optional<LimitInForce> requestsPerMinute;
 
   private final Map<String, Object> additionalProperties;
@@ -46,8 +48,8 @@ public final class LimitsSection {
   private LimitsSection(Optional<LimitInForce> scriptExecutions, Optional<LimitInForce> triggerRuns,
       Optional<LimitInForce> webhookDeliveries, Optional<LimitInForce> concurrentRuns,
       Optional<LimitInForce> concurrentRunsPerUser, Optional<LimitInForce> exportsPerDay,
-      Optional<LimitInForce> exportSizeLimitBytes, Optional<LimitInForce> requestsPerMinute,
-      Map<String, Object> additionalProperties) {
+      Optional<LimitInForce> exportSizeLimitBytes, Optional<LimitInForce> subjectExportsPerDay,
+      Optional<LimitInForce> requestsPerMinute, Map<String, Object> additionalProperties) {
     this.scriptExecutions = scriptExecutions;
     this.triggerRuns = triggerRuns;
     this.webhookDeliveries = webhookDeliveries;
@@ -55,6 +57,7 @@ public final class LimitsSection {
     this.concurrentRunsPerUser = concurrentRunsPerUser;
     this.exportsPerDay = exportsPerDay;
     this.exportSizeLimitBytes = exportSizeLimitBytes;
+    this.subjectExportsPerDay = subjectExportsPerDay;
     this.requestsPerMinute = requestsPerMinute;
     this.additionalProperties = additionalProperties;
   }
@@ -94,6 +97,11 @@ public final class LimitsSection {
     return exportSizeLimitBytes;
   }
 
+  @JsonProperty("subjectExportsPerDay")
+  public Optional<LimitInForce> getSubjectExportsPerDay() {
+    return subjectExportsPerDay;
+  }
+
   @JsonProperty("requestsPerMinute")
   public Optional<LimitInForce> getRequestsPerMinute() {
     return requestsPerMinute;
@@ -111,12 +119,12 @@ public final class LimitsSection {
   }
 
   private boolean equalTo(LimitsSection other) {
-    return scriptExecutions.equals(other.scriptExecutions) && triggerRuns.equals(other.triggerRuns) && webhookDeliveries.equals(other.webhookDeliveries) && concurrentRuns.equals(other.concurrentRuns) && concurrentRunsPerUser.equals(other.concurrentRunsPerUser) && exportsPerDay.equals(other.exportsPerDay) && exportSizeLimitBytes.equals(other.exportSizeLimitBytes) && requestsPerMinute.equals(other.requestsPerMinute);
+    return scriptExecutions.equals(other.scriptExecutions) && triggerRuns.equals(other.triggerRuns) && webhookDeliveries.equals(other.webhookDeliveries) && concurrentRuns.equals(other.concurrentRuns) && concurrentRunsPerUser.equals(other.concurrentRunsPerUser) && exportsPerDay.equals(other.exportsPerDay) && exportSizeLimitBytes.equals(other.exportSizeLimitBytes) && subjectExportsPerDay.equals(other.subjectExportsPerDay) && requestsPerMinute.equals(other.requestsPerMinute);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.scriptExecutions, this.triggerRuns, this.webhookDeliveries, this.concurrentRuns, this.concurrentRunsPerUser, this.exportsPerDay, this.exportSizeLimitBytes, this.requestsPerMinute);
+    return Objects.hash(this.scriptExecutions, this.triggerRuns, this.webhookDeliveries, this.concurrentRuns, this.concurrentRunsPerUser, this.exportsPerDay, this.exportSizeLimitBytes, this.subjectExportsPerDay, this.requestsPerMinute);
   }
 
   @java.lang.Override
@@ -146,6 +154,8 @@ public final class LimitsSection {
 
     private Optional<LimitInForce> exportSizeLimitBytes = Optional.empty();
 
+    private Optional<LimitInForce> subjectExportsPerDay = Optional.empty();
+
     private Optional<LimitInForce> requestsPerMinute = Optional.empty();
 
     @JsonAnySetter
@@ -162,6 +172,7 @@ public final class LimitsSection {
       concurrentRunsPerUser(other.getConcurrentRunsPerUser());
       exportsPerDay(other.getExportsPerDay());
       exportSizeLimitBytes(other.getExportSizeLimitBytes());
+      subjectExportsPerDay(other.getSubjectExportsPerDay());
       requestsPerMinute(other.getRequestsPerMinute());
       return this;
     }
@@ -265,6 +276,20 @@ public final class LimitsSection {
     }
 
     @JsonSetter(
+        value = "subjectExportsPerDay",
+        nulls = Nulls.SKIP
+    )
+    public Builder subjectExportsPerDay(Optional<LimitInForce> subjectExportsPerDay) {
+      this.subjectExportsPerDay = subjectExportsPerDay;
+      return this;
+    }
+
+    public Builder subjectExportsPerDay(LimitInForce subjectExportsPerDay) {
+      this.subjectExportsPerDay = Optional.ofNullable(subjectExportsPerDay);
+      return this;
+    }
+
+    @JsonSetter(
         value = "requestsPerMinute",
         nulls = Nulls.SKIP
     )
@@ -279,7 +304,7 @@ public final class LimitsSection {
     }
 
     public LimitsSection build() {
-      return new LimitsSection(scriptExecutions, triggerRuns, webhookDeliveries, concurrentRuns, concurrentRunsPerUser, exportsPerDay, exportSizeLimitBytes, requestsPerMinute, additionalProperties);
+      return new LimitsSection(scriptExecutions, triggerRuns, webhookDeliveries, concurrentRuns, concurrentRunsPerUser, exportsPerDay, exportSizeLimitBytes, subjectExportsPerDay, requestsPerMinute, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -162,7 +162,7 @@ public final class ReadCalls {
   }
 
   /**
-   * @return edgeHitsOverageCredits in milli-credit precision (exact): 2 milli-credits per 3 hits
+   * @return edgeHitsOverageCredits in milli-credit precision (exact): 10 milli-credits per 3 hits
    */
   @JsonProperty("edgeHitsOverageCreditsMilli")
   public Optional<Long> getEdgeHitsOverageCreditsMilli() {
@@ -482,7 +482,7 @@ public final class ReadCalls {
     }
 
     /**
-     * <p>edgeHitsOverageCredits in milli-credit precision (exact): 2 milli-credits per 3 hits</p>
+     * <p>edgeHitsOverageCredits in milli-credit precision (exact): 10 milli-credits per 3 hits</p>
      */
     @JsonSetter(
         value = "edgeHitsOverageCreditsMilli",

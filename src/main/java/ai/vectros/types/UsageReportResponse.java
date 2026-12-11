@@ -40,6 +40,8 @@ public final class UsageReportResponse {
 
   private final Optional<IdentitySection> identity;
 
+  private final Optional<HistorySection> history;
+
   private final Optional<InferenceSection> inference;
 
   private final Optional<ReadsSection> reads;
@@ -61,11 +63,12 @@ public final class UsageReportResponse {
   private UsageReportResponse(Optional<String> period, Optional<Credits> credits,
       Optional<SearchSection> search, Optional<DocumentsSection> documents,
       Optional<RecordsSection> records, Optional<ReadAccessSection> readAccess,
-      Optional<IdentitySection> identity, Optional<InferenceSection> inference,
-      Optional<ReadsSection> reads, Optional<ExecutionSection> execution,
-      Optional<GeocodingSection> geocoding, Optional<Tenants> tenants,
-      Optional<List<ContextDetail>> contexts, Optional<LimitsSection> limits,
-      Optional<RefusalsSection> refusals, Map<String, Object> additionalProperties) {
+      Optional<IdentitySection> identity, Optional<HistorySection> history,
+      Optional<InferenceSection> inference, Optional<ReadsSection> reads,
+      Optional<ExecutionSection> execution, Optional<GeocodingSection> geocoding,
+      Optional<Tenants> tenants, Optional<List<ContextDetail>> contexts,
+      Optional<LimitsSection> limits, Optional<RefusalsSection> refusals,
+      Map<String, Object> additionalProperties) {
     this.period = period;
     this.credits = credits;
     this.search = search;
@@ -73,6 +76,7 @@ public final class UsageReportResponse {
     this.records = records;
     this.readAccess = readAccess;
     this.identity = identity;
+    this.history = history;
     this.inference = inference;
     this.reads = reads;
     this.execution = execution;
@@ -120,6 +124,11 @@ public final class UsageReportResponse {
   @JsonProperty("identity")
   public Optional<IdentitySection> getIdentity() {
     return identity;
+  }
+
+  @JsonProperty("history")
+  public Optional<HistorySection> getHistory() {
+    return history;
   }
 
   @JsonProperty("inference")
@@ -177,12 +186,12 @@ public final class UsageReportResponse {
   }
 
   private boolean equalTo(UsageReportResponse other) {
-    return period.equals(other.period) && credits.equals(other.credits) && search.equals(other.search) && documents.equals(other.documents) && records.equals(other.records) && readAccess.equals(other.readAccess) && identity.equals(other.identity) && inference.equals(other.inference) && reads.equals(other.reads) && execution.equals(other.execution) && geocoding.equals(other.geocoding) && tenants.equals(other.tenants) && contexts.equals(other.contexts) && limits.equals(other.limits) && refusals.equals(other.refusals);
+    return period.equals(other.period) && credits.equals(other.credits) && search.equals(other.search) && documents.equals(other.documents) && records.equals(other.records) && readAccess.equals(other.readAccess) && identity.equals(other.identity) && history.equals(other.history) && inference.equals(other.inference) && reads.equals(other.reads) && execution.equals(other.execution) && geocoding.equals(other.geocoding) && tenants.equals(other.tenants) && contexts.equals(other.contexts) && limits.equals(other.limits) && refusals.equals(other.refusals);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.period, this.credits, this.search, this.documents, this.records, this.readAccess, this.identity, this.inference, this.reads, this.execution, this.geocoding, this.tenants, this.contexts, this.limits, this.refusals);
+    return Objects.hash(this.period, this.credits, this.search, this.documents, this.records, this.readAccess, this.identity, this.history, this.inference, this.reads, this.execution, this.geocoding, this.tenants, this.contexts, this.limits, this.refusals);
   }
 
   @java.lang.Override
@@ -211,6 +220,8 @@ public final class UsageReportResponse {
     private Optional<ReadAccessSection> readAccess = Optional.empty();
 
     private Optional<IdentitySection> identity = Optional.empty();
+
+    private Optional<HistorySection> history = Optional.empty();
 
     private Optional<InferenceSection> inference = Optional.empty();
 
@@ -242,6 +253,7 @@ public final class UsageReportResponse {
       records(other.getRecords());
       readAccess(other.getReadAccess());
       identity(other.getIdentity());
+      history(other.getHistory());
       inference(other.getInference());
       reads(other.getReads());
       execution(other.getExecution());
@@ -351,6 +363,20 @@ public final class UsageReportResponse {
 
     public Builder identity(IdentitySection identity) {
       this.identity = Optional.ofNullable(identity);
+      return this;
+    }
+
+    @JsonSetter(
+        value = "history",
+        nulls = Nulls.SKIP
+    )
+    public Builder history(Optional<HistorySection> history) {
+      this.history = history;
+      return this;
+    }
+
+    public Builder history(HistorySection history) {
+      this.history = Optional.ofNullable(history);
       return this;
     }
 
@@ -470,7 +496,7 @@ public final class UsageReportResponse {
     }
 
     public UsageReportResponse build() {
-      return new UsageReportResponse(period, credits, search, documents, records, readAccess, identity, inference, reads, execution, geocoding, tenants, contexts, limits, refusals, additionalProperties);
+      return new UsageReportResponse(period, credits, search, documents, records, readAccess, identity, history, inference, reads, execution, geocoding, tenants, contexts, limits, refusals, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

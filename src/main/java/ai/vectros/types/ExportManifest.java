@@ -156,7 +156,7 @@ public final class ExportManifest {
   }
 
   /**
-   * @return Total number of identity rows included (users and identity entities, in any namespace).
+   * @return Total number of identity rows included (users and identity entities, in any namespace). For a subject export, the person's own identity row.
    */
   @JsonProperty("totalIdentities")
   public Optional<Long> getTotalIdentities() {
@@ -188,7 +188,7 @@ public final class ExportManifest {
   }
 
   /**
-   * @return True when an independent check accounted for every row created before the export started: each was exported, or was deleted while the export ran. Rows created in the 10 seconds before it, or later, are not checked. False when some rows could not be checked.
+   * @return True when an independent check accounted for every row created before the export started: each was exported, or was deleted while the export ran. Rows created in the 10 seconds before it, or later, are not checked. False when some rows could not be checked. Always false for a subject export: the independent check covers whole contexts, not one person's rows.
    */
   @JsonProperty("completenessVerified")
   public Optional<Boolean> getCompletenessVerified() {
@@ -196,7 +196,7 @@ public final class ExportManifest {
   }
 
   /**
-   * @return Why the export is not complete, when it is not: <code>rows_withheld</code> (a row whose schema, or an agent version whose agent, is unavailable), <code>payloads_not_hydrated</code>, <code>files_unreadable</code>, <code>walk_probe_found_missed_rows</code> or <code>walk_probe_found_unclassified_model</code>. <code>manifest.json</code> has the details.
+   * @return Why the export is not complete, when it is not: <code>rows_withheld</code> (a row whose schema, or an agent version whose agent, is unavailable), <code>payloads_not_hydrated</code>, <code>files_unreadable</code>, <code>walk_probe_found_missed_rows</code>, <code>walk_probe_found_unclassified_model</code> or, for a subject export, <code>subject_removed</code> (the person was erased or deleted before the export finished). <code>manifest.json</code> has the details.
    */
   @JsonProperty("incompleteReasons")
   public Optional<List<String>> getIncompleteReasons() {
@@ -471,7 +471,7 @@ public final class ExportManifest {
     }
 
     /**
-     * <p>Total number of identity rows included (users and identity entities, in any namespace).</p>
+     * <p>Total number of identity rows included (users and identity entities, in any namespace). For a subject export, the person's own identity row.</p>
      */
     @JsonSetter(
         value = "totalIdentities",
@@ -539,7 +539,7 @@ public final class ExportManifest {
     }
 
     /**
-     * <p>True when an independent check accounted for every row created before the export started: each was exported, or was deleted while the export ran. Rows created in the 10 seconds before it, or later, are not checked. False when some rows could not be checked.</p>
+     * <p>True when an independent check accounted for every row created before the export started: each was exported, or was deleted while the export ran. Rows created in the 10 seconds before it, or later, are not checked. False when some rows could not be checked. Always false for a subject export: the independent check covers whole contexts, not one person's rows.</p>
      */
     @JsonSetter(
         value = "completenessVerified",
@@ -556,7 +556,7 @@ public final class ExportManifest {
     }
 
     /**
-     * <p>Why the export is not complete, when it is not: <code>rows_withheld</code> (a row whose schema, or an agent version whose agent, is unavailable), <code>payloads_not_hydrated</code>, <code>files_unreadable</code>, <code>walk_probe_found_missed_rows</code> or <code>walk_probe_found_unclassified_model</code>. <code>manifest.json</code> has the details.</p>
+     * <p>Why the export is not complete, when it is not: <code>rows_withheld</code> (a row whose schema, or an agent version whose agent, is unavailable), <code>payloads_not_hydrated</code>, <code>files_unreadable</code>, <code>walk_probe_found_missed_rows</code>, <code>walk_probe_found_unclassified_model</code> or, for a subject export, <code>subject_removed</code> (the person was erased or deleted before the export finished). <code>manifest.json</code> has the details.</p>
      */
     @JsonSetter(
         value = "incompleteReasons",

@@ -31,16 +31,19 @@ public final class StorageBytesSearch {
 
   private final Optional<StorageEntry> hybrid;
 
+  private final Optional<StorageEntry> vectors;
+
   private final Optional<StorageEntry> parentChunks;
 
   private final Map<String, Object> additionalProperties;
 
   private StorageBytesSearch(Optional<StorageEntry> text, Optional<StorageEntry> semantic,
-      Optional<StorageEntry> hybrid, Optional<StorageEntry> parentChunks,
-      Map<String, Object> additionalProperties) {
+      Optional<StorageEntry> hybrid, Optional<StorageEntry> vectors,
+      Optional<StorageEntry> parentChunks, Map<String, Object> additionalProperties) {
     this.text = text;
     this.semantic = semantic;
     this.hybrid = hybrid;
+    this.vectors = vectors;
     this.parentChunks = parentChunks;
     this.additionalProperties = additionalProperties;
   }
@@ -60,6 +63,11 @@ public final class StorageBytesSearch {
     return hybrid;
   }
 
+  @JsonProperty("vectors")
+  public Optional<StorageEntry> getVectors() {
+    return vectors;
+  }
+
   @JsonProperty("parentChunks")
   public Optional<StorageEntry> getParentChunks() {
     return parentChunks;
@@ -77,12 +85,12 @@ public final class StorageBytesSearch {
   }
 
   private boolean equalTo(StorageBytesSearch other) {
-    return text.equals(other.text) && semantic.equals(other.semantic) && hybrid.equals(other.hybrid) && parentChunks.equals(other.parentChunks);
+    return text.equals(other.text) && semantic.equals(other.semantic) && hybrid.equals(other.hybrid) && vectors.equals(other.vectors) && parentChunks.equals(other.parentChunks);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.text, this.semantic, this.hybrid, this.parentChunks);
+    return Objects.hash(this.text, this.semantic, this.hybrid, this.vectors, this.parentChunks);
   }
 
   @java.lang.Override
@@ -104,6 +112,8 @@ public final class StorageBytesSearch {
 
     private Optional<StorageEntry> hybrid = Optional.empty();
 
+    private Optional<StorageEntry> vectors = Optional.empty();
+
     private Optional<StorageEntry> parentChunks = Optional.empty();
 
     @JsonAnySetter
@@ -116,6 +126,7 @@ public final class StorageBytesSearch {
       text(other.getText());
       semantic(other.getSemantic());
       hybrid(other.getHybrid());
+      vectors(other.getVectors());
       parentChunks(other.getParentChunks());
       return this;
     }
@@ -163,6 +174,20 @@ public final class StorageBytesSearch {
     }
 
     @JsonSetter(
+        value = "vectors",
+        nulls = Nulls.SKIP
+    )
+    public Builder vectors(Optional<StorageEntry> vectors) {
+      this.vectors = vectors;
+      return this;
+    }
+
+    public Builder vectors(StorageEntry vectors) {
+      this.vectors = Optional.ofNullable(vectors);
+      return this;
+    }
+
+    @JsonSetter(
         value = "parentChunks",
         nulls = Nulls.SKIP
     )
@@ -177,7 +202,7 @@ public final class StorageBytesSearch {
     }
 
     public StorageBytesSearch build() {
-      return new StorageBytesSearch(text, semantic, hybrid, parentChunks, additionalProperties);
+      return new StorageBytesSearch(text, semantic, hybrid, vectors, parentChunks, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

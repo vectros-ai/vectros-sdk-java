@@ -7,6 +7,7 @@ package ai.vectros.resources.public_.requests;
 import ai.vectros.core.ObjectMappers;
 import ai.vectros.resources.public_.types.SearchPublicRecordsRequestStopwords;
 import ai.vectros.resources.public_.types.SearchPublicRecordsRequestTextMode;
+import ai.vectros.resources.public_.types.SearchPublicRecordsRequestUnlocated;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -66,6 +67,8 @@ public final class SearchPublicRecordsRequest {
 
   private final Optional<Long> nearRadius;
 
+  private final Optional<SearchPublicRecordsRequestUnlocated> unlocated;
+
   private final Map<String, Object> additionalProperties;
 
   private SearchPublicRecordsRequest(String k, String type, Optional<String> q,
@@ -75,7 +78,8 @@ public final class SearchPublicRecordsRequest {
       Optional<SearchPublicRecordsRequestStopwords> stopwords, Optional<String> minSimilarity,
       Optional<String> minTextRelevance, Optional<String> publishedAfter,
       Optional<String> publishedBefore, Optional<String> nearLat, Optional<String> nearLon,
-      Optional<Long> nearRadius, Map<String, Object> additionalProperties) {
+      Optional<Long> nearRadius, Optional<SearchPublicRecordsRequestUnlocated> unlocated,
+      Map<String, Object> additionalProperties) {
     this.k = k;
     this.type = type;
     this.q = q;
@@ -94,6 +98,7 @@ public final class SearchPublicRecordsRequest {
     this.nearLat = nearLat;
     this.nearLon = nearLon;
     this.nearRadius = nearRadius;
+    this.unlocated = unlocated;
     this.additionalProperties = additionalProperties;
   }
 
@@ -114,7 +119,7 @@ public final class SearchPublicRecordsRequest {
   }
 
   /**
-   * @return The text to search for, at most 256 characters. Required, except with <code>near.*</code>, a filter, <code>publishedAfter</code>/<code>publishedBefore</code> or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code> or publish-time bound, leave it out to list the records that match; with <code>sortBy</code> and neither, leave it out to list the type's records in that field's order.
+   * @return The text to search for, at most 512 characters and 32 words (a word is a run of letters and digits: any other character, <code>.</code> and <code>_</code> included, separates words). Required, except with <code>near.*</code>, a filter, <code>publishedAfter</code>/<code>publishedBefore</code> or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code> or publish-time bound, leave it out to list the records that match; with <code>sortBy</code> and neither, leave it out to list the type's records in that field's order.
    */
   @JsonProperty("q")
   public Optional<String> getQ() {
@@ -241,6 +246,14 @@ public final class SearchPublicRecordsRequest {
     return nearRadius;
   }
 
+  /**
+   * @return <code>include</code> keeps the records with no location in a search near a place, beside those within the radius. Send with <code>near.lat</code>, <code>near.lon</code>, <code>near.radius</code> and a <code>q</code>; with no <code>q</code> it is refused.
+   */
+  @JsonProperty("unlocated")
+  public Optional<SearchPublicRecordsRequestUnlocated> getUnlocated() {
+    return unlocated;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -253,12 +266,12 @@ public final class SearchPublicRecordsRequest {
   }
 
   private boolean equalTo(SearchPublicRecordsRequest other) {
-    return k.equals(other.k) && type.equals(other.type) && q.equals(other.q) && mode.equals(other.mode) && offset.equals(other.offset) && limit.equals(other.limit) && sortBy.equals(other.sortBy) && order.equals(other.order) && textMode.equals(other.textMode) && slop.equals(other.slop) && stopwords.equals(other.stopwords) && minSimilarity.equals(other.minSimilarity) && minTextRelevance.equals(other.minTextRelevance) && publishedAfter.equals(other.publishedAfter) && publishedBefore.equals(other.publishedBefore) && nearLat.equals(other.nearLat) && nearLon.equals(other.nearLon) && nearRadius.equals(other.nearRadius);
+    return k.equals(other.k) && type.equals(other.type) && q.equals(other.q) && mode.equals(other.mode) && offset.equals(other.offset) && limit.equals(other.limit) && sortBy.equals(other.sortBy) && order.equals(other.order) && textMode.equals(other.textMode) && slop.equals(other.slop) && stopwords.equals(other.stopwords) && minSimilarity.equals(other.minSimilarity) && minTextRelevance.equals(other.minTextRelevance) && publishedAfter.equals(other.publishedAfter) && publishedBefore.equals(other.publishedBefore) && nearLat.equals(other.nearLat) && nearLon.equals(other.nearLon) && nearRadius.equals(other.nearRadius) && unlocated.equals(other.unlocated);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.k, this.type, this.q, this.mode, this.offset, this.limit, this.sortBy, this.order, this.textMode, this.slop, this.stopwords, this.minSimilarity, this.minTextRelevance, this.publishedAfter, this.publishedBefore, this.nearLat, this.nearLon, this.nearRadius);
+    return Objects.hash(this.k, this.type, this.q, this.mode, this.offset, this.limit, this.sortBy, this.order, this.textMode, this.slop, this.stopwords, this.minSimilarity, this.minTextRelevance, this.publishedAfter, this.publishedBefore, this.nearLat, this.nearLon, this.nearRadius, this.unlocated);
   }
 
   @java.lang.Override
@@ -294,7 +307,7 @@ public final class SearchPublicRecordsRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>The text to search for, at most 256 characters. Required, except with <code>near.*</code>, a filter, <code>publishedAfter</code>/<code>publishedBefore</code> or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code> or publish-time bound, leave it out to list the records that match; with <code>sortBy</code> and neither, leave it out to list the type's records in that field's order.</p>
+     * <p>The text to search for, at most 512 characters and 32 words (a word is a run of letters and digits: any other character, <code>.</code> and <code>_</code> included, separates words). Required, except with <code>near.*</code>, a filter, <code>publishedAfter</code>/<code>publishedBefore</code> or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code> or publish-time bound, leave it out to list the records that match; with <code>sortBy</code> and neither, leave it out to list the type's records in that field's order.</p>
      */
     _FinalStage q(Optional<String> q);
 
@@ -404,6 +417,13 @@ public final class SearchPublicRecordsRequest {
     _FinalStage nearRadius(Optional<Long> nearRadius);
 
     _FinalStage nearRadius(Long nearRadius);
+
+    /**
+     * <p><code>include</code> keeps the records with no location in a search near a place, beside those within the radius. Send with <code>near.lat</code>, <code>near.lon</code>, <code>near.radius</code> and a <code>q</code>; with no <code>q</code> it is refused.</p>
+     */
+    _FinalStage unlocated(Optional<SearchPublicRecordsRequestUnlocated> unlocated);
+
+    _FinalStage unlocated(SearchPublicRecordsRequestUnlocated unlocated);
   }
 
   @JsonIgnoreProperties(
@@ -413,6 +433,8 @@ public final class SearchPublicRecordsRequest {
     private String k;
 
     private String type;
+
+    private Optional<SearchPublicRecordsRequestUnlocated> unlocated = Optional.empty();
 
     private Optional<Long> nearRadius = Optional.empty();
 
@@ -472,6 +494,7 @@ public final class SearchPublicRecordsRequest {
       nearLat(other.getNearLat());
       nearLon(other.getNearLon());
       nearRadius(other.getNearRadius());
+      unlocated(other.getUnlocated());
       return this;
     }
 
@@ -496,6 +519,29 @@ public final class SearchPublicRecordsRequest {
     @JsonSetter("type")
     public _FinalStage type(@NotNull String type) {
       this.type = Objects.requireNonNull(type, "type must not be null");
+      return this;
+    }
+
+    /**
+     * <p><code>include</code> keeps the records with no location in a search near a place, beside those within the radius. Send with <code>near.lat</code>, <code>near.lon</code>, <code>near.radius</code> and a <code>q</code>; with no <code>q</code> it is refused.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage unlocated(SearchPublicRecordsRequestUnlocated unlocated) {
+      this.unlocated = Optional.ofNullable(unlocated);
+      return this;
+    }
+
+    /**
+     * <p><code>include</code> keeps the records with no location in a search near a place, beside those within the radius. Send with <code>near.lat</code>, <code>near.lon</code>, <code>near.radius</code> and a <code>q</code>; with no <code>q</code> it is refused.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "unlocated",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage unlocated(Optional<SearchPublicRecordsRequestUnlocated> unlocated) {
+      this.unlocated = unlocated;
       return this;
     }
 
@@ -845,7 +891,7 @@ public final class SearchPublicRecordsRequest {
     }
 
     /**
-     * <p>The text to search for, at most 256 characters. Required, except with <code>near.*</code>, a filter, <code>publishedAfter</code>/<code>publishedBefore</code> or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code> or publish-time bound, leave it out to list the records that match; with <code>sortBy</code> and neither, leave it out to list the type's records in that field's order.</p>
+     * <p>The text to search for, at most 512 characters and 32 words (a word is a run of letters and digits: any other character, <code>.</code> and <code>_</code> included, separates words). Required, except with <code>near.*</code>, a filter, <code>publishedAfter</code>/<code>publishedBefore</code> or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code> or publish-time bound, leave it out to list the records that match; with <code>sortBy</code> and neither, leave it out to list the type's records in that field's order.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -855,7 +901,7 @@ public final class SearchPublicRecordsRequest {
     }
 
     /**
-     * <p>The text to search for, at most 256 characters. Required, except with <code>near.*</code>, a filter, <code>publishedAfter</code>/<code>publishedBefore</code> or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code> or publish-time bound, leave it out to list the records that match; with <code>sortBy</code> and neither, leave it out to list the type's records in that field's order.</p>
+     * <p>The text to search for, at most 512 characters and 32 words (a word is a run of letters and digits: any other character, <code>.</code> and <code>_</code> included, separates words). Required, except with <code>near.*</code>, a filter, <code>publishedAfter</code>/<code>publishedBefore</code> or <code>sortBy</code>: with <code>near.*</code>, leave it out to list the records near a place, nearest first; with at least one <code>filter.&lt;field&gt;</code> or publish-time bound, leave it out to list the records that match; with <code>sortBy</code> and neither, leave it out to list the type's records in that field's order.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -869,7 +915,7 @@ public final class SearchPublicRecordsRequest {
 
     @java.lang.Override
     public SearchPublicRecordsRequest build() {
-      return new SearchPublicRecordsRequest(k, type, q, mode, offset, limit, sortBy, order, textMode, slop, stopwords, minSimilarity, minTextRelevance, publishedAfter, publishedBefore, nearLat, nearLon, nearRadius, additionalProperties);
+      return new SearchPublicRecordsRequest(k, type, q, mode, offset, limit, sortBy, order, textMode, slop, stopwords, minSimilarity, minTextRelevance, publishedAfter, publishedBefore, nearLat, nearLon, nearRadius, unlocated, additionalProperties);
     }
 
     @java.lang.Override

@@ -51,7 +51,7 @@ public final class StorageEntry {
   }
 
   /**
-   * @return Estimated credits this period for this storage (final billing at cycle end)
+   * @return The month's charge for the bytes stored now, held for the whole month, in whole credits (rounded down from <code>estimatedCreditsMilli</code>). Storage is billed each week, for the bytes held over that week.
    */
   @JsonProperty("estimatedCredits")
   public Optional<Long> getEstimatedCredits() {
@@ -59,7 +59,7 @@ public final class StorageEntry {
   }
 
   /**
-   * @return estimatedCredits in milli-credit precision (1 credit = 1000 milli-credits). Storage is priced in whole credits per 100 MB, so this equals estimatedCredits * 1000.
+   * @return estimatedCredits in milli-credit precision (1 credit = 1000 milli-credits). The month's charge for the bytes stored now, held for the whole month; the charge itself follows the bytes held over time, per 100 MB (100,000,000 bytes). estimatedCredits is this rounded down.
    */
   @JsonProperty("estimatedCreditsMilli")
   public Optional<Long> getEstimatedCreditsMilli() {
@@ -136,7 +136,7 @@ public final class StorageEntry {
     }
 
     /**
-     * <p>Estimated credits this period for this storage (final billing at cycle end)</p>
+     * <p>The month's charge for the bytes stored now, held for the whole month, in whole credits (rounded down from <code>estimatedCreditsMilli</code>). Storage is billed each week, for the bytes held over that week.</p>
      */
     @JsonSetter(
         value = "estimatedCredits",
@@ -153,7 +153,7 @@ public final class StorageEntry {
     }
 
     /**
-     * <p>estimatedCredits in milli-credit precision (1 credit = 1000 milli-credits). Storage is priced in whole credits per 100 MB, so this equals estimatedCredits * 1000.</p>
+     * <p>estimatedCredits in milli-credit precision (1 credit = 1000 milli-credits). The month's charge for the bytes stored now, held for the whole month; the charge itself follows the bytes held over time, per 100 MB (100,000,000 bytes). estimatedCredits is this rounded down.</p>
      */
     @JsonSetter(
         value = "estimatedCreditsMilli",

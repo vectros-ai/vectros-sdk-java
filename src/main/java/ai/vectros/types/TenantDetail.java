@@ -38,19 +38,22 @@ public final class TenantDetail {
 
   private final Optional<RecordsSection> records;
 
+  private final Optional<HistorySection> history;
+
   private final Optional<TenantInferenceSection> inference;
 
   private final Map<String, Object> additionalProperties;
 
   private TenantDetail(Optional<String> id, Optional<TenantCredits> credits,
       Optional<SearchSection> search, Optional<DocumentsSection> documents,
-      Optional<RecordsSection> records, Optional<TenantInferenceSection> inference,
-      Map<String, Object> additionalProperties) {
+      Optional<RecordsSection> records, Optional<HistorySection> history,
+      Optional<TenantInferenceSection> inference, Map<String, Object> additionalProperties) {
     this.id = id;
     this.credits = credits;
     this.search = search;
     this.documents = documents;
     this.records = records;
+    this.history = history;
     this.inference = inference;
     this.additionalProperties = additionalProperties;
   }
@@ -86,6 +89,11 @@ public final class TenantDetail {
     return records;
   }
 
+  @JsonProperty("history")
+  public Optional<HistorySection> getHistory() {
+    return history;
+  }
+
   @JsonProperty("inference")
   public Optional<TenantInferenceSection> getInference() {
     return inference;
@@ -112,12 +120,12 @@ public final class TenantDetail {
   }
 
   private boolean equalTo(TenantDetail other) {
-    return id.equals(other.id) && credits.equals(other.credits) && search.equals(other.search) && documents.equals(other.documents) && records.equals(other.records) && inference.equals(other.inference);
+    return id.equals(other.id) && credits.equals(other.credits) && search.equals(other.search) && documents.equals(other.documents) && records.equals(other.records) && history.equals(other.history) && inference.equals(other.inference);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.id, this.credits, this.search, this.documents, this.records, this.inference);
+    return Objects.hash(this.id, this.credits, this.search, this.documents, this.records, this.history, this.inference);
   }
 
   @java.lang.Override
@@ -143,6 +151,8 @@ public final class TenantDetail {
 
     private Optional<RecordsSection> records = Optional.empty();
 
+    private Optional<HistorySection> history = Optional.empty();
+
     private Optional<TenantInferenceSection> inference = Optional.empty();
 
     @JsonAnySetter
@@ -157,6 +167,7 @@ public final class TenantDetail {
       search(other.getSearch());
       documents(other.getDocuments());
       records(other.getRecords());
+      history(other.getHistory());
       inference(other.getInference());
       return this;
     }
@@ -248,6 +259,20 @@ public final class TenantDetail {
     }
 
     @JsonSetter(
+        value = "history",
+        nulls = Nulls.SKIP
+    )
+    public Builder history(Optional<HistorySection> history) {
+      this.history = history;
+      return this;
+    }
+
+    public Builder history(HistorySection history) {
+      this.history = Optional.ofNullable(history);
+      return this;
+    }
+
+    @JsonSetter(
         value = "inference",
         nulls = Nulls.SKIP
     )
@@ -262,7 +287,7 @@ public final class TenantDetail {
     }
 
     public TenantDetail build() {
-      return new TenantDetail(id, credits, search, documents, records, inference, additionalProperties);
+      return new TenantDetail(id, credits, search, documents, records, history, inference, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

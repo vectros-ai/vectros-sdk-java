@@ -63,7 +63,7 @@ public final class ExportRequest {
   }
 
   /**
-   * @return What to export. <code>tenant</code> (the default) exports the data of the API key's environment (live or test): every context in it and its tenant-wide rows, or only the contexts listed in <code>contextScope</code>. <code>subject</code> (a single end-subject's data, for example to answer a one-person access request) is not available yet and will be supported in a later release; until then it answers 501.
+   * @return What to export. <code>tenant</code> (the default) exports the data of the API key's environment (live or test): every context in it and its tenant-wide rows, or only the contexts listed in <code>contextScope</code>. <code>subject</code> exports one person's data, for example to answer an access request: the person named by <code>subjectType</code> and <code>subjectId</code> or <code>externalId</code>.
    */
   @JsonProperty("scope")
   public Optional<ExportRequestScope> getScope() {
@@ -95,7 +95,7 @@ public final class ExportRequest {
   }
 
   /**
-   * @return The contexts to export. Omit it to export every context in the API key's environment and its tenant-wide data (users, namespaces, identity providers). With a list, only those contexts are exported (a context export). Each context is reported separately in the manifest; every id must name one of your contexts. An empty list, or a list of more than 100 contexts, is refused with 400.
+   * @return The contexts to export. Omit it to export every context in the API key's environment and its tenant-wide data (users, namespaces, identity providers). With a list, only those contexts are exported (a context export, or for <code>scope: subject</code>, the person's data in those contexts). Each context is reported separately in the manifest; every id must name one of your contexts. An empty list, or a list of more than 100 contexts, is refused with 400.
    */
   @JsonProperty("contextScope")
   public Optional<List<String>> getContextScope() {
@@ -194,7 +194,7 @@ public final class ExportRequest {
     }
 
     /**
-     * <p>What to export. <code>tenant</code> (the default) exports the data of the API key's environment (live or test): every context in it and its tenant-wide rows, or only the contexts listed in <code>contextScope</code>. <code>subject</code> (a single end-subject's data, for example to answer a one-person access request) is not available yet and will be supported in a later release; until then it answers 501.</p>
+     * <p>What to export. <code>tenant</code> (the default) exports the data of the API key's environment (live or test): every context in it and its tenant-wide rows, or only the contexts listed in <code>contextScope</code>. <code>subject</code> exports one person's data, for example to answer an access request: the person named by <code>subjectType</code> and <code>subjectId</code> or <code>externalId</code>.</p>
      */
     @JsonSetter(
         value = "scope",
@@ -262,7 +262,7 @@ public final class ExportRequest {
     }
 
     /**
-     * <p>The contexts to export. Omit it to export every context in the API key's environment and its tenant-wide data (users, namespaces, identity providers). With a list, only those contexts are exported (a context export). Each context is reported separately in the manifest; every id must name one of your contexts. An empty list, or a list of more than 100 contexts, is refused with 400.</p>
+     * <p>The contexts to export. Omit it to export every context in the API key's environment and its tenant-wide data (users, namespaces, identity providers). With a list, only those contexts are exported (a context export, or for <code>scope: subject</code>, the person's data in those contexts). Each context is reported separately in the manifest; every id must name one of your contexts. An empty list, or a list of more than 100 contexts, is refused with 400.</p>
      */
     @JsonSetter(
         value = "contextScope",

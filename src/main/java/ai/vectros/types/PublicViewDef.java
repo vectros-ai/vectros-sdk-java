@@ -35,6 +35,8 @@ public final class PublicViewDef {
 
   private final Optional<Long> publicViewVersion;
 
+  private final Optional<PublicViewWindowStateDef> windowState;
+
   private final Optional<List<String>> ownedBy;
 
   private final Optional<PublishWhenDef> publishWhen;
@@ -50,13 +52,15 @@ public final class PublicViewDef {
   private final Map<String, Object> additionalProperties;
 
   private PublicViewDef(Optional<String> mode, Optional<List<String>> fields,
-      Optional<Long> publicViewVersion, Optional<List<String>> ownedBy,
-      Optional<PublishWhenDef> publishWhen, Optional<List<String>> search,
-      Optional<Map<String, Object>> geoPrecision, Optional<Integer> cacheSeconds,
-      Optional<Boolean> purgeListsOnChange, Map<String, Object> additionalProperties) {
+      Optional<Long> publicViewVersion, Optional<PublicViewWindowStateDef> windowState,
+      Optional<List<String>> ownedBy, Optional<PublishWhenDef> publishWhen,
+      Optional<List<String>> search, Optional<Map<String, Object>> geoPrecision,
+      Optional<Integer> cacheSeconds, Optional<Boolean> purgeListsOnChange,
+      Map<String, Object> additionalProperties) {
     this.mode = mode;
     this.fields = fields;
     this.publicViewVersion = publicViewVersion;
+    this.windowState = windowState;
     this.ownedBy = ownedBy;
     this.publishWhen = publishWhen;
     this.search = search;
@@ -88,6 +92,11 @@ public final class PublicViewDef {
   @JsonProperty("publicViewVersion")
   public Optional<Long> getPublicViewVersion() {
     return publicViewVersion;
+  }
+
+  @JsonProperty("windowState")
+  public Optional<PublicViewWindowStateDef> getWindowState() {
+    return windowState;
   }
 
   /**
@@ -147,12 +156,12 @@ public final class PublicViewDef {
   }
 
   private boolean equalTo(PublicViewDef other) {
-    return mode.equals(other.mode) && fields.equals(other.fields) && publicViewVersion.equals(other.publicViewVersion) && ownedBy.equals(other.ownedBy) && publishWhen.equals(other.publishWhen) && search.equals(other.search) && geoPrecision.equals(other.geoPrecision) && cacheSeconds.equals(other.cacheSeconds) && purgeListsOnChange.equals(other.purgeListsOnChange);
+    return mode.equals(other.mode) && fields.equals(other.fields) && publicViewVersion.equals(other.publicViewVersion) && windowState.equals(other.windowState) && ownedBy.equals(other.ownedBy) && publishWhen.equals(other.publishWhen) && search.equals(other.search) && geoPrecision.equals(other.geoPrecision) && cacheSeconds.equals(other.cacheSeconds) && purgeListsOnChange.equals(other.purgeListsOnChange);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.mode, this.fields, this.publicViewVersion, this.ownedBy, this.publishWhen, this.search, this.geoPrecision, this.cacheSeconds, this.purgeListsOnChange);
+    return Objects.hash(this.mode, this.fields, this.publicViewVersion, this.windowState, this.ownedBy, this.publishWhen, this.search, this.geoPrecision, this.cacheSeconds, this.purgeListsOnChange);
   }
 
   @java.lang.Override
@@ -173,6 +182,8 @@ public final class PublicViewDef {
     private Optional<List<String>> fields = Optional.empty();
 
     private Optional<Long> publicViewVersion = Optional.empty();
+
+    private Optional<PublicViewWindowStateDef> windowState = Optional.empty();
 
     private Optional<List<String>> ownedBy = Optional.empty();
 
@@ -196,6 +207,7 @@ public final class PublicViewDef {
       mode(other.getMode());
       fields(other.getFields());
       publicViewVersion(other.getPublicViewVersion());
+      windowState(other.getWindowState());
       ownedBy(other.getOwnedBy());
       publishWhen(other.getPublishWhen());
       search(other.getSearch());
@@ -253,6 +265,20 @@ public final class PublicViewDef {
 
     public Builder publicViewVersion(Long publicViewVersion) {
       this.publicViewVersion = Optional.ofNullable(publicViewVersion);
+      return this;
+    }
+
+    @JsonSetter(
+        value = "windowState",
+        nulls = Nulls.SKIP
+    )
+    public Builder windowState(Optional<PublicViewWindowStateDef> windowState) {
+      this.windowState = windowState;
+      return this;
+    }
+
+    public Builder windowState(PublicViewWindowStateDef windowState) {
+      this.windowState = Optional.ofNullable(windowState);
       return this;
     }
 
@@ -356,7 +382,7 @@ public final class PublicViewDef {
     }
 
     public PublicViewDef build() {
-      return new PublicViewDef(mode, fields, publicViewVersion, ownedBy, publishWhen, search, geoPrecision, cacheSeconds, purgeListsOnChange, additionalProperties);
+      return new PublicViewDef(mode, fields, publicViewVersion, windowState, ownedBy, publishWhen, search, geoPrecision, cacheSeconds, purgeListsOnChange, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

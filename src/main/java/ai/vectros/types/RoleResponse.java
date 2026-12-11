@@ -43,6 +43,8 @@ public final class RoleResponse {
 
   private final Optional<Map<String, Object>> assumable;
 
+  private final Optional<ScopeSizeResponse> scopeSize;
+
   private final Optional<String> createdAt;
 
   private final Optional<String> lastModified;
@@ -52,8 +54,8 @@ public final class RoleResponse {
   private RoleResponse(Optional<Boolean> created, Optional<String> id, Optional<String> contextId,
       Optional<String> roleId, Optional<String> name, Optional<String> description,
       Optional<List<ScopeClause>> scopes, Optional<Map<String, Object>> assumable,
-      Optional<String> createdAt, Optional<String> lastModified,
-      Map<String, Object> additionalProperties) {
+      Optional<ScopeSizeResponse> scopeSize, Optional<String> createdAt,
+      Optional<String> lastModified, Map<String, Object> additionalProperties) {
     this.created = created;
     this.id = id;
     this.contextId = contextId;
@@ -62,6 +64,7 @@ public final class RoleResponse {
     this.description = description;
     this.scopes = scopes;
     this.assumable = assumable;
+    this.scopeSize = scopeSize;
     this.createdAt = createdAt;
     this.lastModified = lastModified;
     this.additionalProperties = additionalProperties;
@@ -131,6 +134,11 @@ public final class RoleResponse {
     return assumable;
   }
 
+  @JsonProperty("scopeSize")
+  public Optional<ScopeSizeResponse> getScopeSize() {
+    return scopeSize;
+  }
+
   /**
    * @return When the role was created, as an ISO-8601 UTC timestamp.
    */
@@ -159,12 +167,12 @@ public final class RoleResponse {
   }
 
   private boolean equalTo(RoleResponse other) {
-    return created.equals(other.created) && id.equals(other.id) && contextId.equals(other.contextId) && roleId.equals(other.roleId) && name.equals(other.name) && description.equals(other.description) && scopes.equals(other.scopes) && assumable.equals(other.assumable) && createdAt.equals(other.createdAt) && lastModified.equals(other.lastModified);
+    return created.equals(other.created) && id.equals(other.id) && contextId.equals(other.contextId) && roleId.equals(other.roleId) && name.equals(other.name) && description.equals(other.description) && scopes.equals(other.scopes) && assumable.equals(other.assumable) && scopeSize.equals(other.scopeSize) && createdAt.equals(other.createdAt) && lastModified.equals(other.lastModified);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.created, this.id, this.contextId, this.roleId, this.name, this.description, this.scopes, this.assumable, this.createdAt, this.lastModified);
+    return Objects.hash(this.created, this.id, this.contextId, this.roleId, this.name, this.description, this.scopes, this.assumable, this.scopeSize, this.createdAt, this.lastModified);
   }
 
   @java.lang.Override
@@ -196,6 +204,8 @@ public final class RoleResponse {
 
     private Optional<Map<String, Object>> assumable = Optional.empty();
 
+    private Optional<ScopeSizeResponse> scopeSize = Optional.empty();
+
     private Optional<String> createdAt = Optional.empty();
 
     private Optional<String> lastModified = Optional.empty();
@@ -215,6 +225,7 @@ public final class RoleResponse {
       description(other.getDescription());
       scopes(other.getScopes());
       assumable(other.getAssumable());
+      scopeSize(other.getScopeSize());
       createdAt(other.getCreatedAt());
       lastModified(other.getLastModified());
       return this;
@@ -356,6 +367,20 @@ public final class RoleResponse {
       return this;
     }
 
+    @JsonSetter(
+        value = "scopeSize",
+        nulls = Nulls.SKIP
+    )
+    public Builder scopeSize(Optional<ScopeSizeResponse> scopeSize) {
+      this.scopeSize = scopeSize;
+      return this;
+    }
+
+    public Builder scopeSize(ScopeSizeResponse scopeSize) {
+      this.scopeSize = Optional.ofNullable(scopeSize);
+      return this;
+    }
+
     /**
      * <p>When the role was created, as an ISO-8601 UTC timestamp.</p>
      */
@@ -391,7 +416,7 @@ public final class RoleResponse {
     }
 
     public RoleResponse build() {
-      return new RoleResponse(created, id, contextId, roleId, name, description, scopes, assumable, createdAt, lastModified, additionalProperties);
+      return new RoleResponse(created, id, contextId, roleId, name, description, scopes, assumable, scopeSize, createdAt, lastModified, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

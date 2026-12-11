@@ -94,7 +94,7 @@ public final class PublicRecordResponse {
   }
 
   /**
-   * @return Search results only, when the search was sent with <code>near.lat</code>, <code>near.lon</code> and <code>near.radius</code>: the great-circle distance in metres, to 0.1 m, from the search centre (rounded to 3 decimal places) to the record's public location. Where <code>geoPrecision</code> gives that location a cell size, the distance is to the public cell centre, not to the real location, and the radius is applied to the cell centre too.
+   * @return Search results only, when the search was sent with <code>near.lat</code>, <code>near.lon</code> and <code>near.radius</code>: the great-circle distance in metres, to 0.1 m, from the search centre (rounded to 3 decimal places) to the record's public location. Where <code>geoPrecision</code> gives that location a cell size, the distance is to the public cell centre, not to the real location, and the radius is applied to the cell centre too. Absent on a record with no location, which a search with <code>unlocated=include</code> keeps.
    */
   @JsonProperty("distanceMeters")
   public Optional<Double> getDistanceMeters() {
@@ -248,7 +248,7 @@ public final class PublicRecordResponse {
     }
 
     /**
-     * <p>Search results only, when the search was sent with <code>near.lat</code>, <code>near.lon</code> and <code>near.radius</code>: the great-circle distance in metres, to 0.1 m, from the search centre (rounded to 3 decimal places) to the record's public location. Where <code>geoPrecision</code> gives that location a cell size, the distance is to the public cell centre, not to the real location, and the radius is applied to the cell centre too.</p>
+     * <p>Search results only, when the search was sent with <code>near.lat</code>, <code>near.lon</code> and <code>near.radius</code>: the great-circle distance in metres, to 0.1 m, from the search centre (rounded to 3 decimal places) to the record's public location. Where <code>geoPrecision</code> gives that location a cell size, the distance is to the public cell centre, not to the real location, and the radius is applied to the cell centre too. Absent on a record with no location, which a search with <code>unlocated=include</code> keeps.</p>
      */
     @JsonSetter(
         value = "distanceMeters",

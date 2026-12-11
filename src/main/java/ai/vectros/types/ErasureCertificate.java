@@ -76,7 +76,7 @@ public final class ErasureCertificate {
   }
 
   /**
-   * @return Number of rows that referenced the erased subject through a reverse-indexed <code>reference</code> field, counted before the erasure ran (including any such rows that the same request then deleted). Reverse indexing is a schema setting the public API does not offer, so this is 0 for schemas created through it; a plain <code>reference</code> field, or an id copied into a text field, is not counted. This is a report for your own diagnosis: erasure does not change records it does not solely own, so nothing is repaired for you.
+   * @return Number of rows that referenced the erased subject through a reverse-indexed <code>reference</code> field, counted before the erasure ran (including any such rows that the same request then deleted); it can include a row that references another subject of a different type holding the same value. Reverse indexing is a schema setting the public API does not offer, so this is 0 for schemas created through it; a plain <code>reference</code> field, or an id copied into a text field, is not counted. This is a report for your own diagnosis: erasure does not change records it does not solely own, so nothing is repaired for you.
    */
   @JsonProperty("danglingReferences")
   public Optional<Long> getDanglingReferences() {
@@ -215,7 +215,7 @@ public final class ErasureCertificate {
     }
 
     /**
-     * <p>Number of rows that referenced the erased subject through a reverse-indexed <code>reference</code> field, counted before the erasure ran (including any such rows that the same request then deleted). Reverse indexing is a schema setting the public API does not offer, so this is 0 for schemas created through it; a plain <code>reference</code> field, or an id copied into a text field, is not counted. This is a report for your own diagnosis: erasure does not change records it does not solely own, so nothing is repaired for you.</p>
+     * <p>Number of rows that referenced the erased subject through a reverse-indexed <code>reference</code> field, counted before the erasure ran (including any such rows that the same request then deleted); it can include a row that references another subject of a different type holding the same value. Reverse indexing is a schema setting the public API does not offer, so this is 0 for schemas created through it; a plain <code>reference</code> field, or an id copied into a text field, is not counted. This is a report for your own diagnosis: erasure does not change records it does not solely own, so nothing is repaired for you.</p>
      */
     @JsonSetter(
         value = "danglingReferences",

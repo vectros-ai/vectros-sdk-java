@@ -38,17 +38,27 @@ public final class ExecutionSection {
 
   private final Optional<Long> creditsMilli;
 
+  private final Optional<Long> chargedExecutions;
+
+  private final Optional<Long> feeCredits;
+
+  private final Optional<Long> feeCreditsMilli;
+
   private final Map<String, Object> additionalProperties;
 
   private ExecutionSection(Optional<Long> executions, Optional<Long> totalMillis,
       Optional<Long> includedMillis, Optional<Long> billableMillis, Optional<Long> credits,
-      Optional<Long> creditsMilli, Map<String, Object> additionalProperties) {
+      Optional<Long> creditsMilli, Optional<Long> chargedExecutions, Optional<Long> feeCredits,
+      Optional<Long> feeCreditsMilli, Map<String, Object> additionalProperties) {
     this.executions = executions;
     this.totalMillis = totalMillis;
     this.includedMillis = includedMillis;
     this.billableMillis = billableMillis;
     this.credits = credits;
     this.creditsMilli = creditsMilli;
+    this.chargedExecutions = chargedExecutions;
+    this.feeCredits = feeCredits;
+    this.feeCreditsMilli = feeCreditsMilli;
     this.additionalProperties = additionalProperties;
   }
 
@@ -69,7 +79,7 @@ public final class ExecutionSection {
   }
 
   /**
-   * @return Execution time included at no charge and actually applied against your execution time this period. A simple record write earns 350 ms; a document ingest 1000 ms; a read charged as overage 150 ms (a read inside your plan's allowance earns nothing). An indexed, oversized or foldered write earns a different amount because it is priced differently — this figure is the exact total applied, so you do not have to reconstruct it. Note it reports the allowance CONSUMED, not the allowance earned: an execution that finished well inside its included time contributes only what it used. It also absorbs the full duration of any execution we do not charge for at all — an internal platform error, for instance — so this figure can exceed what your own operations earned. Both are what keep the arithmetic above exact.
+   * @return Execution time included at no charge and actually applied against your execution time this period. A record or identity write or delete, or a document update or delete, earns 350 ms; a document ingest 1000 ms; a read charged as overage 150 ms (a read inside your plan's allowance earns nothing). This figure is the exact total applied, so you do not have to reconstruct it. Note it reports the allowance CONSUMED, not the allowance earned: an execution that finished well inside its included time contributes only what it used. It also absorbs the full duration of any execution we do not charge for at all — an internal platform error, for instance — so this figure can exceed what your own operations earned. Both are what keep the arithmetic above exact.
    */
   @JsonProperty("includedMillis")
   public Optional<Long> getIncludedMillis() {
@@ -77,7 +87,7 @@ public final class ExecutionSection {
   }
 
   /**
-   * @return The portion of that time actually charged, after the 200 ms per-execution baseline and the included time above
+   * @return The portion of that time actually charged: the total time less the included time above
    */
   @JsonProperty("billableMillis")
   public Optional<Long> getBillableMillis() {
@@ -100,6 +110,30 @@ public final class ExecutionSection {
     return creditsMilli;
   }
 
+  /**
+   * @return Executions charged the per-execution fee of 10 milli-credits this period. An execution that ended in an internal platform error is not charged.
+   */
+  @JsonProperty("chargedExecutions")
+  public Optional<Long> getChargedExecutions() {
+    return chargedExecutions;
+  }
+
+  /**
+   * @return Credits charged as the per-execution fee (rounded down; see feeCreditsMilli)
+   */
+  @JsonProperty("feeCredits")
+  public Optional<Long> getFeeCredits() {
+    return feeCredits;
+  }
+
+  /**
+   * @return feeCredits in milli-credit precision (exact): 10 milli-credits for each charged execution
+   */
+  @JsonProperty("feeCreditsMilli")
+  public Optional<Long> getFeeCreditsMilli() {
+    return feeCreditsMilli;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -112,12 +146,12 @@ public final class ExecutionSection {
   }
 
   private boolean equalTo(ExecutionSection other) {
-    return executions.equals(other.executions) && totalMillis.equals(other.totalMillis) && includedMillis.equals(other.includedMillis) && billableMillis.equals(other.billableMillis) && credits.equals(other.credits) && creditsMilli.equals(other.creditsMilli);
+    return executions.equals(other.executions) && totalMillis.equals(other.totalMillis) && includedMillis.equals(other.includedMillis) && billableMillis.equals(other.billableMillis) && credits.equals(other.credits) && creditsMilli.equals(other.creditsMilli) && chargedExecutions.equals(other.chargedExecutions) && feeCredits.equals(other.feeCredits) && feeCreditsMilli.equals(other.feeCreditsMilli);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.executions, this.totalMillis, this.includedMillis, this.billableMillis, this.credits, this.creditsMilli);
+    return Objects.hash(this.executions, this.totalMillis, this.includedMillis, this.billableMillis, this.credits, this.creditsMilli, this.chargedExecutions, this.feeCredits, this.feeCreditsMilli);
   }
 
   @java.lang.Override
@@ -145,6 +179,12 @@ public final class ExecutionSection {
 
     private Optional<Long> creditsMilli = Optional.empty();
 
+    private Optional<Long> chargedExecutions = Optional.empty();
+
+    private Optional<Long> feeCredits = Optional.empty();
+
+    private Optional<Long> feeCreditsMilli = Optional.empty();
+
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -158,6 +198,9 @@ public final class ExecutionSection {
       billableMillis(other.getBillableMillis());
       credits(other.getCredits());
       creditsMilli(other.getCreditsMilli());
+      chargedExecutions(other.getChargedExecutions());
+      feeCredits(other.getFeeCredits());
+      feeCreditsMilli(other.getFeeCreditsMilli());
       return this;
     }
 
@@ -196,7 +239,7 @@ public final class ExecutionSection {
     }
 
     /**
-     * <p>Execution time included at no charge and actually applied against your execution time this period. A simple record write earns 350 ms; a document ingest 1000 ms; a read charged as overage 150 ms (a read inside your plan's allowance earns nothing). An indexed, oversized or foldered write earns a different amount because it is priced differently — this figure is the exact total applied, so you do not have to reconstruct it. Note it reports the allowance CONSUMED, not the allowance earned: an execution that finished well inside its included time contributes only what it used. It also absorbs the full duration of any execution we do not charge for at all — an internal platform error, for instance — so this figure can exceed what your own operations earned. Both are what keep the arithmetic above exact.</p>
+     * <p>Execution time included at no charge and actually applied against your execution time this period. A record or identity write or delete, or a document update or delete, earns 350 ms; a document ingest 1000 ms; a read charged as overage 150 ms (a read inside your plan's allowance earns nothing). This figure is the exact total applied, so you do not have to reconstruct it. Note it reports the allowance CONSUMED, not the allowance earned: an execution that finished well inside its included time contributes only what it used. It also absorbs the full duration of any execution we do not charge for at all — an internal platform error, for instance — so this figure can exceed what your own operations earned. Both are what keep the arithmetic above exact.</p>
      */
     @JsonSetter(
         value = "includedMillis",
@@ -213,7 +256,7 @@ public final class ExecutionSection {
     }
 
     /**
-     * <p>The portion of that time actually charged, after the 200 ms per-execution baseline and the included time above</p>
+     * <p>The portion of that time actually charged: the total time less the included time above</p>
      */
     @JsonSetter(
         value = "billableMillis",
@@ -263,8 +306,59 @@ public final class ExecutionSection {
       return this;
     }
 
+    /**
+     * <p>Executions charged the per-execution fee of 10 milli-credits this period. An execution that ended in an internal platform error is not charged.</p>
+     */
+    @JsonSetter(
+        value = "chargedExecutions",
+        nulls = Nulls.SKIP
+    )
+    public Builder chargedExecutions(Optional<Long> chargedExecutions) {
+      this.chargedExecutions = chargedExecutions;
+      return this;
+    }
+
+    public Builder chargedExecutions(Long chargedExecutions) {
+      this.chargedExecutions = Optional.ofNullable(chargedExecutions);
+      return this;
+    }
+
+    /**
+     * <p>Credits charged as the per-execution fee (rounded down; see feeCreditsMilli)</p>
+     */
+    @JsonSetter(
+        value = "feeCredits",
+        nulls = Nulls.SKIP
+    )
+    public Builder feeCredits(Optional<Long> feeCredits) {
+      this.feeCredits = feeCredits;
+      return this;
+    }
+
+    public Builder feeCredits(Long feeCredits) {
+      this.feeCredits = Optional.ofNullable(feeCredits);
+      return this;
+    }
+
+    /**
+     * <p>feeCredits in milli-credit precision (exact): 10 milli-credits for each charged execution</p>
+     */
+    @JsonSetter(
+        value = "feeCreditsMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder feeCreditsMilli(Optional<Long> feeCreditsMilli) {
+      this.feeCreditsMilli = feeCreditsMilli;
+      return this;
+    }
+
+    public Builder feeCreditsMilli(Long feeCreditsMilli) {
+      this.feeCreditsMilli = Optional.ofNullable(feeCreditsMilli);
+      return this;
+    }
+
     public ExecutionSection build() {
-      return new ExecutionSection(executions, totalMillis, includedMillis, billableMillis, credits, creditsMilli, additionalProperties);
+      return new ExecutionSection(executions, totalMillis, includedMillis, billableMillis, credits, creditsMilli, chargedExecutions, feeCredits, feeCreditsMilli, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -54,7 +54,7 @@ public final class DocumentDownloadResponse {
   }
 
   /**
-   * @return Presigned download URL for the file (for an image, a copy of the processed image). Short-lived — fetch the file before the time given in <code>expires</code>.
+   * @return Signed download link for the file (for a document of a <code>PUBLIC_MEDIA</code> type, a copy of the processed image). Short-lived: fetch the file before the time given in <code>expires</code>.
    */
   @JsonProperty("downloadUrl")
   public Optional<String> getDownloadUrl() {
@@ -62,7 +62,7 @@ public final class DocumentDownloadResponse {
   }
 
   /**
-   * @return Epoch-millis (Unix milliseconds) timestamp at which the presigned URL expires.
+   * @return Epoch-millis (Unix milliseconds) timestamp at which the link expires.
    */
   @JsonProperty("expires")
   public Optional<Long> getExpires() {
@@ -150,7 +150,7 @@ public final class DocumentDownloadResponse {
     }
 
     /**
-     * <p>Presigned download URL for the file (for an image, a copy of the processed image). Short-lived — fetch the file before the time given in <code>expires</code>.</p>
+     * <p>Signed download link for the file (for a document of a <code>PUBLIC_MEDIA</code> type, a copy of the processed image). Short-lived: fetch the file before the time given in <code>expires</code>.</p>
      */
     @JsonSetter(
         value = "downloadUrl",
@@ -167,7 +167,7 @@ public final class DocumentDownloadResponse {
     }
 
     /**
-     * <p>Epoch-millis (Unix milliseconds) timestamp at which the presigned URL expires.</p>
+     * <p>Epoch-millis (Unix milliseconds) timestamp at which the link expires.</p>
      */
     @JsonSetter(
         value = "expires",

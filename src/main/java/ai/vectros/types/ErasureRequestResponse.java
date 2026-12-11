@@ -43,13 +43,16 @@ public final class ErasureRequestResponse {
 
   private final Optional<ErasureCertificate> certificate;
 
+  private final Optional<DeletionCertificate> deletionCertificate;
+
   private final Map<String, Object> additionalProperties;
 
   private ErasureRequestResponse(Optional<String> requestId,
       Optional<ErasureRequestResponseStatus> status, Optional<String> subjectType,
       Optional<String> subjectId, Optional<String> createdAt, Optional<String> completedAt,
       Optional<String> failureReason, Optional<ErasureRequestResponseFailureCode> failureCode,
-      Optional<ErasureCertificate> certificate, Map<String, Object> additionalProperties) {
+      Optional<ErasureCertificate> certificate, Optional<DeletionCertificate> deletionCertificate,
+      Map<String, Object> additionalProperties) {
     this.requestId = requestId;
     this.status = status;
     this.subjectType = subjectType;
@@ -59,11 +62,12 @@ public final class ErasureRequestResponse {
     this.failureReason = failureReason;
     this.failureCode = failureCode;
     this.certificate = certificate;
+    this.deletionCertificate = deletionCertificate;
     this.additionalProperties = additionalProperties;
   }
 
   /**
-   * @return Opaque identifier for the erasure request. Pass this to <code>GET /v1/erasure-requests/{id}</code> to poll for status and, once complete, the certificate.
+   * @return Opaque identifier for the erasure request. Pass this to <code>GET /v1/erasure-requests/{id}</code> to poll for status and, once complete, the result.
    */
   @JsonProperty("requestId")
   public Optional<String> getRequestId() {
@@ -71,7 +75,7 @@ public final class ErasureRequestResponse {
   }
 
   /**
-   * @return Current status of the job. <code>accepted</code> immediately after submission, then <code>processing</code> while the erasure runs, then either <code>completed</code> (the certificate is populated) or <code>failed</code> (see <code>failureReason</code>).
+   * @return Current status of the job. <code>accepted</code> immediately after submission, then <code>processing</code> while the erasure runs, then either <code>completed</code> (<code>certificate</code> and <code>deletionCertificate</code> are populated) or <code>failed</code> (see <code>failureReason</code>).
    */
   @JsonProperty("status")
   public Optional<ErasureRequestResponseStatus> getStatus() {
@@ -131,6 +135,14 @@ public final class ErasureRequestResponse {
     return certificate;
   }
 
+  /**
+   * @return The deletion certificate of this erasure. Present once the request has completed; absent on requests that completed before deletion certificates existed. It lists identifiers, times and counts only, never the erased content. Keep a copy as your evidence of the deletion; its <code>fingerprint</code> lets you check that your copy is unchanged.
+   */
+  @JsonProperty("deletionCertificate")
+  public Optional<DeletionCertificate> getDeletionCertificate() {
+    return deletionCertificate;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -143,12 +155,12 @@ public final class ErasureRequestResponse {
   }
 
   private boolean equalTo(ErasureRequestResponse other) {
-    return requestId.equals(other.requestId) && status.equals(other.status) && subjectType.equals(other.subjectType) && subjectId.equals(other.subjectId) && createdAt.equals(other.createdAt) && completedAt.equals(other.completedAt) && failureReason.equals(other.failureReason) && failureCode.equals(other.failureCode) && certificate.equals(other.certificate);
+    return requestId.equals(other.requestId) && status.equals(other.status) && subjectType.equals(other.subjectType) && subjectId.equals(other.subjectId) && createdAt.equals(other.createdAt) && completedAt.equals(other.completedAt) && failureReason.equals(other.failureReason) && failureCode.equals(other.failureCode) && certificate.equals(other.certificate) && deletionCertificate.equals(other.deletionCertificate);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.requestId, this.status, this.subjectType, this.subjectId, this.createdAt, this.completedAt, this.failureReason, this.failureCode, this.certificate);
+    return Objects.hash(this.requestId, this.status, this.subjectType, this.subjectId, this.createdAt, this.completedAt, this.failureReason, this.failureCode, this.certificate, this.deletionCertificate);
   }
 
   @java.lang.Override
@@ -182,6 +194,8 @@ public final class ErasureRequestResponse {
 
     private Optional<ErasureCertificate> certificate = Optional.empty();
 
+    private Optional<DeletionCertificate> deletionCertificate = Optional.empty();
+
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -198,11 +212,12 @@ public final class ErasureRequestResponse {
       failureReason(other.getFailureReason());
       failureCode(other.getFailureCode());
       certificate(other.getCertificate());
+      deletionCertificate(other.getDeletionCertificate());
       return this;
     }
 
     /**
-     * <p>Opaque identifier for the erasure request. Pass this to <code>GET /v1/erasure-requests/{id}</code> to poll for status and, once complete, the certificate.</p>
+     * <p>Opaque identifier for the erasure request. Pass this to <code>GET /v1/erasure-requests/{id}</code> to poll for status and, once complete, the result.</p>
      */
     @JsonSetter(
         value = "requestId",
@@ -219,7 +234,7 @@ public final class ErasureRequestResponse {
     }
 
     /**
-     * <p>Current status of the job. <code>accepted</code> immediately after submission, then <code>processing</code> while the erasure runs, then either <code>completed</code> (the certificate is populated) or <code>failed</code> (see <code>failureReason</code>).</p>
+     * <p>Current status of the job. <code>accepted</code> immediately after submission, then <code>processing</code> while the erasure runs, then either <code>completed</code> (<code>certificate</code> and <code>deletionCertificate</code> are populated) or <code>failed</code> (see <code>failureReason</code>).</p>
      */
     @JsonSetter(
         value = "status",
@@ -351,8 +366,25 @@ public final class ErasureRequestResponse {
       return this;
     }
 
+    /**
+     * <p>The deletion certificate of this erasure. Present once the request has completed; absent on requests that completed before deletion certificates existed. It lists identifiers, times and counts only, never the erased content. Keep a copy as your evidence of the deletion; its <code>fingerprint</code> lets you check that your copy is unchanged.</p>
+     */
+    @JsonSetter(
+        value = "deletionCertificate",
+        nulls = Nulls.SKIP
+    )
+    public Builder deletionCertificate(Optional<DeletionCertificate> deletionCertificate) {
+      this.deletionCertificate = deletionCertificate;
+      return this;
+    }
+
+    public Builder deletionCertificate(DeletionCertificate deletionCertificate) {
+      this.deletionCertificate = Optional.ofNullable(deletionCertificate);
+      return this;
+    }
+
     public ErasureRequestResponse build() {
-      return new ErasureRequestResponse(requestId, status, subjectType, subjectId, createdAt, completedAt, failureReason, failureCode, certificate, additionalProperties);
+      return new ErasureRequestResponse(requestId, status, subjectType, subjectId, createdAt, completedAt, failureReason, failureCode, certificate, deletionCertificate, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

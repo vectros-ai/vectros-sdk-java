@@ -31,17 +31,13 @@ public final class RecordsSection {
 
   private final Optional<StorageEntry> secondaryStorageBytes;
 
-  private final Optional<StorageEntry> auditStorageBytes;
-
   private final Map<String, Object> additionalProperties;
 
   private RecordsSection(Optional<RecordWrites> writes, Optional<StorageEntry> primaryStorageBytes,
-      Optional<StorageEntry> secondaryStorageBytes, Optional<StorageEntry> auditStorageBytes,
-      Map<String, Object> additionalProperties) {
+      Optional<StorageEntry> secondaryStorageBytes, Map<String, Object> additionalProperties) {
     this.writes = writes;
     this.primaryStorageBytes = primaryStorageBytes;
     this.secondaryStorageBytes = secondaryStorageBytes;
-    this.auditStorageBytes = auditStorageBytes;
     this.additionalProperties = additionalProperties;
   }
 
@@ -60,11 +56,6 @@ public final class RecordsSection {
     return secondaryStorageBytes;
   }
 
-  @JsonProperty("auditStorageBytes")
-  public Optional<StorageEntry> getAuditStorageBytes() {
-    return auditStorageBytes;
-  }
-
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -77,12 +68,12 @@ public final class RecordsSection {
   }
 
   private boolean equalTo(RecordsSection other) {
-    return writes.equals(other.writes) && primaryStorageBytes.equals(other.primaryStorageBytes) && secondaryStorageBytes.equals(other.secondaryStorageBytes) && auditStorageBytes.equals(other.auditStorageBytes);
+    return writes.equals(other.writes) && primaryStorageBytes.equals(other.primaryStorageBytes) && secondaryStorageBytes.equals(other.secondaryStorageBytes);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.writes, this.primaryStorageBytes, this.secondaryStorageBytes, this.auditStorageBytes);
+    return Objects.hash(this.writes, this.primaryStorageBytes, this.secondaryStorageBytes);
   }
 
   @java.lang.Override
@@ -104,8 +95,6 @@ public final class RecordsSection {
 
     private Optional<StorageEntry> secondaryStorageBytes = Optional.empty();
 
-    private Optional<StorageEntry> auditStorageBytes = Optional.empty();
-
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -116,7 +105,6 @@ public final class RecordsSection {
       writes(other.getWrites());
       primaryStorageBytes(other.getPrimaryStorageBytes());
       secondaryStorageBytes(other.getSecondaryStorageBytes());
-      auditStorageBytes(other.getAuditStorageBytes());
       return this;
     }
 
@@ -162,22 +150,8 @@ public final class RecordsSection {
       return this;
     }
 
-    @JsonSetter(
-        value = "auditStorageBytes",
-        nulls = Nulls.SKIP
-    )
-    public Builder auditStorageBytes(Optional<StorageEntry> auditStorageBytes) {
-      this.auditStorageBytes = auditStorageBytes;
-      return this;
-    }
-
-    public Builder auditStorageBytes(StorageEntry auditStorageBytes) {
-      this.auditStorageBytes = Optional.ofNullable(auditStorageBytes);
-      return this;
-    }
-
     public RecordsSection build() {
-      return new RecordsSection(writes, primaryStorageBytes, secondaryStorageBytes, auditStorageBytes, additionalProperties);
+      return new RecordsSection(writes, primaryStorageBytes, secondaryStorageBytes, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

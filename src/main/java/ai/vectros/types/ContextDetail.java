@@ -39,6 +39,8 @@ public final class ContextDetail {
 
   private final Optional<RecordsSection> records;
 
+  private final Optional<HistorySection> history;
+
   private final Optional<TenantInferenceSection> inference;
 
   private final Map<String, Object> additionalProperties;
@@ -46,7 +48,8 @@ public final class ContextDetail {
   private ContextDetail(Optional<String> contextId, Optional<String> tenantId,
       Optional<String> tenantMode, Optional<TenantCredits> credits, Optional<SearchSection> search,
       Optional<DocumentsSection> documents, Optional<RecordsSection> records,
-      Optional<TenantInferenceSection> inference, Map<String, Object> additionalProperties) {
+      Optional<HistorySection> history, Optional<TenantInferenceSection> inference,
+      Map<String, Object> additionalProperties) {
     this.contextId = contextId;
     this.tenantId = tenantId;
     this.tenantMode = tenantMode;
@@ -54,6 +57,7 @@ public final class ContextDetail {
     this.search = search;
     this.documents = documents;
     this.records = records;
+    this.history = history;
     this.inference = inference;
     this.additionalProperties = additionalProperties;
   }
@@ -102,6 +106,11 @@ public final class ContextDetail {
     return records;
   }
 
+  @JsonProperty("history")
+  public Optional<HistorySection> getHistory() {
+    return history;
+  }
+
   @JsonProperty("inference")
   public Optional<TenantInferenceSection> getInference() {
     return inference;
@@ -119,12 +128,12 @@ public final class ContextDetail {
   }
 
   private boolean equalTo(ContextDetail other) {
-    return contextId.equals(other.contextId) && tenantId.equals(other.tenantId) && tenantMode.equals(other.tenantMode) && credits.equals(other.credits) && search.equals(other.search) && documents.equals(other.documents) && records.equals(other.records) && inference.equals(other.inference);
+    return contextId.equals(other.contextId) && tenantId.equals(other.tenantId) && tenantMode.equals(other.tenantMode) && credits.equals(other.credits) && search.equals(other.search) && documents.equals(other.documents) && records.equals(other.records) && history.equals(other.history) && inference.equals(other.inference);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.contextId, this.tenantId, this.tenantMode, this.credits, this.search, this.documents, this.records, this.inference);
+    return Objects.hash(this.contextId, this.tenantId, this.tenantMode, this.credits, this.search, this.documents, this.records, this.history, this.inference);
   }
 
   @java.lang.Override
@@ -154,6 +163,8 @@ public final class ContextDetail {
 
     private Optional<RecordsSection> records = Optional.empty();
 
+    private Optional<HistorySection> history = Optional.empty();
+
     private Optional<TenantInferenceSection> inference = Optional.empty();
 
     @JsonAnySetter
@@ -170,6 +181,7 @@ public final class ContextDetail {
       search(other.getSearch());
       documents(other.getDocuments());
       records(other.getRecords());
+      history(other.getHistory());
       inference(other.getInference());
       return this;
     }
@@ -282,6 +294,20 @@ public final class ContextDetail {
     }
 
     @JsonSetter(
+        value = "history",
+        nulls = Nulls.SKIP
+    )
+    public Builder history(Optional<HistorySection> history) {
+      this.history = history;
+      return this;
+    }
+
+    public Builder history(HistorySection history) {
+      this.history = Optional.ofNullable(history);
+      return this;
+    }
+
+    @JsonSetter(
         value = "inference",
         nulls = Nulls.SKIP
     )
@@ -296,7 +322,7 @@ public final class ContextDetail {
     }
 
     public ContextDetail build() {
-      return new ContextDetail(contextId, tenantId, tenantMode, credits, search, documents, records, inference, additionalProperties);
+      return new ContextDetail(contextId, tenantId, tenantMode, credits, search, documents, records, history, inference, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

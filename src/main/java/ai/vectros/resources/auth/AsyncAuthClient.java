@@ -19,6 +19,7 @@ import ai.vectros.resources.auth.requests.GetAccessLogRequest;
 import ai.vectros.resources.auth.requests.GetAccessProfileRequest;
 import ai.vectros.resources.auth.requests.GetAccessProfileVersionsRequest;
 import ai.vectros.resources.auth.requests.GetAdminLogsRequest;
+import ai.vectros.resources.auth.requests.GetAppContextDeletionCertificateRequest;
 import ai.vectros.resources.auth.requests.GetAppContextRequest;
 import ai.vectros.resources.auth.requests.GetIssuerRequest;
 import ai.vectros.resources.auth.requests.GetRoleRequest;
@@ -51,6 +52,7 @@ import ai.vectros.types.AppContextRequest;
 import ai.vectros.types.AppContextResponse;
 import ai.vectros.types.CreateInviteRequest;
 import ai.vectros.types.CreateInviteResponse;
+import ai.vectros.types.DeletionCertificate;
 import ai.vectros.types.IssuerPage;
 import ai.vectros.types.IssuerResponse;
 import ai.vectros.types.JwksResponse;
@@ -687,6 +689,37 @@ public class AsyncAuthClient {
   }
 
   /**
+   * Returns the certificate issued when this app context's deletion completed: identifiers, times and counts only, with a fingerprint you can recompute. Available to your account's root key. A context id that was deleted and later re-created returns the certificate of its most recent completed deletion.
+   */
+  public CompletableFuture<DeletionCertificate> getAppContextDeletionCertificate(String contextId) {
+    return this.rawClient.getAppContextDeletionCertificate(contextId).thenApply(response -> response.body());
+  }
+
+  /**
+   * Returns the certificate issued when this app context's deletion completed: identifiers, times and counts only, with a fingerprint you can recompute. Available to your account's root key. A context id that was deleted and later re-created returns the certificate of its most recent completed deletion.
+   */
+  public CompletableFuture<DeletionCertificate> getAppContextDeletionCertificate(String contextId,
+      RequestOptions requestOptions) {
+    return this.rawClient.getAppContextDeletionCertificate(contextId, requestOptions).thenApply(response -> response.body());
+  }
+
+  /**
+   * Returns the certificate issued when this app context's deletion completed: identifiers, times and counts only, with a fingerprint you can recompute. Available to your account's root key. A context id that was deleted and later re-created returns the certificate of its most recent completed deletion.
+   */
+  public CompletableFuture<DeletionCertificate> getAppContextDeletionCertificate(String contextId,
+      GetAppContextDeletionCertificateRequest request) {
+    return this.rawClient.getAppContextDeletionCertificate(contextId, request).thenApply(response -> response.body());
+  }
+
+  /**
+   * Returns the certificate issued when this app context's deletion completed: identifiers, times and counts only, with a fingerprint you can recompute. Available to your account's root key. A context id that was deleted and later re-created returns the certificate of its most recent completed deletion.
+   */
+  public CompletableFuture<DeletionCertificate> getAppContextDeletionCertificate(String contextId,
+      GetAppContextDeletionCertificateRequest request, RequestOptions requestOptions) {
+    return this.rawClient.getAppContextDeletionCertificate(contextId, request, requestOptions).thenApply(response -> response.body());
+  }
+
+  /**
    * Returns the audit trail of changes (create, update, and delete events) for a role, newest first. Version history is always recorded for every role; there is no setting to turn it off. Results are paginated. Requires the <code>profiles:r</code> scope.
    */
   public CompletableFuture<ModelDataVersionPage> getRoleVersions(String contextId, String roleId) {
@@ -987,21 +1020,21 @@ public class AsyncAuthClient {
   }
 
   /**
-   * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the one you are replacing first; pages using it stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
+   * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
    */
   public CompletableFuture<PublicAppKeyResponse> createPublicAppKey() {
     return this.rawClient.createPublicAppKey().thenApply(response -> response.body());
   }
 
   /**
-   * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the one you are replacing first; pages using it stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
+   * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
    */
   public CompletableFuture<PublicAppKeyResponse> createPublicAppKey(RequestOptions requestOptions) {
     return this.rawClient.createPublicAppKey(requestOptions).thenApply(response -> response.body());
   }
 
   /**
-   * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the one you are replacing first; pages using it stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
+   * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
    */
   public CompletableFuture<PublicAppKeyResponse> createPublicAppKey(
       CreatePublicAppKeyRequest request) {
@@ -1009,7 +1042,7 @@ public class AsyncAuthClient {
   }
 
   /**
-   * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the one you are replacing first; pages using it stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
+   * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
    */
   public CompletableFuture<PublicAppKeyResponse> createPublicAppKey(
       CreatePublicAppKeyRequest request, RequestOptions requestOptions) {

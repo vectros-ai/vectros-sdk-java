@@ -55,6 +55,8 @@ public final class AccessProfileResponse {
 
   private final Optional<Map<String, Object>> identityProjection;
 
+  private final Optional<ScopeSizeResponse> scopeSize;
+
   private final Map<String, Object> additionalProperties;
 
   private AccessProfileResponse(Optional<Boolean> created, Optional<String> id,
@@ -63,7 +65,7 @@ public final class AccessProfileResponse {
       Optional<Map<String, Object>> identityOverrides, Optional<Map<String, Object>> assumable,
       Optional<String> status, Optional<String> createdAt, Optional<String> lastModified,
       Optional<String> email, Optional<Map<String, Object>> identityProjection,
-      Map<String, Object> additionalProperties) {
+      Optional<ScopeSizeResponse> scopeSize, Map<String, Object> additionalProperties) {
     this.created = created;
     this.id = id;
     this.contextId = contextId;
@@ -78,6 +80,7 @@ public final class AccessProfileResponse {
     this.lastModified = lastModified;
     this.email = email;
     this.identityProjection = identityProjection;
+    this.scopeSize = scopeSize;
     this.additionalProperties = additionalProperties;
   }
 
@@ -186,11 +189,16 @@ public final class AccessProfileResponse {
   }
 
   /**
-   * @return Read-only IdP-asserted identity fields projected onto this profile, for the subset of golden identity claim names your app context declares via <code>identityProjectionClaims</code>. Updated each time this principal signs in to this app context through its identity provider, to the declared names the provider asserts at that sign-in: a changed value is updated, and a name no longer declared or no longer asserted is removed. A principal who never signs in to this app context keeps the values the profile was given; an invited member has none until they accept and sign in. It cannot be modified via PUT/PATCH on this endpoint (platform-write-only). Absent when your context declares no projection, when none of the declared names have a captured value for this principal, or before this principal's first successful sign-in. <strong>Returned to any caller who can read this profile at all (the same <code>profiles:r</code> grant this whole response is already gated behind) — it is NOT additionally gated the way <code>email</code> on this same response is.</strong> Declaring <code>identityProjectionClaims</code> is itself the opt-in control (requires your platform provisioning credential to set), so declare only names you intend every <code>profiles:r</code> holder in this context to see.
+   * @return Read-only IdP-asserted identity fields projected onto this profile, for the subset of golden identity claim names your app context declares via <code>identityProjectionClaims</code>. Updated each time this principal signs in to this app context through its identity provider, to the declared names the provider asserts at that sign-in: a changed value is updated, and a name no longer asserted is removed. A name your context stops declaring is left out of every read of the profile at once, for every principal, whether or not they sign in again (its version history, which records past states with every value redacted, is not narrowed). A declared name's value changes only at a sign-in: a principal who never signs in to this app context again keeps the values the profile was given for the names still declared. An invited member has none until they accept and sign in. It cannot be modified via PUT/PATCH on this endpoint (platform-write-only). Absent when your context declares no projection, when none of the declared names have a captured value for this principal, or before this principal's first successful sign-in. <strong>Returned to any caller who can read this profile at all (the same <code>profiles:r</code> grant this whole response is already gated behind) — it is NOT additionally gated the way <code>email</code> on this same response is.</strong> Declaring <code>identityProjectionClaims</code> is itself the opt-in control (requires your platform provisioning credential to set), so declare only names you intend every <code>profiles:r</code> holder in this context to see.
    */
   @JsonProperty("identityProjection")
   public Optional<Map<String, Object>> getIdentityProjection() {
     return identityProjection;
+  }
+
+  @JsonProperty("scopeSize")
+  public Optional<ScopeSizeResponse> getScopeSize() {
+    return scopeSize;
   }
 
   @java.lang.Override
@@ -205,12 +213,12 @@ public final class AccessProfileResponse {
   }
 
   private boolean equalTo(AccessProfileResponse other) {
-    return created.equals(other.created) && id.equals(other.id) && contextId.equals(other.contextId) && principalId.equals(other.principalId) && scopes.equals(other.scopes) && roleIds.equals(other.roleIds) && roleId.equals(other.roleId) && identityOverrides.equals(other.identityOverrides) && assumable.equals(other.assumable) && status.equals(other.status) && createdAt.equals(other.createdAt) && lastModified.equals(other.lastModified) && email.equals(other.email) && identityProjection.equals(other.identityProjection);
+    return created.equals(other.created) && id.equals(other.id) && contextId.equals(other.contextId) && principalId.equals(other.principalId) && scopes.equals(other.scopes) && roleIds.equals(other.roleIds) && roleId.equals(other.roleId) && identityOverrides.equals(other.identityOverrides) && assumable.equals(other.assumable) && status.equals(other.status) && createdAt.equals(other.createdAt) && lastModified.equals(other.lastModified) && email.equals(other.email) && identityProjection.equals(other.identityProjection) && scopeSize.equals(other.scopeSize);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.created, this.id, this.contextId, this.principalId, this.scopes, this.roleIds, this.roleId, this.identityOverrides, this.assumable, this.status, this.createdAt, this.lastModified, this.email, this.identityProjection);
+    return Objects.hash(this.created, this.id, this.contextId, this.principalId, this.scopes, this.roleIds, this.roleId, this.identityOverrides, this.assumable, this.status, this.createdAt, this.lastModified, this.email, this.identityProjection, this.scopeSize);
   }
 
   @java.lang.Override
@@ -254,6 +262,8 @@ public final class AccessProfileResponse {
 
     private Optional<Map<String, Object>> identityProjection = Optional.empty();
 
+    private Optional<ScopeSizeResponse> scopeSize = Optional.empty();
+
     @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -275,6 +285,7 @@ public final class AccessProfileResponse {
       lastModified(other.getLastModified());
       email(other.getEmail());
       identityProjection(other.getIdentityProjection());
+      scopeSize(other.getScopeSize());
       return this;
     }
 
@@ -500,7 +511,7 @@ public final class AccessProfileResponse {
     }
 
     /**
-     * <p>Read-only IdP-asserted identity fields projected onto this profile, for the subset of golden identity claim names your app context declares via <code>identityProjectionClaims</code>. Updated each time this principal signs in to this app context through its identity provider, to the declared names the provider asserts at that sign-in: a changed value is updated, and a name no longer declared or no longer asserted is removed. A principal who never signs in to this app context keeps the values the profile was given; an invited member has none until they accept and sign in. It cannot be modified via PUT/PATCH on this endpoint (platform-write-only). Absent when your context declares no projection, when none of the declared names have a captured value for this principal, or before this principal's first successful sign-in. <strong>Returned to any caller who can read this profile at all (the same <code>profiles:r</code> grant this whole response is already gated behind) — it is NOT additionally gated the way <code>email</code> on this same response is.</strong> Declaring <code>identityProjectionClaims</code> is itself the opt-in control (requires your platform provisioning credential to set), so declare only names you intend every <code>profiles:r</code> holder in this context to see.</p>
+     * <p>Read-only IdP-asserted identity fields projected onto this profile, for the subset of golden identity claim names your app context declares via <code>identityProjectionClaims</code>. Updated each time this principal signs in to this app context through its identity provider, to the declared names the provider asserts at that sign-in: a changed value is updated, and a name no longer asserted is removed. A name your context stops declaring is left out of every read of the profile at once, for every principal, whether or not they sign in again (its version history, which records past states with every value redacted, is not narrowed). A declared name's value changes only at a sign-in: a principal who never signs in to this app context again keeps the values the profile was given for the names still declared. An invited member has none until they accept and sign in. It cannot be modified via PUT/PATCH on this endpoint (platform-write-only). Absent when your context declares no projection, when none of the declared names have a captured value for this principal, or before this principal's first successful sign-in. <strong>Returned to any caller who can read this profile at all (the same <code>profiles:r</code> grant this whole response is already gated behind) — it is NOT additionally gated the way <code>email</code> on this same response is.</strong> Declaring <code>identityProjectionClaims</code> is itself the opt-in control (requires your platform provisioning credential to set), so declare only names you intend every <code>profiles:r</code> holder in this context to see.</p>
      */
     @JsonSetter(
         value = "identityProjection",
@@ -516,8 +527,22 @@ public final class AccessProfileResponse {
       return this;
     }
 
+    @JsonSetter(
+        value = "scopeSize",
+        nulls = Nulls.SKIP
+    )
+    public Builder scopeSize(Optional<ScopeSizeResponse> scopeSize) {
+      this.scopeSize = scopeSize;
+      return this;
+    }
+
+    public Builder scopeSize(ScopeSizeResponse scopeSize) {
+      this.scopeSize = Optional.ofNullable(scopeSize);
+      return this;
+    }
+
     public AccessProfileResponse build() {
-      return new AccessProfileResponse(created, id, contextId, principalId, scopes, roleIds, roleId, identityOverrides, assumable, status, createdAt, lastModified, email, identityProjection, additionalProperties);
+      return new AccessProfileResponse(created, id, contextId, principalId, scopes, roleIds, roleId, identityOverrides, assumable, status, createdAt, lastModified, email, identityProjection, scopeSize, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {

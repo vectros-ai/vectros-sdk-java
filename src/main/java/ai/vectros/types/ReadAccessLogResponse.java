@@ -118,7 +118,7 @@ public final class ReadAccessLogResponse {
   }
 
   /**
-   * @return What the caller did: <code>read</code> (a single fetch, including a read of the version history of a record, document, entity, user or folder, and a create that returned one that already existed), <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code> (a data export that revealed sensitive values: one entry per exported context, with no subject, <code>resourceType</code> <code>export</code> and the export job id as <code>resourceId</code>).
+   * @return What the caller did: <code>read</code> (a single fetch, including a read of the version history of a record, document, entity, user or folder, and a create that returned one that already existed), <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code> (a data export that revealed sensitive values: one entry per exported context, <code>resourceType</code> <code>export</code> and the export job id as <code>resourceId</code>; a subject export's entries name the person, a tenant or context export's name no subject).
    */
   @JsonProperty("action")
   public Optional<ReadAccessLogResponseAction> getAction() {
@@ -359,7 +359,7 @@ public final class ReadAccessLogResponse {
     }
 
     /**
-     * <p>What the caller did: <code>read</code> (a single fetch, including a read of the version history of a record, document, entity, user or folder, and a create that returned one that already existed), <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code> (a data export that revealed sensitive values: one entry per exported context, with no subject, <code>resourceType</code> <code>export</code> and the export job id as <code>resourceId</code>).</p>
+     * <p>What the caller did: <code>read</code> (a single fetch, including a read of the version history of a record, document, entity, user or folder, and a create that returned one that already existed), <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code> (a data export that revealed sensitive values: one entry per exported context, <code>resourceType</code> <code>export</code> and the export job id as <code>resourceId</code>; a subject export's entries name the person, a tenant or context export's name no subject).</p>
      */
     @JsonSetter(
         value = "action",

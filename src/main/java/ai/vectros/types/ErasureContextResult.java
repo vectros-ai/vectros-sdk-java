@@ -34,17 +34,21 @@ public final class ErasureContextResult {
 
   private final Optional<Long> foldersDeleted;
 
+  private final Optional<Long> foldersKeptNotEmpty;
+
   private final Optional<Long> identityRowsDeleted;
 
   private final Map<String, Object> additionalProperties;
 
   private ErasureContextResult(Optional<String> contextId, Optional<Long> recordsDeleted,
       Optional<Long> documentsDeleted, Optional<Long> foldersDeleted,
-      Optional<Long> identityRowsDeleted, Map<String, Object> additionalProperties) {
+      Optional<Long> foldersKeptNotEmpty, Optional<Long> identityRowsDeleted,
+      Map<String, Object> additionalProperties) {
     this.contextId = contextId;
     this.recordsDeleted = recordsDeleted;
     this.documentsDeleted = documentsDeleted;
     this.foldersDeleted = foldersDeleted;
+    this.foldersKeptNotEmpty = foldersKeptNotEmpty;
     this.identityRowsDeleted = identityRowsDeleted;
     this.additionalProperties = additionalProperties;
   }
@@ -82,7 +86,15 @@ public final class ErasureContextResult {
   }
 
   /**
-   * @return Number of identity rows deleted: 1 for the subject's user or identity-entity record (its lookup rows are removed with it but not counted). Because the subject's identity is account-wide rather than per-context, it is counted only once here — against the first context swept — and only when the identity was deleted; otherwise it is 0 everywhere and the certificate's <code>identityRetained</code> is true.
+   * @return Number of folders the subject solely owned that were kept, not deleted, because they still held something this erasure does not delete: a document, record or sub-folder that belongs to another owner, or that the subject shares with one. A kept folder keeps its name and still names the subject as its owner, so the items in it keep a folder to belong to. Counted neither in <code>foldersDeleted</code> nor in the result summary's <code>sharedRowsSkipped</code>.
+   */
+  @JsonProperty("foldersKeptNotEmpty")
+  public Optional<Long> getFoldersKeptNotEmpty() {
+    return foldersKeptNotEmpty;
+  }
+
+  /**
+   * @return Number of identity rows deleted: 1 for the subject's user or identity-entity record (its lookup rows are removed with it but not counted). Because the subject's identity is account-wide rather than per-context, it is counted only once here — against the first context swept — and only when the identity was deleted; otherwise it is 0 everywhere and the result summary's <code>identityRetained</code> is true.
    */
   @JsonProperty("identityRowsDeleted")
   public Optional<Long> getIdentityRowsDeleted() {
@@ -101,12 +113,12 @@ public final class ErasureContextResult {
   }
 
   private boolean equalTo(ErasureContextResult other) {
-    return contextId.equals(other.contextId) && recordsDeleted.equals(other.recordsDeleted) && documentsDeleted.equals(other.documentsDeleted) && foldersDeleted.equals(other.foldersDeleted) && identityRowsDeleted.equals(other.identityRowsDeleted);
+    return contextId.equals(other.contextId) && recordsDeleted.equals(other.recordsDeleted) && documentsDeleted.equals(other.documentsDeleted) && foldersDeleted.equals(other.foldersDeleted) && foldersKeptNotEmpty.equals(other.foldersKeptNotEmpty) && identityRowsDeleted.equals(other.identityRowsDeleted);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.contextId, this.recordsDeleted, this.documentsDeleted, this.foldersDeleted, this.identityRowsDeleted);
+    return Objects.hash(this.contextId, this.recordsDeleted, this.documentsDeleted, this.foldersDeleted, this.foldersKeptNotEmpty, this.identityRowsDeleted);
   }
 
   @java.lang.Override
@@ -130,6 +142,8 @@ public final class ErasureContextResult {
 
     private Optional<Long> foldersDeleted = Optional.empty();
 
+    private Optional<Long> foldersKeptNotEmpty = Optional.empty();
+
     private Optional<Long> identityRowsDeleted = Optional.empty();
 
     @JsonAnySetter
@@ -143,6 +157,7 @@ public final class ErasureContextResult {
       recordsDeleted(other.getRecordsDeleted());
       documentsDeleted(other.getDocumentsDeleted());
       foldersDeleted(other.getFoldersDeleted());
+      foldersKeptNotEmpty(other.getFoldersKeptNotEmpty());
       identityRowsDeleted(other.getIdentityRowsDeleted());
       return this;
     }
@@ -216,7 +231,24 @@ public final class ErasureContextResult {
     }
 
     /**
-     * <p>Number of identity rows deleted: 1 for the subject's user or identity-entity record (its lookup rows are removed with it but not counted). Because the subject's identity is account-wide rather than per-context, it is counted only once here — against the first context swept — and only when the identity was deleted; otherwise it is 0 everywhere and the certificate's <code>identityRetained</code> is true.</p>
+     * <p>Number of folders the subject solely owned that were kept, not deleted, because they still held something this erasure does not delete: a document, record or sub-folder that belongs to another owner, or that the subject shares with one. A kept folder keeps its name and still names the subject as its owner, so the items in it keep a folder to belong to. Counted neither in <code>foldersDeleted</code> nor in the result summary's <code>sharedRowsSkipped</code>.</p>
+     */
+    @JsonSetter(
+        value = "foldersKeptNotEmpty",
+        nulls = Nulls.SKIP
+    )
+    public Builder foldersKeptNotEmpty(Optional<Long> foldersKeptNotEmpty) {
+      this.foldersKeptNotEmpty = foldersKeptNotEmpty;
+      return this;
+    }
+
+    public Builder foldersKeptNotEmpty(Long foldersKeptNotEmpty) {
+      this.foldersKeptNotEmpty = Optional.ofNullable(foldersKeptNotEmpty);
+      return this;
+    }
+
+    /**
+     * <p>Number of identity rows deleted: 1 for the subject's user or identity-entity record (its lookup rows are removed with it but not counted). Because the subject's identity is account-wide rather than per-context, it is counted only once here — against the first context swept — and only when the identity was deleted; otherwise it is 0 everywhere and the result summary's <code>identityRetained</code> is true.</p>
      */
     @JsonSetter(
         value = "identityRowsDeleted",
@@ -233,7 +265,7 @@ public final class ErasureContextResult {
     }
 
     public ErasureContextResult build() {
-      return new ErasureContextResult(contextId, recordsDeleted, documentsDeleted, foldersDeleted, identityRowsDeleted, additionalProperties);
+      return new ErasureContextResult(contextId, recordsDeleted, documentsDeleted, foldersDeleted, foldersKeptNotEmpty, identityRowsDeleted, additionalProperties);
     }
 
     public Builder additionalProperty(String key, Object value) {
