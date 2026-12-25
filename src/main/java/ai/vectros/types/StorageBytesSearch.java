@@ -116,7 +116,6 @@ public final class StorageBytesSearch {
 
     private Optional<StorageEntry> parentChunks = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -203,6 +202,14 @@ public final class StorageBytesSearch {
 
     public StorageBytesSearch build() {
       return new StorageBytesSearch(text, semantic, hybrid, vectors, parentChunks, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("text") || key.equalsIgnoreCase("semantic") || key.equalsIgnoreCase("hybrid") || key.equalsIgnoreCase("vectors") || key.equalsIgnoreCase("parentChunks")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

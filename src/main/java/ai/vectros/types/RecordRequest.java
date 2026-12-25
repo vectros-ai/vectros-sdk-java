@@ -80,7 +80,7 @@ public final class RecordRequest {
   }
 
   /**
-   * @return Identifier of the schema to validate against. Optional: omit it and the server resolves the schema from <code>typeName</code> (record types are unique within your account and context); supply it (and omit <code>typeName</code>) to pin a schema and resolve the type from it. Provide <code>typeName</code> or <code>schemaId</code> (at least one); when both are given the server checks that they agree. Immutable after creation and ignored on update.
+   * @return Identifier of the schema to validate against. Optional: omit it and the server resolves the schema from <code>typeName</code>: the <code>basedOn</code> variant that applies to the record's owner, if there is one, otherwise the type's shared schema. Supply it (and omit <code>typeName</code>) to resolve the type from it. With a scoped credential, a new record's <code>schemaId</code> must be the schema that applies to its owner, or the create is refused with a <code>400</code>; a root API key can pin any schema of the type. Provide <code>typeName</code> or <code>schemaId</code> (at least one); when both are given the server checks that they agree. Immutable after creation and ignored on update.
    */
   @JsonProperty("schemaId")
   public Optional<String> getSchemaId() {
@@ -88,7 +88,7 @@ public final class RecordRequest {
   }
 
   /**
-   * @return The record's data payload — a JSON object whose structure is validated against the referenced schema. Fields the schema marks as searchable contribute to full-text and semantic search. On update, the supplied object replaces the stored payload in full (it is not key-merged); omit it to leave the payload unchanged.
+   * @return The record's data payload — a JSON object whose structure is validated against the referenced schema. Fields the schema marks as searchable contribute to full-text and semantic search. On update, the supplied object replaces the stored payload in full (it is not key-merged); omit it to leave the payload unchanged. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.
    */
   @JsonProperty("payload")
   public Optional<Map<String, Object>> getPayload() {
@@ -144,7 +144,7 @@ public final class RecordRequest {
   }
 
   /**
-   * @return Optional absolute expiry, as an ISO-8601 UTC timestamp. When set, the record is automatically deleted at (or shortly after) this time — removed from search and storage, the same as an explicit delete. Requires the schema to opt in with <code>capabilities.ttlEligible: true</code> (else the request is rejected). Must be at least 10 minutes in the future. Omit to leave the record's expiry unchanged; records have no expiry by default.
+   * @return Optional absolute expiry, as an ISO-8601 UTC timestamp. When set, the record is automatically deleted some time after that moment, so do not use the removal as a timer. It is removed from search and storage, the same as an explicit delete. Requires the schema to opt in with <code>capabilities.ttlEligible: true</code> (else the request is rejected). Must be at least 10 minutes in the future. Omit to leave the record's expiry unchanged; records have no expiry by default.
    */
   @JsonProperty("expiresAt")
   public Optional<String> getExpiresAt() {
@@ -214,7 +214,6 @@ public final class RecordRequest {
 
     private Optional<Long> expectedVersion = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -253,7 +252,7 @@ public final class RecordRequest {
     }
 
     /**
-     * <p>Identifier of the schema to validate against. Optional: omit it and the server resolves the schema from <code>typeName</code> (record types are unique within your account and context); supply it (and omit <code>typeName</code>) to pin a schema and resolve the type from it. Provide <code>typeName</code> or <code>schemaId</code> (at least one); when both are given the server checks that they agree. Immutable after creation and ignored on update.</p>
+     * <p>Identifier of the schema to validate against. Optional: omit it and the server resolves the schema from <code>typeName</code>: the <code>basedOn</code> variant that applies to the record's owner, if there is one, otherwise the type's shared schema. Supply it (and omit <code>typeName</code>) to resolve the type from it. With a scoped credential, a new record's <code>schemaId</code> must be the schema that applies to its owner, or the create is refused with a <code>400</code>; a root API key can pin any schema of the type. Provide <code>typeName</code> or <code>schemaId</code> (at least one); when both are given the server checks that they agree. Immutable after creation and ignored on update.</p>
      */
     @JsonSetter(
         value = "schemaId",
@@ -270,7 +269,7 @@ public final class RecordRequest {
     }
 
     /**
-     * <p>The record's data payload — a JSON object whose structure is validated against the referenced schema. Fields the schema marks as searchable contribute to full-text and semantic search. On update, the supplied object replaces the stored payload in full (it is not key-merged); omit it to leave the payload unchanged.</p>
+     * <p>The record's data payload — a JSON object whose structure is validated against the referenced schema. Fields the schema marks as searchable contribute to full-text and semantic search. On update, the supplied object replaces the stored payload in full (it is not key-merged); omit it to leave the payload unchanged. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.</p>
      */
     @JsonSetter(
         value = "payload",
@@ -389,7 +388,7 @@ public final class RecordRequest {
     }
 
     /**
-     * <p>Optional absolute expiry, as an ISO-8601 UTC timestamp. When set, the record is automatically deleted at (or shortly after) this time — removed from search and storage, the same as an explicit delete. Requires the schema to opt in with <code>capabilities.ttlEligible: true</code> (else the request is rejected). Must be at least 10 minutes in the future. Omit to leave the record's expiry unchanged; records have no expiry by default.</p>
+     * <p>Optional absolute expiry, as an ISO-8601 UTC timestamp. When set, the record is automatically deleted some time after that moment, so do not use the removal as a timer. It is removed from search and storage, the same as an explicit delete. Requires the schema to opt in with <code>capabilities.ttlEligible: true</code> (else the request is rejected). Must be at least 10 minutes in the future. Omit to leave the record's expiry unchanged; records have no expiry by default.</p>
      */
     @JsonSetter(
         value = "expiresAt",
@@ -424,6 +423,14 @@ public final class RecordRequest {
 
     public RecordRequest build() {
       return new RecordRequest(typeName, schemaId, payload, status, folderId, userId, scopes, externalId, indexMode, expiresAt, expectedVersion, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("typeName") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("folderId") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("expiresAt") || key.equalsIgnoreCase("expectedVersion")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

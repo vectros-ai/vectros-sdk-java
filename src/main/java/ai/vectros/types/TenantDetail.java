@@ -155,7 +155,6 @@ public final class TenantDetail {
 
     private Optional<TenantInferenceSection> inference = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -288,6 +287,14 @@ public final class TenantDetail {
 
     public TenantDetail build() {
       return new TenantDetail(id, credits, search, documents, records, history, inference, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("credits") || key.equalsIgnoreCase("search") || key.equalsIgnoreCase("documents") || key.equalsIgnoreCase("records") || key.equalsIgnoreCase("history") || key.equalsIgnoreCase("inference")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -119,7 +119,6 @@ public final class AgentLimits {
 
     private Optional<Integer> maxWrites = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -203,6 +202,14 @@ public final class AgentLimits {
 
     public AgentLimits build() {
       return new AgentLimits(maxSteps, maxTokensPerCall, maxToolCalls, maxWrites, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("maxSteps") || key.equalsIgnoreCase("maxTokensPerCall") || key.equalsIgnoreCase("maxToolCalls") || key.equalsIgnoreCase("maxWrites")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -48,6 +48,16 @@ public final class AppContextRequest {
 
   private final Optional<Integer> selfErasureGraceDays;
 
+  private final Optional<Boolean> excludeUntypedFromPersonExport;
+
+  private final Optional<Boolean> allowSelfExport;
+
+  private final Optional<Boolean> selfExportMasksSensitive;
+
+  private final Optional<Boolean> selfExportReadyEmail;
+
+  private final Optional<Boolean> selfExportReadyEmailOptional;
+
   private final Optional<Integer> recoveryWindowDays;
 
   private final Optional<List<String>> identityProjectionClaims;
@@ -58,8 +68,11 @@ public final class AppContextRequest {
       Optional<String> description, Optional<String> companyName, Optional<String> meteringAxis,
       Optional<Integer> principalBurstLimit, Optional<Integer> principalUsageCap,
       Optional<Boolean> readAccessLogDefault, Optional<Boolean> allowSelfErasure,
-      Optional<Integer> selfErasureGraceDays, Optional<Integer> recoveryWindowDays,
-      Optional<List<String>> identityProjectionClaims, Map<String, Object> additionalProperties) {
+      Optional<Integer> selfErasureGraceDays, Optional<Boolean> excludeUntypedFromPersonExport,
+      Optional<Boolean> allowSelfExport, Optional<Boolean> selfExportMasksSensitive,
+      Optional<Boolean> selfExportReadyEmail, Optional<Boolean> selfExportReadyEmailOptional,
+      Optional<Integer> recoveryWindowDays, Optional<List<String>> identityProjectionClaims,
+      Map<String, Object> additionalProperties) {
     this.contextId = contextId;
     this.name = name;
     this.description = description;
@@ -70,6 +83,11 @@ public final class AppContextRequest {
     this.readAccessLogDefault = readAccessLogDefault;
     this.allowSelfErasure = allowSelfErasure;
     this.selfErasureGraceDays = selfErasureGraceDays;
+    this.excludeUntypedFromPersonExport = excludeUntypedFromPersonExport;
+    this.allowSelfExport = allowSelfExport;
+    this.selfExportMasksSensitive = selfExportMasksSensitive;
+    this.selfExportReadyEmail = selfExportReadyEmail;
+    this.selfExportReadyEmailOptional = selfExportReadyEmailOptional;
     this.recoveryWindowDays = recoveryWindowDays;
     this.identityProjectionClaims = identityProjectionClaims;
     this.additionalProperties = additionalProperties;
@@ -156,6 +174,46 @@ public final class AppContextRequest {
   }
 
   /**
+   * @return When true, this context's untyped documents and its folders are left out of person-level exports (a typed document follows its schema's <code>excludeFromPersonExport</code>). A subject export (<code>POST /v1/admin/export</code> with <code>scope: subject</code>) leaves them out unless the request sets <code>includeExcludedFromPersonExport</code>. Applied when the context is created, and on update and <code>?upsert=true</code> (a create that finds the context already exists changes nothing); omit it to keep the current value. Changing it needs a root API key or the provisioning capability; sending the current value back is accepted from any caller allowed to update the context.
+   */
+  @JsonProperty("excludeUntypedFromPersonExport")
+  public Optional<Boolean> getExcludeUntypedFromPersonExport() {
+    return excludeUntypedFromPersonExport;
+  }
+
+  /**
+   * @return Whether the signed-in end users of this context's app can export their own data (<code>POST /v1/me/export</code>). Off by default. Applied when the context is created, and on update and <code>?upsert=true</code> (a create that finds the context already exists changes nothing); omit it to keep the current value. Changing it needs a root API key or the provisioning capability; sending the current value back is accepted from any caller allowed to update the context.
+   */
+  @JsonProperty("allowSelfExport")
+  public Optional<Boolean> getAllowSelfExport() {
+    return allowSelfExport;
+  }
+
+  /**
+   * @return When true, an end user's own export (<code>POST /v1/me/export</code>) masks their sensitive fields. Off by default: the export shows the person their own data in full. Applied like <code>allowSelfExport</code>.
+   */
+  @JsonProperty("selfExportMasksSensitive")
+  public Optional<Boolean> getSelfExportMasksSensitive() {
+    return selfExportMasksSensitive;
+  }
+
+  /**
+   * @return Whether Vectros emails an end user when their own export (<code>POST /v1/me/export</code>) is ready. On by default. Set it to false if your app tells its users itself: no export from this app is then emailed, and a request cannot turn the email back on. Set like <code>allowSelfExport</code>.
+   */
+  @JsonProperty("selfExportReadyEmail")
+  public Optional<Boolean> getSelfExportReadyEmail() {
+    return selfExportReadyEmail;
+  }
+
+  /**
+   * @return Whether a request to <code>POST /v1/me/export</code> may turn off the ready email for that one export (<code>readyEmail: false</code>). Off by default: such a request still starts the export, and the email is sent. Set like <code>allowSelfExport</code>.
+   */
+  @JsonProperty("selfExportReadyEmailOptional")
+  public Optional<Boolean> getSelfExportReadyEmailOptional() {
+    return selfExportReadyEmailOptional;
+  }
+
+  /**
    * @return How many days a replaced or deleted copy of this app context's stored objects is kept for recovery: record and document payloads, document text revisions, uploaded files and their extracted text. One of 0, 35, 90, 180 or 365; 0 keeps no recovery copy (a replaced or deleted object is removed by the next lifecycle run, usually within a day or two; database rows, including small inline bodies, are still covered by the platform's database backups). A schema's own setting overrides it; unset, the context inherits the account's setting, then 35 days. Fixed when each object is written: changing it never affects objects already stored. Applied on create, update and <code>?upsert=true</code>. On update, leaving it out and sending <code>null</code> both keep the current value, as for the context's other optional settings: the context's own value is removed in the developer portal, or set to the account's value (which then stays fixed if the account's value changes). Lengthening it needs only <code>app-contexts:u</code>; shortening it, or setting a shorter value than the one inherited, needs the account owner (a root API key, or the developer portal) and is otherwise refused with errorCode <code>RECOVERY_WINDOW_OWNER_ONLY</code>.
    */
   @JsonProperty("recoveryWindowDays")
@@ -164,7 +222,7 @@ public final class AppContextRequest {
   }
 
   /**
-   * @return Declares which golden IdP-asserted identity claim names (from your issuer's <code>capturedClaims</code>) get projected, read-only, onto access profiles in this context. Each time a member signs in to this app context through its identity provider, their profile here is brought in line with this list and with the claims the provider asserts at that sign-in: a changed value is updated, a newly declared name is added, and a name you stop declaring, or the provider stops asserting, is removed. A profile changes at its member's next sign-in to this app context, not before; a profile whose member never signs in here keeps the values it was given, and an invited member has none until they accept and sign in. When creating, omit it to declare none. When the context already exists, it is applied only with <code>?upsert=true</code> (otherwise the existing context is returned unchanged); when updating, or with <code>?upsert=true</code>, omit it to keep the current declaration. Send an empty list to project nothing: each profile's projection is removed at its member's next sign-in here. <strong>Requires the platform provisioning capability</strong> (the same authority your bootstrap credential already uses to declare namespaces and register trusted issuers) — an ordinary <code>app-contexts:u</code> credential may rename its own context but may not opt it into projecting IdP-golden identity data. Sending this field without that capability is refused even when the context already exists and nothing would be applied.
+   * @return Declares which identity claim names asserted by your identity provider (from your issuer's <code>capturedClaims</code>) get projected, read-only, onto access profiles in this context. Each time a member signs in to this app context through its identity provider, their profile here is brought in line with this list and with the claims the provider asserts at that sign-in: a changed value is updated, a newly declared name is added, and a name you stop declaring, or the provider stops asserting, is removed. A profile changes at its member's next sign-in to this app context, not before; a profile whose member never signs in here keeps the values it was given, and an invited member has none until they accept and sign in. When creating, omit it to declare none. When the context already exists, it is applied only with <code>?upsert=true</code> (otherwise the existing context is returned unchanged); when updating, or with <code>?upsert=true</code>, omit it to keep the current declaration. Send an empty list to project nothing: each profile's projection is removed at its member's next sign-in here. <strong>Requires the platform provisioning capability</strong> (the same authority your bootstrap credential already uses to declare namespaces and register trusted issuers) — an ordinary <code>app-contexts:u</code> credential may rename its own context but may not opt it into projecting identity data from the provider. Sending this field without that capability is refused even when the context already exists and nothing would be applied.
    */
   @JsonProperty("identityProjectionClaims")
   public Optional<List<String>> getIdentityProjectionClaims() {
@@ -183,12 +241,12 @@ public final class AppContextRequest {
   }
 
   private boolean equalTo(AppContextRequest other) {
-    return contextId.equals(other.contextId) && name.equals(other.name) && description.equals(other.description) && companyName.equals(other.companyName) && meteringAxis.equals(other.meteringAxis) && principalBurstLimit.equals(other.principalBurstLimit) && principalUsageCap.equals(other.principalUsageCap) && readAccessLogDefault.equals(other.readAccessLogDefault) && allowSelfErasure.equals(other.allowSelfErasure) && selfErasureGraceDays.equals(other.selfErasureGraceDays) && recoveryWindowDays.equals(other.recoveryWindowDays) && identityProjectionClaims.equals(other.identityProjectionClaims);
+    return contextId.equals(other.contextId) && name.equals(other.name) && description.equals(other.description) && companyName.equals(other.companyName) && meteringAxis.equals(other.meteringAxis) && principalBurstLimit.equals(other.principalBurstLimit) && principalUsageCap.equals(other.principalUsageCap) && readAccessLogDefault.equals(other.readAccessLogDefault) && allowSelfErasure.equals(other.allowSelfErasure) && selfErasureGraceDays.equals(other.selfErasureGraceDays) && excludeUntypedFromPersonExport.equals(other.excludeUntypedFromPersonExport) && allowSelfExport.equals(other.allowSelfExport) && selfExportMasksSensitive.equals(other.selfExportMasksSensitive) && selfExportReadyEmail.equals(other.selfExportReadyEmail) && selfExportReadyEmailOptional.equals(other.selfExportReadyEmailOptional) && recoveryWindowDays.equals(other.recoveryWindowDays) && identityProjectionClaims.equals(other.identityProjectionClaims);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.contextId, this.name, this.description, this.companyName, this.meteringAxis, this.principalBurstLimit, this.principalUsageCap, this.readAccessLogDefault, this.allowSelfErasure, this.selfErasureGraceDays, this.recoveryWindowDays, this.identityProjectionClaims);
+    return Objects.hash(this.contextId, this.name, this.description, this.companyName, this.meteringAxis, this.principalBurstLimit, this.principalUsageCap, this.readAccessLogDefault, this.allowSelfErasure, this.selfErasureGraceDays, this.excludeUntypedFromPersonExport, this.allowSelfExport, this.selfExportMasksSensitive, this.selfExportReadyEmail, this.selfExportReadyEmailOptional, this.recoveryWindowDays, this.identityProjectionClaims);
   }
 
   @java.lang.Override
@@ -224,11 +282,20 @@ public final class AppContextRequest {
 
     private Optional<Integer> selfErasureGraceDays = Optional.empty();
 
+    private Optional<Boolean> excludeUntypedFromPersonExport = Optional.empty();
+
+    private Optional<Boolean> allowSelfExport = Optional.empty();
+
+    private Optional<Boolean> selfExportMasksSensitive = Optional.empty();
+
+    private Optional<Boolean> selfExportReadyEmail = Optional.empty();
+
+    private Optional<Boolean> selfExportReadyEmailOptional = Optional.empty();
+
     private Optional<Integer> recoveryWindowDays = Optional.empty();
 
     private Optional<List<String>> identityProjectionClaims = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -245,6 +312,11 @@ public final class AppContextRequest {
       readAccessLogDefault(other.getReadAccessLogDefault());
       allowSelfErasure(other.getAllowSelfErasure());
       selfErasureGraceDays(other.getSelfErasureGraceDays());
+      excludeUntypedFromPersonExport(other.getExcludeUntypedFromPersonExport());
+      allowSelfExport(other.getAllowSelfExport());
+      selfExportMasksSensitive(other.getSelfExportMasksSensitive());
+      selfExportReadyEmail(other.getSelfExportReadyEmail());
+      selfExportReadyEmailOptional(other.getSelfExportReadyEmailOptional());
       recoveryWindowDays(other.getRecoveryWindowDays());
       identityProjectionClaims(other.getIdentityProjectionClaims());
       return this;
@@ -421,6 +493,92 @@ public final class AppContextRequest {
     }
 
     /**
+     * <p>When true, this context's untyped documents and its folders are left out of person-level exports (a typed document follows its schema's <code>excludeFromPersonExport</code>). A subject export (<code>POST /v1/admin/export</code> with <code>scope: subject</code>) leaves them out unless the request sets <code>includeExcludedFromPersonExport</code>. Applied when the context is created, and on update and <code>?upsert=true</code> (a create that finds the context already exists changes nothing); omit it to keep the current value. Changing it needs a root API key or the provisioning capability; sending the current value back is accepted from any caller allowed to update the context.</p>
+     */
+    @JsonSetter(
+        value = "excludeUntypedFromPersonExport",
+        nulls = Nulls.SKIP
+    )
+    public Builder excludeUntypedFromPersonExport(
+        Optional<Boolean> excludeUntypedFromPersonExport) {
+      this.excludeUntypedFromPersonExport = excludeUntypedFromPersonExport;
+      return this;
+    }
+
+    public Builder excludeUntypedFromPersonExport(Boolean excludeUntypedFromPersonExport) {
+      this.excludeUntypedFromPersonExport = Optional.ofNullable(excludeUntypedFromPersonExport);
+      return this;
+    }
+
+    /**
+     * <p>Whether the signed-in end users of this context's app can export their own data (<code>POST /v1/me/export</code>). Off by default. Applied when the context is created, and on update and <code>?upsert=true</code> (a create that finds the context already exists changes nothing); omit it to keep the current value. Changing it needs a root API key or the provisioning capability; sending the current value back is accepted from any caller allowed to update the context.</p>
+     */
+    @JsonSetter(
+        value = "allowSelfExport",
+        nulls = Nulls.SKIP
+    )
+    public Builder allowSelfExport(Optional<Boolean> allowSelfExport) {
+      this.allowSelfExport = allowSelfExport;
+      return this;
+    }
+
+    public Builder allowSelfExport(Boolean allowSelfExport) {
+      this.allowSelfExport = Optional.ofNullable(allowSelfExport);
+      return this;
+    }
+
+    /**
+     * <p>When true, an end user's own export (<code>POST /v1/me/export</code>) masks their sensitive fields. Off by default: the export shows the person their own data in full. Applied like <code>allowSelfExport</code>.</p>
+     */
+    @JsonSetter(
+        value = "selfExportMasksSensitive",
+        nulls = Nulls.SKIP
+    )
+    public Builder selfExportMasksSensitive(Optional<Boolean> selfExportMasksSensitive) {
+      this.selfExportMasksSensitive = selfExportMasksSensitive;
+      return this;
+    }
+
+    public Builder selfExportMasksSensitive(Boolean selfExportMasksSensitive) {
+      this.selfExportMasksSensitive = Optional.ofNullable(selfExportMasksSensitive);
+      return this;
+    }
+
+    /**
+     * <p>Whether Vectros emails an end user when their own export (<code>POST /v1/me/export</code>) is ready. On by default. Set it to false if your app tells its users itself: no export from this app is then emailed, and a request cannot turn the email back on. Set like <code>allowSelfExport</code>.</p>
+     */
+    @JsonSetter(
+        value = "selfExportReadyEmail",
+        nulls = Nulls.SKIP
+    )
+    public Builder selfExportReadyEmail(Optional<Boolean> selfExportReadyEmail) {
+      this.selfExportReadyEmail = selfExportReadyEmail;
+      return this;
+    }
+
+    public Builder selfExportReadyEmail(Boolean selfExportReadyEmail) {
+      this.selfExportReadyEmail = Optional.ofNullable(selfExportReadyEmail);
+      return this;
+    }
+
+    /**
+     * <p>Whether a request to <code>POST /v1/me/export</code> may turn off the ready email for that one export (<code>readyEmail: false</code>). Off by default: such a request still starts the export, and the email is sent. Set like <code>allowSelfExport</code>.</p>
+     */
+    @JsonSetter(
+        value = "selfExportReadyEmailOptional",
+        nulls = Nulls.SKIP
+    )
+    public Builder selfExportReadyEmailOptional(Optional<Boolean> selfExportReadyEmailOptional) {
+      this.selfExportReadyEmailOptional = selfExportReadyEmailOptional;
+      return this;
+    }
+
+    public Builder selfExportReadyEmailOptional(Boolean selfExportReadyEmailOptional) {
+      this.selfExportReadyEmailOptional = Optional.ofNullable(selfExportReadyEmailOptional);
+      return this;
+    }
+
+    /**
      * <p>How many days a replaced or deleted copy of this app context's stored objects is kept for recovery: record and document payloads, document text revisions, uploaded files and their extracted text. One of 0, 35, 90, 180 or 365; 0 keeps no recovery copy (a replaced or deleted object is removed by the next lifecycle run, usually within a day or two; database rows, including small inline bodies, are still covered by the platform's database backups). A schema's own setting overrides it; unset, the context inherits the account's setting, then 35 days. Fixed when each object is written: changing it never affects objects already stored. Applied on create, update and <code>?upsert=true</code>. On update, leaving it out and sending <code>null</code> both keep the current value, as for the context's other optional settings: the context's own value is removed in the developer portal, or set to the account's value (which then stays fixed if the account's value changes). Lengthening it needs only <code>app-contexts:u</code>; shortening it, or setting a shorter value than the one inherited, needs the account owner (a root API key, or the developer portal) and is otherwise refused with errorCode <code>RECOVERY_WINDOW_OWNER_ONLY</code>.</p>
      */
     @JsonSetter(
@@ -438,7 +596,7 @@ public final class AppContextRequest {
     }
 
     /**
-     * <p>Declares which golden IdP-asserted identity claim names (from your issuer's <code>capturedClaims</code>) get projected, read-only, onto access profiles in this context. Each time a member signs in to this app context through its identity provider, their profile here is brought in line with this list and with the claims the provider asserts at that sign-in: a changed value is updated, a newly declared name is added, and a name you stop declaring, or the provider stops asserting, is removed. A profile changes at its member's next sign-in to this app context, not before; a profile whose member never signs in here keeps the values it was given, and an invited member has none until they accept and sign in. When creating, omit it to declare none. When the context already exists, it is applied only with <code>?upsert=true</code> (otherwise the existing context is returned unchanged); when updating, or with <code>?upsert=true</code>, omit it to keep the current declaration. Send an empty list to project nothing: each profile's projection is removed at its member's next sign-in here. <strong>Requires the platform provisioning capability</strong> (the same authority your bootstrap credential already uses to declare namespaces and register trusted issuers) — an ordinary <code>app-contexts:u</code> credential may rename its own context but may not opt it into projecting IdP-golden identity data. Sending this field without that capability is refused even when the context already exists and nothing would be applied.</p>
+     * <p>Declares which identity claim names asserted by your identity provider (from your issuer's <code>capturedClaims</code>) get projected, read-only, onto access profiles in this context. Each time a member signs in to this app context through its identity provider, their profile here is brought in line with this list and with the claims the provider asserts at that sign-in: a changed value is updated, a newly declared name is added, and a name you stop declaring, or the provider stops asserting, is removed. A profile changes at its member's next sign-in to this app context, not before; a profile whose member never signs in here keeps the values it was given, and an invited member has none until they accept and sign in. When creating, omit it to declare none. When the context already exists, it is applied only with <code>?upsert=true</code> (otherwise the existing context is returned unchanged); when updating, or with <code>?upsert=true</code>, omit it to keep the current declaration. Send an empty list to project nothing: each profile's projection is removed at its member's next sign-in here. <strong>Requires the platform provisioning capability</strong> (the same authority your bootstrap credential already uses to declare namespaces and register trusted issuers) — an ordinary <code>app-contexts:u</code> credential may rename its own context but may not opt it into projecting identity data from the provider. Sending this field without that capability is refused even when the context already exists and nothing would be applied.</p>
      */
     @JsonSetter(
         value = "identityProjectionClaims",
@@ -455,7 +613,15 @@ public final class AppContextRequest {
     }
 
     public AppContextRequest build() {
-      return new AppContextRequest(contextId, name, description, companyName, meteringAxis, principalBurstLimit, principalUsageCap, readAccessLogDefault, allowSelfErasure, selfErasureGraceDays, recoveryWindowDays, identityProjectionClaims, additionalProperties);
+      return new AppContextRequest(contextId, name, description, companyName, meteringAxis, principalBurstLimit, principalUsageCap, readAccessLogDefault, allowSelfErasure, selfErasureGraceDays, excludeUntypedFromPersonExport, allowSelfExport, selfExportMasksSensitive, selfExportReadyEmail, selfExportReadyEmailOptional, recoveryWindowDays, identityProjectionClaims, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("companyName") || key.equalsIgnoreCase("meteringAxis") || key.equalsIgnoreCase("principalBurstLimit") || key.equalsIgnoreCase("principalUsageCap") || key.equalsIgnoreCase("readAccessLogDefault") || key.equalsIgnoreCase("allowSelfErasure") || key.equalsIgnoreCase("selfErasureGraceDays") || key.equalsIgnoreCase("excludeUntypedFromPersonExport") || key.equalsIgnoreCase("allowSelfExport") || key.equalsIgnoreCase("selfExportMasksSensitive") || key.equalsIgnoreCase("selfExportReadyEmail") || key.equalsIgnoreCase("selfExportReadyEmailOptional") || key.equalsIgnoreCase("recoveryWindowDays") || key.equalsIgnoreCase("identityProjectionClaims")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

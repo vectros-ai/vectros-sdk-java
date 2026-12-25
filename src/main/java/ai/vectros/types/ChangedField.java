@@ -27,14 +27,14 @@ import java.util.Optional;
 public final class ChangedField {
   private final Optional<String> name;
 
-  private final Optional<Map<String, Object>> sourceVal;
+  private final Optional<Object> sourceVal;
 
-  private final Optional<Map<String, Object>> targetVal;
+  private final Optional<Object> targetVal;
 
   private final Map<String, Object> additionalProperties;
 
-  private ChangedField(Optional<String> name, Optional<Map<String, Object>> sourceVal,
-      Optional<Map<String, Object>> targetVal, Map<String, Object> additionalProperties) {
+  private ChangedField(Optional<String> name, Optional<Object> sourceVal,
+      Optional<Object> targetVal, Map<String, Object> additionalProperties) {
     this.name = name;
     this.sourceVal = sourceVal;
     this.targetVal = targetVal;
@@ -53,7 +53,7 @@ public final class ChangedField {
    * @return Field value before the change (type depends on the field).
    */
   @JsonProperty("sourceVal")
-  public Optional<Map<String, Object>> getSourceVal() {
+  public Optional<Object> getSourceVal() {
     return sourceVal;
   }
 
@@ -61,7 +61,7 @@ public final class ChangedField {
    * @return Field value after the change (type depends on the field).
    */
   @JsonProperty("targetVal")
-  public Optional<Map<String, Object>> getTargetVal() {
+  public Optional<Object> getTargetVal() {
     return targetVal;
   }
 
@@ -100,11 +100,10 @@ public final class ChangedField {
   public static final class Builder {
     private Optional<String> name = Optional.empty();
 
-    private Optional<Map<String, Object>> sourceVal = Optional.empty();
+    private Optional<Object> sourceVal = Optional.empty();
 
-    private Optional<Map<String, Object>> targetVal = Optional.empty();
+    private Optional<Object> targetVal = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -141,12 +140,12 @@ public final class ChangedField {
         value = "sourceVal",
         nulls = Nulls.SKIP
     )
-    public Builder sourceVal(Optional<Map<String, Object>> sourceVal) {
+    public Builder sourceVal(Optional<Object> sourceVal) {
       this.sourceVal = sourceVal;
       return this;
     }
 
-    public Builder sourceVal(Map<String, Object> sourceVal) {
+    public Builder sourceVal(Object sourceVal) {
       this.sourceVal = Optional.ofNullable(sourceVal);
       return this;
     }
@@ -158,18 +157,26 @@ public final class ChangedField {
         value = "targetVal",
         nulls = Nulls.SKIP
     )
-    public Builder targetVal(Optional<Map<String, Object>> targetVal) {
+    public Builder targetVal(Optional<Object> targetVal) {
       this.targetVal = targetVal;
       return this;
     }
 
-    public Builder targetVal(Map<String, Object> targetVal) {
+    public Builder targetVal(Object targetVal) {
       this.targetVal = Optional.ofNullable(targetVal);
       return this;
     }
 
     public ChangedField build() {
       return new ChangedField(name, sourceVal, targetVal, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("name") || key.equalsIgnoreCase("sourceVal") || key.equalsIgnoreCase("targetVal")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

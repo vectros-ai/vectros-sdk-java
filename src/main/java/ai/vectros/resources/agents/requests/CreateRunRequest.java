@@ -190,7 +190,6 @@ public final class CreateRunRequest {
 
     private Optional<String> idempotencyKey = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -208,7 +207,6 @@ public final class CreateRunRequest {
     }
 
     /**
-     * <p>The stored agent to run.</p>
      * <p>The stored agent to run.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -310,6 +308,14 @@ public final class CreateRunRequest {
     @java.lang.Override
     public CreateRunRequest build() {
       return new CreateRunRequest(idempotencyKey, agentId, agentVersion, input, budget, readOnly, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("agentId") || key.equalsIgnoreCase("agentVersion") || key.equalsIgnoreCase("input") || key.equalsIgnoreCase("budget") || key.equalsIgnoreCase("readOnly")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

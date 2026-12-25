@@ -118,7 +118,6 @@ public final class IngestEntry {
 
     private Optional<Long> creditsMilli = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -202,6 +201,14 @@ public final class IngestEntry {
 
     public IngestEntry build() {
       return new IngestEntry(count, bytes, credits, creditsMilli, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("count") || key.equalsIgnoreCase("bytes") || key.equalsIgnoreCase("credits") || key.equalsIgnoreCase("creditsMilli")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

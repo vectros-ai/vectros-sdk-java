@@ -142,7 +142,6 @@ public final class RegionPricing {
 
     private boolean globalAvailable;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -173,7 +172,6 @@ public final class RegionPricing {
 
     /**
      * <p>Multiplier that turns the base rate into the US rate (1.0 or greater). A value of 1.0 means the US and base rates are equal — no premium.</p>
-     * <p>Multiplier that turns the base rate into the US rate (1.0 or greater). A value of 1.0 means the US and base rates are equal — no premium.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -184,7 +182,6 @@ public final class RegionPricing {
     }
 
     /**
-     * <p>Whether the model is available when you opt into global data residency. A model that is offered only in US regions is still served from there.</p>
      * <p>Whether the model is available when you opt into global data residency. A model that is offered only in US regions is still served from there.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -198,6 +195,14 @@ public final class RegionPricing {
     @java.lang.Override
     public RegionPricing build() {
       return new RegionPricing(base, us, regionPremiumFactor, globalAvailable, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("base") || key.equalsIgnoreCase("us") || key.equalsIgnoreCase("regionPremiumFactor") || key.equalsIgnoreCase("globalAvailable")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

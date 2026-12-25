@@ -35,15 +35,13 @@ public final class ReadAccessLogResponse {
 
   private final Optional<String> callerKeyId;
 
-  private final Optional<ReadAccessLogResponseAction> action;
+  private final Optional<String> action;
 
   private final Optional<String> resourceType;
 
   private final Optional<String> resourceId;
 
   private final Optional<Boolean> revealedSensitive;
-
-  private final Optional<String> auditDisposition;
 
   private final Optional<String> retainUntil;
 
@@ -61,9 +59,8 @@ public final class ReadAccessLogResponse {
 
   private ReadAccessLogResponse(Optional<String> id, Optional<String> contextId,
       Optional<List<ReadAccessSubject>> subjects, Optional<String> callerKeyId,
-      Optional<ReadAccessLogResponseAction> action, Optional<String> resourceType,
-      Optional<String> resourceId, Optional<Boolean> revealedSensitive,
-      Optional<String> auditDisposition, Optional<String> retainUntil,
+      Optional<String> action, Optional<String> resourceType, Optional<String> resourceId,
+      Optional<Boolean> revealedSensitive, Optional<String> retainUntil,
       Optional<String> recipientRef, Optional<String> destinationAlias,
       Optional<String> destinationHost, Optional<ActingViaResponse> actingVia,
       Optional<String> createdAt, Map<String, Object> additionalProperties) {
@@ -75,7 +72,6 @@ public final class ReadAccessLogResponse {
     this.resourceType = resourceType;
     this.resourceId = resourceId;
     this.revealedSensitive = revealedSensitive;
-    this.auditDisposition = auditDisposition;
     this.retainUntil = retainUntil;
     this.recipientRef = recipientRef;
     this.destinationAlias = destinationAlias;
@@ -118,10 +114,10 @@ public final class ReadAccessLogResponse {
   }
 
   /**
-   * @return What the caller did: <code>read</code> (a single fetch, including a read of the version history of a record, document, entity, user or folder, and a create that returned one that already existed), <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code> (a data export that revealed sensitive values: one entry per exported context, <code>resourceType</code> <code>export</code> and the export job id as <code>resourceId</code>; a subject export's entries name the person, a tenant or context export's name no subject).
+   * @return What the caller did: <code>read</code> (a single fetch, including a read of the version history of a record, document, entity, user or folder, and a create that returned one that already existed), <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code> (a data export that revealed sensitive values: one entry per exported context, <code>resourceType</code> <code>export</code> and the export job id as <code>resourceId</code>; a subject export's entries name the person, a tenant or context export's name no subject), or <code>aggregate</code> (a count or aggregate over a record type: one entry per call, naming no subject, with the record type as <code>resourceType</code> and the match, owner filter and aggregates, by field name and never by value, as <code>resourceId</code>).
    */
   @JsonProperty("action")
-  public Optional<ReadAccessLogResponseAction> getAction() {
+  public Optional<String> getAction() {
     return action;
   }
 
@@ -150,15 +146,7 @@ public final class ReadAccessLogResponse {
   }
 
   /**
-   * @return The retention disposition this row was recorded under: <code>retain</code>, <code>retain-redacted</code>, or <code>delete</code>.
-   */
-  @JsonProperty("auditDisposition")
-  public Optional<String> getAuditDisposition() {
-    return auditDisposition;
-  }
-
-  /**
-   * @return The earliest this row may be disposed of, recorded at write time (ISO-8601 UTC). The retention purge removes a row only when your current retention disposition is <code>delete</code> and its retention time has passed; a row is also removed when its app context or account is deleted. Null when no retention duration was set at write time; such a row is then held to at least the platform default (about 7 years) if you later choose <code>delete</code>.
+   * @return The earliest this row may be disposed of, recorded at write time (ISO-8601 UTC). The retention purge removes a row once its retention time has passed, unless your retention setting keeps records (<code>retain</code>); a row is also removed when its app context or account is deleted. Null when no retention duration was set at write time; such a row is then held to at least the platform default (about 7 years).
    */
   @JsonProperty("retainUntil")
   public Optional<String> getRetainUntil() {
@@ -214,12 +202,12 @@ public final class ReadAccessLogResponse {
   }
 
   private boolean equalTo(ReadAccessLogResponse other) {
-    return id.equals(other.id) && contextId.equals(other.contextId) && subjects.equals(other.subjects) && callerKeyId.equals(other.callerKeyId) && action.equals(other.action) && resourceType.equals(other.resourceType) && resourceId.equals(other.resourceId) && revealedSensitive.equals(other.revealedSensitive) && auditDisposition.equals(other.auditDisposition) && retainUntil.equals(other.retainUntil) && recipientRef.equals(other.recipientRef) && destinationAlias.equals(other.destinationAlias) && destinationHost.equals(other.destinationHost) && actingVia.equals(other.actingVia) && createdAt.equals(other.createdAt);
+    return id.equals(other.id) && contextId.equals(other.contextId) && subjects.equals(other.subjects) && callerKeyId.equals(other.callerKeyId) && action.equals(other.action) && resourceType.equals(other.resourceType) && resourceId.equals(other.resourceId) && revealedSensitive.equals(other.revealedSensitive) && retainUntil.equals(other.retainUntil) && recipientRef.equals(other.recipientRef) && destinationAlias.equals(other.destinationAlias) && destinationHost.equals(other.destinationHost) && actingVia.equals(other.actingVia) && createdAt.equals(other.createdAt);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.id, this.contextId, this.subjects, this.callerKeyId, this.action, this.resourceType, this.resourceId, this.revealedSensitive, this.auditDisposition, this.retainUntil, this.recipientRef, this.destinationAlias, this.destinationHost, this.actingVia, this.createdAt);
+    return Objects.hash(this.id, this.contextId, this.subjects, this.callerKeyId, this.action, this.resourceType, this.resourceId, this.revealedSensitive, this.retainUntil, this.recipientRef, this.destinationAlias, this.destinationHost, this.actingVia, this.createdAt);
   }
 
   @java.lang.Override
@@ -243,15 +231,13 @@ public final class ReadAccessLogResponse {
 
     private Optional<String> callerKeyId = Optional.empty();
 
-    private Optional<ReadAccessLogResponseAction> action = Optional.empty();
+    private Optional<String> action = Optional.empty();
 
     private Optional<String> resourceType = Optional.empty();
 
     private Optional<String> resourceId = Optional.empty();
 
     private Optional<Boolean> revealedSensitive = Optional.empty();
-
-    private Optional<String> auditDisposition = Optional.empty();
 
     private Optional<String> retainUntil = Optional.empty();
 
@@ -265,7 +251,6 @@ public final class ReadAccessLogResponse {
 
     private Optional<String> createdAt = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -280,7 +265,6 @@ public final class ReadAccessLogResponse {
       resourceType(other.getResourceType());
       resourceId(other.getResourceId());
       revealedSensitive(other.getRevealedSensitive());
-      auditDisposition(other.getAuditDisposition());
       retainUntil(other.getRetainUntil());
       recipientRef(other.getRecipientRef());
       destinationAlias(other.getDestinationAlias());
@@ -359,18 +343,18 @@ public final class ReadAccessLogResponse {
     }
 
     /**
-     * <p>What the caller did: <code>read</code> (a single fetch, including a read of the version history of a record, document, entity, user or folder, and a create that returned one that already existed), <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code> (a data export that revealed sensitive values: one entry per exported context, <code>resourceType</code> <code>export</code> and the export job id as <code>resourceId</code>; a subject export's entries name the person, a tenant or context export's name no subject).</p>
+     * <p>What the caller did: <code>read</code> (a single fetch, including a read of the version history of a record, document, entity, user or folder, and a create that returned one that already existed), <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code> (a data export that revealed sensitive values: one entry per exported context, <code>resourceType</code> <code>export</code> and the export job id as <code>resourceId</code>; a subject export's entries name the person, a tenant or context export's name no subject), or <code>aggregate</code> (a count or aggregate over a record type: one entry per call, naming no subject, with the record type as <code>resourceType</code> and the match, owner filter and aggregates, by field name and never by value, as <code>resourceId</code>).</p>
      */
     @JsonSetter(
         value = "action",
         nulls = Nulls.SKIP
     )
-    public Builder action(Optional<ReadAccessLogResponseAction> action) {
+    public Builder action(Optional<String> action) {
       this.action = action;
       return this;
     }
 
-    public Builder action(ReadAccessLogResponseAction action) {
+    public Builder action(String action) {
       this.action = Optional.ofNullable(action);
       return this;
     }
@@ -427,24 +411,7 @@ public final class ReadAccessLogResponse {
     }
 
     /**
-     * <p>The retention disposition this row was recorded under: <code>retain</code>, <code>retain-redacted</code>, or <code>delete</code>.</p>
-     */
-    @JsonSetter(
-        value = "auditDisposition",
-        nulls = Nulls.SKIP
-    )
-    public Builder auditDisposition(Optional<String> auditDisposition) {
-      this.auditDisposition = auditDisposition;
-      return this;
-    }
-
-    public Builder auditDisposition(String auditDisposition) {
-      this.auditDisposition = Optional.ofNullable(auditDisposition);
-      return this;
-    }
-
-    /**
-     * <p>The earliest this row may be disposed of, recorded at write time (ISO-8601 UTC). The retention purge removes a row only when your current retention disposition is <code>delete</code> and its retention time has passed; a row is also removed when its app context or account is deleted. Null when no retention duration was set at write time; such a row is then held to at least the platform default (about 7 years) if you later choose <code>delete</code>.</p>
+     * <p>The earliest this row may be disposed of, recorded at write time (ISO-8601 UTC). The retention purge removes a row once its retention time has passed, unless your retention setting keeps records (<code>retain</code>); a row is also removed when its app context or account is deleted. Null when no retention duration was set at write time; such a row is then held to at least the platform default (about 7 years).</p>
      */
     @JsonSetter(
         value = "retainUntil",
@@ -543,7 +510,15 @@ public final class ReadAccessLogResponse {
     }
 
     public ReadAccessLogResponse build() {
-      return new ReadAccessLogResponse(id, contextId, subjects, callerKeyId, action, resourceType, resourceId, revealedSensitive, auditDisposition, retainUntil, recipientRef, destinationAlias, destinationHost, actingVia, createdAt, additionalProperties);
+      return new ReadAccessLogResponse(id, contextId, subjects, callerKeyId, action, resourceType, resourceId, revealedSensitive, retainUntil, recipientRef, destinationAlias, destinationHost, actingVia, createdAt, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("subjects") || key.equalsIgnoreCase("callerKeyId") || key.equalsIgnoreCase("action") || key.equalsIgnoreCase("resourceType") || key.equalsIgnoreCase("resourceId") || key.equalsIgnoreCase("revealedSensitive") || key.equalsIgnoreCase("retainUntil") || key.equalsIgnoreCase("recipientRef") || key.equalsIgnoreCase("destinationAlias") || key.equalsIgnoreCase("destinationHost") || key.equalsIgnoreCase("actingVia") || key.equalsIgnoreCase("createdAt")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

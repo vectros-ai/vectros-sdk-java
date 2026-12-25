@@ -14,7 +14,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import java.lang.Long;
+import java.lang.Integer;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -46,7 +46,7 @@ public final class LookupDocumentsRequest {
 
   private final Optional<String> startFrom;
 
-  private final Optional<Long> limit;
+  private final Optional<Integer> limit;
 
   private final Optional<LookupDocumentsRequestOrder> order;
 
@@ -59,7 +59,7 @@ public final class LookupDocumentsRequest {
   private LookupDocumentsRequest(String type, String field, Optional<String> value,
       Optional<String> from, Optional<String> to, Optional<String> prefix,
       Optional<String> sortFrom, Optional<String> sortTo, Optional<String> startFrom,
-      Optional<Long> limit, Optional<LookupDocumentsRequestOrder> order, Optional<String> userId,
+      Optional<Integer> limit, Optional<LookupDocumentsRequestOrder> order, Optional<String> userId,
       Optional<String> scope, Map<String, Object> additionalProperties) {
     this.type = type;
     this.field = field;
@@ -153,7 +153,7 @@ public final class LookupDocumentsRequest {
    * @return Maximum number of documents to return per page (1-100; defaults to 20).
    */
   @JsonProperty("limit")
-  public Optional<Long> getLimit() {
+  public Optional<Integer> getLimit() {
     return limit;
   }
 
@@ -285,9 +285,9 @@ public final class LookupDocumentsRequest {
     /**
      * <p>Maximum number of documents to return per page (1-100; defaults to 20).</p>
      */
-    _FinalStage limit(Optional<Long> limit);
+    _FinalStage limit(Optional<Integer> limit);
 
-    _FinalStage limit(Long limit);
+    _FinalStage limit(Integer limit);
 
     /**
      * <p>Sort direction for the returned documents: <code>asc</code> (the default) or <code>desc</code>.</p>
@@ -325,7 +325,7 @@ public final class LookupDocumentsRequest {
 
     private Optional<LookupDocumentsRequestOrder> order = Optional.empty();
 
-    private Optional<Long> limit = Optional.empty();
+    private Optional<Integer> limit = Optional.empty();
 
     private Optional<String> startFrom = Optional.empty();
 
@@ -341,7 +341,6 @@ public final class LookupDocumentsRequest {
 
     private Optional<String> value = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -367,7 +366,6 @@ public final class LookupDocumentsRequest {
 
     /**
      * <p>The document type to look up (the <code>type</code> of the bound schema).</p>
-     * <p>The document type to look up (the <code>type</code> of the bound schema).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -378,7 +376,6 @@ public final class LookupDocumentsRequest {
     }
 
     /**
-     * <p>The field to look up by. Use <code>externalId</code> to look up by the document's external identifier, or the name of any lookup field declared on the bound schema.</p>
      * <p>The field to look up by. Use <code>externalId</code> to look up by the document's external identifier, or the name of any lookup field declared on the bound schema.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -463,7 +460,7 @@ public final class LookupDocumentsRequest {
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
-    public _FinalStage limit(Long limit) {
+    public _FinalStage limit(Integer limit) {
       this.limit = Optional.ofNullable(limit);
       return this;
     }
@@ -476,7 +473,7 @@ public final class LookupDocumentsRequest {
         value = "limit",
         nulls = Nulls.SKIP
     )
-    public _FinalStage limit(Optional<Long> limit) {
+    public _FinalStage limit(Optional<Integer> limit) {
       this.limit = limit;
       return this;
     }
@@ -645,6 +642,14 @@ public final class LookupDocumentsRequest {
     @java.lang.Override
     public LookupDocumentsRequest build() {
       return new LookupDocumentsRequest(type, field, value, from, to, prefix, sortFrom, sortTo, startFrom, limit, order, userId, scope, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("type") || key.equalsIgnoreCase("field") || key.equalsIgnoreCase("value") || key.equalsIgnoreCase("from") || key.equalsIgnoreCase("to") || key.equalsIgnoreCase("prefix") || key.equalsIgnoreCase("sortFrom") || key.equalsIgnoreCase("sortTo") || key.equalsIgnoreCase("startFrom") || key.equalsIgnoreCase("limit") || key.equalsIgnoreCase("order") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scope")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

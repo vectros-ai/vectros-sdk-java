@@ -20,6 +20,8 @@ public final class FieldDefItemType {
 
   public static final FieldDefItemType DATE = new FieldDefItemType(Value.DATE, "date");
 
+  public static final FieldDefItemType OBJECT = new FieldDefItemType(Value.OBJECT, "object");
+
   private final Value value;
 
   private final String string;
@@ -62,6 +64,8 @@ public final class FieldDefItemType {
         return visitor.visitBoolean();
       case DATE:
         return visitor.visitDate();
+      case OBJECT:
+        return visitor.visitObject();
       case UNKNOWN:
       default:
         return visitor.visitUnknown(string);
@@ -83,6 +87,8 @@ public final class FieldDefItemType {
         return BOOLEAN;
       case "date":
         return DATE;
+      case "object":
+        return OBJECT;
       default:
         return new FieldDefItemType(Value.UNKNOWN, value);
     }
@@ -99,6 +105,8 @@ public final class FieldDefItemType {
 
     INSTANT,
 
+    OBJECT,
+
     UNKNOWN
   }
 
@@ -112,6 +120,8 @@ public final class FieldDefItemType {
     T visitDate();
 
     T visitInstant();
+
+    T visitObject();
 
     T visitUnknown(String unknownType);
   }

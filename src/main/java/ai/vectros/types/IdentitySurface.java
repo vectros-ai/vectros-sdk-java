@@ -85,7 +85,6 @@ public final class IdentitySurface {
 
     private Optional<StorageEntry> primaryStorageBytes = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -127,6 +126,14 @@ public final class IdentitySurface {
 
     public IdentitySurface build() {
       return new IdentitySurface(writes, primaryStorageBytes, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("writes") || key.equalsIgnoreCase("primaryStorageBytes")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

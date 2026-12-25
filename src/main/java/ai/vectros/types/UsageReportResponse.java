@@ -239,7 +239,6 @@ public final class UsageReportResponse {
 
     private Optional<RefusalsSection> refusals = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -497,6 +496,14 @@ public final class UsageReportResponse {
 
     public UsageReportResponse build() {
       return new UsageReportResponse(period, credits, search, documents, records, readAccess, identity, history, inference, reads, execution, geocoding, tenants, contexts, limits, refusals, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("period") || key.equalsIgnoreCase("credits") || key.equalsIgnoreCase("search") || key.equalsIgnoreCase("documents") || key.equalsIgnoreCase("records") || key.equalsIgnoreCase("readAccess") || key.equalsIgnoreCase("identity") || key.equalsIgnoreCase("history") || key.equalsIgnoreCase("inference") || key.equalsIgnoreCase("reads") || key.equalsIgnoreCase("execution") || key.equalsIgnoreCase("geocoding") || key.equalsIgnoreCase("tenants") || key.equalsIgnoreCase("contexts") || key.equalsIgnoreCase("limits") || key.equalsIgnoreCase("refusals")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

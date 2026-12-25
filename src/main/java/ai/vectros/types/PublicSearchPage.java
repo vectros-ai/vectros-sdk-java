@@ -106,7 +106,6 @@ public final class PublicSearchPage {
 
     private Optional<Boolean> incompleteResults = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -172,6 +171,14 @@ public final class PublicSearchPage {
 
     public PublicSearchPage build() {
       return new PublicSearchPage(data, hasMore, incompleteResults, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("data") || key.equalsIgnoreCase("hasMore") || key.equalsIgnoreCase("incompleteResults")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

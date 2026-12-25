@@ -39,7 +39,7 @@ public final class BatchItemError {
   }
 
   /**
-   * @return A stable, machine-readable code identifying why this item failed.
+   * @return A stable, machine-readable code identifying why this item failed: <code>VERSION_CONFLICT</code>, <code>RESOURCE_IN_USE</code>, <code>SUBJECT_ERASURE_IN_PROGRESS</code>, <code>AMBIGUOUS_RECORD_TYPE</code>, <code>access_denied</code>, <code>placement_denied</code>, <code>already_exists</code>, <code>duplicate_id</code>, <code>duplicate_in_batch</code>, <code>erasure_status_unavailable</code>, <code>payload_unavailable</code>, <code>invalid_item</code>, <code>invalid_id</code>, <code>invalid_argument</code>, <code>validation_error</code>, <code>not_found</code>, <code>batch_not_committed</code>, <code>batch_refused</code>, <code>batch_conflict</code> or <code>batch_time_limit</code>. New values may be added in any release: handle one you do not know by the item's <code>status</code>.
    */
   @JsonProperty("code")
   public Optional<String> getCode() {
@@ -91,7 +91,6 @@ public final class BatchItemError {
 
     private Optional<String> message = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -104,7 +103,7 @@ public final class BatchItemError {
     }
 
     /**
-     * <p>A stable, machine-readable code identifying why this item failed.</p>
+     * <p>A stable, machine-readable code identifying why this item failed: <code>VERSION_CONFLICT</code>, <code>RESOURCE_IN_USE</code>, <code>SUBJECT_ERASURE_IN_PROGRESS</code>, <code>AMBIGUOUS_RECORD_TYPE</code>, <code>access_denied</code>, <code>placement_denied</code>, <code>already_exists</code>, <code>duplicate_id</code>, <code>duplicate_in_batch</code>, <code>erasure_status_unavailable</code>, <code>payload_unavailable</code>, <code>invalid_item</code>, <code>invalid_id</code>, <code>invalid_argument</code>, <code>validation_error</code>, <code>not_found</code>, <code>batch_not_committed</code>, <code>batch_refused</code>, <code>batch_conflict</code> or <code>batch_time_limit</code>. New values may be added in any release: handle one you do not know by the item's <code>status</code>.</p>
      */
     @JsonSetter(
         value = "code",
@@ -139,6 +138,14 @@ public final class BatchItemError {
 
     public BatchItemError build() {
       return new BatchItemError(code, message, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("code") || key.equalsIgnoreCase("message")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

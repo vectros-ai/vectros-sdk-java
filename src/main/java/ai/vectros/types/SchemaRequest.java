@@ -50,6 +50,8 @@ public final class SchemaRequest {
 
   private final Optional<SchemaRequestStorageProfile> storageProfile;
 
+  private final Optional<Boolean> startBackfill;
+
   private final Optional<SchemaRequestFileProfile> fileProfile;
 
   private final Optional<List<String>> mediaKinds;
@@ -70,9 +72,13 @@ public final class SchemaRequest {
 
   private final Optional<Integer> recoveryWindowDays;
 
+  private final Optional<Boolean> excludeFromPersonExport;
+
   private final Optional<SchemaRequestStemming> stemming;
 
   private final Optional<PublicViewDef> publicView;
+
+  private final Optional<List<String>> erasedWith;
 
   private final Optional<WritePolicy> writePolicy;
 
@@ -82,13 +88,14 @@ public final class SchemaRequest {
       Optional<String> description, Optional<List<FieldDef>> fields,
       Optional<List<LookupDef>> lookupFields, Optional<Map<String, RenderHintDef>> renderHints,
       Optional<Map<String, Boolean>> capabilities, Optional<SchemaRequestIndexMode> indexMode,
-      Optional<SchemaRequestStorageProfile> storageProfile,
+      Optional<SchemaRequestStorageProfile> storageProfile, Optional<Boolean> startBackfill,
       Optional<SchemaRequestFileProfile> fileProfile, Optional<List<String>> mediaKinds,
       Optional<Long> maxBytes, Optional<List<String>> contentTypes,
       Optional<List<SchemaRequestAllowedSurfacesItem>> allowedSurfaces, Optional<Boolean> active,
       Optional<String> userId, Optional<List<String>> scopes, Optional<String> basedOn,
-      Optional<Integer> recoveryWindowDays, Optional<SchemaRequestStemming> stemming,
-      Optional<PublicViewDef> publicView, Optional<WritePolicy> writePolicy,
+      Optional<Integer> recoveryWindowDays, Optional<Boolean> excludeFromPersonExport,
+      Optional<SchemaRequestStemming> stemming, Optional<PublicViewDef> publicView,
+      Optional<List<String>> erasedWith, Optional<WritePolicy> writePolicy,
       Map<String, Object> additionalProperties) {
     this.typeName = typeName;
     this.displayName = displayName;
@@ -99,6 +106,7 @@ public final class SchemaRequest {
     this.capabilities = capabilities;
     this.indexMode = indexMode;
     this.storageProfile = storageProfile;
+    this.startBackfill = startBackfill;
     this.fileProfile = fileProfile;
     this.mediaKinds = mediaKinds;
     this.maxBytes = maxBytes;
@@ -109,8 +117,10 @@ public final class SchemaRequest {
     this.scopes = scopes;
     this.basedOn = basedOn;
     this.recoveryWindowDays = recoveryWindowDays;
+    this.excludeFromPersonExport = excludeFromPersonExport;
     this.stemming = stemming;
     this.publicView = publicView;
+    this.erasedWith = erasedWith;
     this.writePolicy = writePolicy;
     this.additionalProperties = additionalProperties;
   }
@@ -124,7 +134,7 @@ public final class SchemaRequest {
   }
 
   /**
-   * @return Human-readable display name for this type, shown in UIs. Required when creating; on update, omit it to keep the current name.
+   * @return Human-readable display name for this type, shown in UIs. Required when creating; on update, omit it to keep the current name. At most 4,000 characters.
    */
   @JsonProperty("displayName")
   public Optional<String> getDisplayName() {
@@ -132,7 +142,7 @@ public final class SchemaRequest {
   }
 
   /**
-   * @return Optional description of what this schema is for.
+   * @return Optional description of what this schema is for. At most 4,000 characters.
    */
   @JsonProperty("description")
   public Optional<String> getDescription() {
@@ -140,7 +150,7 @@ public final class SchemaRequest {
   }
 
   /**
-   * @return Field definitions used to validate record payloads. Omit for a bare schema that performs no payload validation.
+   * @return Field definitions used to validate record payloads. Omit for a bare schema that performs no payload validation. At most 500 top-level fields; nested fields are not counted.
    */
   @JsonProperty("fields")
   public Optional<List<FieldDef>> getFields() {
@@ -156,7 +166,7 @@ public final class SchemaRequest {
   }
 
   /**
-   * @return UI rendering hints keyed by field id.
+   * @return UI rendering hints keyed by field id. Each text (<code>label</code>, <code>section</code>, <code>helpText</code>) has at most 4,000 characters.
    */
   @JsonProperty("renderHints")
   public Optional<Map<String, RenderHintDef>> getRenderHints() {
@@ -164,7 +174,7 @@ public final class SchemaRequest {
   }
 
   /**
-   * @return Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false; opt-in) controls accounting-of-disclosures logging: when true, each governed read of this schema's records writes a retained, subject-enumerable access record. The effective value resolves in order: this schema flag, then your context's default, then the platform default (false). <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type.
+   * @return Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false; opt-in) controls accounting-of-disclosures logging: when true, each governed read of this schema's records writes a retained, subject-enumerable access record. The effective value resolves in order: this schema flag, then your context's default, then the platform default (false). <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type. <code>strict</code> (default false) refuses a payload key the schema does not declare. <code>validateReferences</code> (default true) checks on each write that the target of a <code>reference</code> field exists. Any other key is refused with 400, unless the stored schema already has it.
    */
   @JsonProperty("capabilities")
   public Optional<Map<String, Boolean>> getCapabilities() {
@@ -185,6 +195,14 @@ public final class SchemaRequest {
   @JsonProperty("storageProfile")
   public Optional<SchemaRequestStorageProfile> getStorageProfile() {
     return storageProfile;
+  }
+
+  /**
+   * @return <code>true</code> to start a backfill of the existing records when this save leaves the schema owing one, with webhooks off. Use <code>POST /v1/schemas/{id}/backfill</code> for a dry run or other options. Default <code>false</code>: the save starts no backfill. It starts none while another backfill runs, at your monthly credit limit, or while the app context is being deleted; <code>backfill.latest</code> shows the latest run.
+   */
+  @JsonProperty("startBackfill")
+  public Optional<Boolean> getStartBackfill() {
+    return startBackfill;
   }
 
   /**
@@ -220,7 +238,7 @@ public final class SchemaRequest {
   }
 
   /**
-   * @return Which typed surfaces may bind this schema by its id: <code>record</code>, <code>document</code>, <code>user</code>, or <code>entity</code>. Required when creating, and must be non-empty; on update, omit it to keep the current surfaces. Identity entities in ANY namespace — <code>org</code>, <code>client</code>, or one you registered, such as <code>team</code> — bind under the single <code>entity</code> surface; use the schema's <code>typeName</code> to distinguish them, not the surface. A schema may list several surfaces (for a shared type usable on both records and documents). This drives surface-scoped schema listing (<code>GET /v1/schemas?surface=</code>) and is enforced at bind time — for example, a document cannot bind a record-only schema. A <code>user</code>-surfaced schema is control-plane managed and can only be created, updated, or deleted with a root API key — a user is tenant-global, so its schema has one tenant-wide home. An <code>entity</code>-surfaced schema, by contrast, is writable by an ordinary scoped credential holding <code>schemas:c</code>/<code>u</code>/<code>d</code>, and is homed in that credential's own app context. <code>record</code>/<code>document</code> schemas are unaffected either way — any credential holding the matching scope may write them, as before.
+   * @return Which typed surfaces may bind this schema by its id: <code>record</code>, <code>document</code>, <code>user</code>, or <code>entity</code>. Required when creating, and must be non-empty; on update, omit it to keep the current surfaces. Identity entities in ANY namespace — <code>org</code>, <code>client</code>, or one you registered, such as <code>team</code> — bind under the single <code>entity</code> surface; use the schema's <code>typeName</code> to distinguish them, not the surface. A schema may list several surfaces (for a shared type usable on both records and documents). This drives surface-scoped schema listing (<code>GET /v1/schemas?surface=</code>) and is enforced at bind time — for example, a document cannot bind a record-only schema. A <code>user</code>-surfaced schema is control-plane managed and can only be created, updated, or deleted with a root API key — a user is tenant-global, so its schema has one tenant-wide home. An <code>entity</code>-surfaced schema, by contrast, is writable by an ordinary scoped credential holding <code>schemas:c</code>/<code>u</code>/<code>d</code>, and is homed in that credential's own app context. In the <code>default</code> app context, which also holds your account's tenant-wide identity schemas, a credential confined to that context can write one only when it is the account owner's. <code>record</code>/<code>document</code> schemas can be written by any credential holding the matching scope.
    */
   @JsonProperty("allowedSurfaces")
   public Optional<List<SchemaRequestAllowedSurfacesItem>> getAllowedSurfaces() {
@@ -271,6 +289,17 @@ public final class SchemaRequest {
   }
 
   /**
+   * @return When true, this type's records and documents are left out of person-level exports: a subject export (<code>POST /v1/admin/export</code> with <code>scope: subject</code>) leaves them out unless the request sets <code>includeExcludedFromPersonExport</code>, and the manifest names the type with the number of items left out. A variant of the type follows it. Tenant and app-context exports are not affected. Changing it needs a root API key or the CLI bootstrap's provisioning capability. On update, omit to keep it; send null or false to include the type again.
+   */
+  @JsonIgnore
+  public Optional<Boolean> getExcludeFromPersonExport() {
+    if (excludeFromPersonExport == null) {
+      return Optional.empty();
+    }
+    return excludeFromPersonExport;
+  }
+
+  /**
    * @return How this type's text is indexed for keyword search: <code>en</code> adds an English stemmed, accent-folded copy, so a search with <code>stemming</code> finds other forms of a word; <code>none</code> indexes the text exactly. Search storage counts the copy: about 0.8 times the size of English text, none for text with no Latin letters. Omitted, the account's default applies, then <code>en</code>. On update, omit it to keep it; null removes it.
    */
   @JsonIgnore
@@ -286,6 +315,14 @@ public final class SchemaRequest {
     return publicView;
   }
 
+  /**
+   * @return The ownership dimensions a record or typed document of this type is erased with: <code>userId</code> and/or <code>scope:&lt;namespace&gt;</code> entries (an entity-backed namespace), at most three entries of which at most two are namespaces. Erasing the subject of any one of them deletes the record or document, even when it also carries another owner. A new record or document must carry a value for each, and an update cannot remove one. Required on a public type, so it cannot be removed while the type has a public view. Declared on a base schema only; its variants follow it. On update, omit to keep it; send null or an empty list to remove it.
+   */
+  @JsonProperty("erasedWith")
+  public Optional<List<String>> getErasedWith() {
+    return erasedWith;
+  }
+
   @JsonProperty("writePolicy")
   public Optional<WritePolicy> getWritePolicy() {
     return writePolicy;
@@ -298,6 +335,15 @@ public final class SchemaRequest {
   @JsonProperty("recoveryWindowDays")
   private Optional<Integer> _getRecoveryWindowDays() {
     return recoveryWindowDays;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("excludeFromPersonExport")
+  private Optional<Boolean> _getExcludeFromPersonExport() {
+    return excludeFromPersonExport;
   }
 
   @JsonInclude(
@@ -321,12 +367,12 @@ public final class SchemaRequest {
   }
 
   private boolean equalTo(SchemaRequest other) {
-    return typeName.equals(other.typeName) && displayName.equals(other.displayName) && description.equals(other.description) && fields.equals(other.fields) && lookupFields.equals(other.lookupFields) && renderHints.equals(other.renderHints) && capabilities.equals(other.capabilities) && indexMode.equals(other.indexMode) && storageProfile.equals(other.storageProfile) && fileProfile.equals(other.fileProfile) && mediaKinds.equals(other.mediaKinds) && maxBytes.equals(other.maxBytes) && contentTypes.equals(other.contentTypes) && allowedSurfaces.equals(other.allowedSurfaces) && active.equals(other.active) && userId.equals(other.userId) && scopes.equals(other.scopes) && basedOn.equals(other.basedOn) && recoveryWindowDays.equals(other.recoveryWindowDays) && stemming.equals(other.stemming) && publicView.equals(other.publicView) && writePolicy.equals(other.writePolicy);
+    return typeName.equals(other.typeName) && displayName.equals(other.displayName) && description.equals(other.description) && fields.equals(other.fields) && lookupFields.equals(other.lookupFields) && renderHints.equals(other.renderHints) && capabilities.equals(other.capabilities) && indexMode.equals(other.indexMode) && storageProfile.equals(other.storageProfile) && startBackfill.equals(other.startBackfill) && fileProfile.equals(other.fileProfile) && mediaKinds.equals(other.mediaKinds) && maxBytes.equals(other.maxBytes) && contentTypes.equals(other.contentTypes) && allowedSurfaces.equals(other.allowedSurfaces) && active.equals(other.active) && userId.equals(other.userId) && scopes.equals(other.scopes) && basedOn.equals(other.basedOn) && recoveryWindowDays.equals(other.recoveryWindowDays) && excludeFromPersonExport.equals(other.excludeFromPersonExport) && stemming.equals(other.stemming) && publicView.equals(other.publicView) && erasedWith.equals(other.erasedWith) && writePolicy.equals(other.writePolicy);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.typeName, this.displayName, this.description, this.fields, this.lookupFields, this.renderHints, this.capabilities, this.indexMode, this.storageProfile, this.fileProfile, this.mediaKinds, this.maxBytes, this.contentTypes, this.allowedSurfaces, this.active, this.userId, this.scopes, this.basedOn, this.recoveryWindowDays, this.stemming, this.publicView, this.writePolicy);
+    return Objects.hash(this.typeName, this.displayName, this.description, this.fields, this.lookupFields, this.renderHints, this.capabilities, this.indexMode, this.storageProfile, this.startBackfill, this.fileProfile, this.mediaKinds, this.maxBytes, this.contentTypes, this.allowedSurfaces, this.active, this.userId, this.scopes, this.basedOn, this.recoveryWindowDays, this.excludeFromPersonExport, this.stemming, this.publicView, this.erasedWith, this.writePolicy);
   }
 
   @java.lang.Override
@@ -360,6 +406,8 @@ public final class SchemaRequest {
 
     private Optional<SchemaRequestStorageProfile> storageProfile = Optional.empty();
 
+    private Optional<Boolean> startBackfill = Optional.empty();
+
     private Optional<SchemaRequestFileProfile> fileProfile = Optional.empty();
 
     private Optional<List<String>> mediaKinds = Optional.empty();
@@ -380,13 +428,16 @@ public final class SchemaRequest {
 
     private Optional<Integer> recoveryWindowDays = Optional.empty();
 
+    private Optional<Boolean> excludeFromPersonExport = Optional.empty();
+
     private Optional<SchemaRequestStemming> stemming = Optional.empty();
 
     private Optional<PublicViewDef> publicView = Optional.empty();
 
+    private Optional<List<String>> erasedWith = Optional.empty();
+
     private Optional<WritePolicy> writePolicy = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -402,6 +453,7 @@ public final class SchemaRequest {
       capabilities(other.getCapabilities());
       indexMode(other.getIndexMode());
       storageProfile(other.getStorageProfile());
+      startBackfill(other.getStartBackfill());
       fileProfile(other.getFileProfile());
       mediaKinds(other.getMediaKinds());
       maxBytes(other.getMaxBytes());
@@ -412,8 +464,10 @@ public final class SchemaRequest {
       scopes(other.getScopes());
       basedOn(other.getBasedOn());
       recoveryWindowDays(other.getRecoveryWindowDays());
+      excludeFromPersonExport(other.getExcludeFromPersonExport());
       stemming(other.getStemming());
       publicView(other.getPublicView());
+      erasedWith(other.getErasedWith());
       writePolicy(other.getWritePolicy());
       return this;
     }
@@ -436,7 +490,7 @@ public final class SchemaRequest {
     }
 
     /**
-     * <p>Human-readable display name for this type, shown in UIs. Required when creating; on update, omit it to keep the current name.</p>
+     * <p>Human-readable display name for this type, shown in UIs. Required when creating; on update, omit it to keep the current name. At most 4,000 characters.</p>
      */
     @JsonSetter(
         value = "displayName",
@@ -453,7 +507,7 @@ public final class SchemaRequest {
     }
 
     /**
-     * <p>Optional description of what this schema is for.</p>
+     * <p>Optional description of what this schema is for. At most 4,000 characters.</p>
      */
     @JsonSetter(
         value = "description",
@@ -470,7 +524,7 @@ public final class SchemaRequest {
     }
 
     /**
-     * <p>Field definitions used to validate record payloads. Omit for a bare schema that performs no payload validation.</p>
+     * <p>Field definitions used to validate record payloads. Omit for a bare schema that performs no payload validation. At most 500 top-level fields; nested fields are not counted.</p>
      */
     @JsonSetter(
         value = "fields",
@@ -504,7 +558,7 @@ public final class SchemaRequest {
     }
 
     /**
-     * <p>UI rendering hints keyed by field id.</p>
+     * <p>UI rendering hints keyed by field id. Each text (<code>label</code>, <code>section</code>, <code>helpText</code>) has at most 4,000 characters.</p>
      */
     @JsonSetter(
         value = "renderHints",
@@ -521,7 +575,7 @@ public final class SchemaRequest {
     }
 
     /**
-     * <p>Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false; opt-in) controls accounting-of-disclosures logging: when true, each governed read of this schema's records writes a retained, subject-enumerable access record. The effective value resolves in order: this schema flag, then your context's default, then the platform default (false). <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type.</p>
+     * <p>Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false; opt-in) controls accounting-of-disclosures logging: when true, each governed read of this schema's records writes a retained, subject-enumerable access record. The effective value resolves in order: this schema flag, then your context's default, then the platform default (false). <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type. <code>strict</code> (default false) refuses a payload key the schema does not declare. <code>validateReferences</code> (default true) checks on each write that the target of a <code>reference</code> field exists. Any other key is refused with 400, unless the stored schema already has it.</p>
      */
     @JsonSetter(
         value = "capabilities",
@@ -568,6 +622,23 @@ public final class SchemaRequest {
 
     public Builder storageProfile(SchemaRequestStorageProfile storageProfile) {
       this.storageProfile = Optional.ofNullable(storageProfile);
+      return this;
+    }
+
+    /**
+     * <p><code>true</code> to start a backfill of the existing records when this save leaves the schema owing one, with webhooks off. Use <code>POST /v1/schemas/{id}/backfill</code> for a dry run or other options. Default <code>false</code>: the save starts no backfill. It starts none while another backfill runs, at your monthly credit limit, or while the app context is being deleted; <code>backfill.latest</code> shows the latest run.</p>
+     */
+    @JsonSetter(
+        value = "startBackfill",
+        nulls = Nulls.SKIP
+    )
+    public Builder startBackfill(Optional<Boolean> startBackfill) {
+      this.startBackfill = startBackfill;
+      return this;
+    }
+
+    public Builder startBackfill(Boolean startBackfill) {
+      this.startBackfill = Optional.ofNullable(startBackfill);
       return this;
     }
 
@@ -640,7 +711,7 @@ public final class SchemaRequest {
     }
 
     /**
-     * <p>Which typed surfaces may bind this schema by its id: <code>record</code>, <code>document</code>, <code>user</code>, or <code>entity</code>. Required when creating, and must be non-empty; on update, omit it to keep the current surfaces. Identity entities in ANY namespace — <code>org</code>, <code>client</code>, or one you registered, such as <code>team</code> — bind under the single <code>entity</code> surface; use the schema's <code>typeName</code> to distinguish them, not the surface. A schema may list several surfaces (for a shared type usable on both records and documents). This drives surface-scoped schema listing (<code>GET /v1/schemas?surface=</code>) and is enforced at bind time — for example, a document cannot bind a record-only schema. A <code>user</code>-surfaced schema is control-plane managed and can only be created, updated, or deleted with a root API key — a user is tenant-global, so its schema has one tenant-wide home. An <code>entity</code>-surfaced schema, by contrast, is writable by an ordinary scoped credential holding <code>schemas:c</code>/<code>u</code>/<code>d</code>, and is homed in that credential's own app context. <code>record</code>/<code>document</code> schemas are unaffected either way — any credential holding the matching scope may write them, as before.</p>
+     * <p>Which typed surfaces may bind this schema by its id: <code>record</code>, <code>document</code>, <code>user</code>, or <code>entity</code>. Required when creating, and must be non-empty; on update, omit it to keep the current surfaces. Identity entities in ANY namespace — <code>org</code>, <code>client</code>, or one you registered, such as <code>team</code> — bind under the single <code>entity</code> surface; use the schema's <code>typeName</code> to distinguish them, not the surface. A schema may list several surfaces (for a shared type usable on both records and documents). This drives surface-scoped schema listing (<code>GET /v1/schemas?surface=</code>) and is enforced at bind time — for example, a document cannot bind a record-only schema. A <code>user</code>-surfaced schema is control-plane managed and can only be created, updated, or deleted with a root API key — a user is tenant-global, so its schema has one tenant-wide home. An <code>entity</code>-surfaced schema, by contrast, is writable by an ordinary scoped credential holding <code>schemas:c</code>/<code>u</code>/<code>d</code>, and is homed in that credential's own app context. In the <code>default</code> app context, which also holds your account's tenant-wide identity schemas, a credential confined to that context can write one only when it is the account owner's. <code>record</code>/<code>document</code> schemas can be written by any credential holding the matching scope.</p>
      */
     @JsonSetter(
         value = "allowedSurfaces",
@@ -756,6 +827,36 @@ public final class SchemaRequest {
     }
 
     /**
+     * <p>When true, this type's records and documents are left out of person-level exports: a subject export (<code>POST /v1/admin/export</code> with <code>scope: subject</code>) leaves them out unless the request sets <code>includeExcludedFromPersonExport</code>, and the manifest names the type with the number of items left out. A variant of the type follows it. Tenant and app-context exports are not affected. Changing it needs a root API key or the CLI bootstrap's provisioning capability. On update, omit to keep it; send null or false to include the type again.</p>
+     */
+    @JsonSetter(
+        value = "excludeFromPersonExport",
+        nulls = Nulls.SKIP
+    )
+    public Builder excludeFromPersonExport(Optional<Boolean> excludeFromPersonExport) {
+      this.excludeFromPersonExport = excludeFromPersonExport;
+      return this;
+    }
+
+    public Builder excludeFromPersonExport(Boolean excludeFromPersonExport) {
+      this.excludeFromPersonExport = Optional.ofNullable(excludeFromPersonExport);
+      return this;
+    }
+
+    public Builder excludeFromPersonExport(Nullable<Boolean> excludeFromPersonExport) {
+      if (excludeFromPersonExport.isNull()) {
+        this.excludeFromPersonExport = null;
+      }
+      else if (excludeFromPersonExport.isEmpty()) {
+        this.excludeFromPersonExport = Optional.empty();
+      }
+      else {
+        this.excludeFromPersonExport = Optional.of(excludeFromPersonExport.get());
+      }
+      return this;
+    }
+
+    /**
      * <p>How this type's text is indexed for keyword search: <code>en</code> adds an English stemmed, accent-folded copy, so a search with <code>stemming</code> finds other forms of a word; <code>none</code> indexes the text exactly. Search storage counts the copy: about 0.8 times the size of English text, none for text with no Latin letters. Omitted, the account's default applies, then <code>en</code>. On update, omit it to keep it; null removes it.</p>
      */
     @JsonSetter(
@@ -799,6 +900,23 @@ public final class SchemaRequest {
       return this;
     }
 
+    /**
+     * <p>The ownership dimensions a record or typed document of this type is erased with: <code>userId</code> and/or <code>scope:&lt;namespace&gt;</code> entries (an entity-backed namespace), at most three entries of which at most two are namespaces. Erasing the subject of any one of them deletes the record or document, even when it also carries another owner. A new record or document must carry a value for each, and an update cannot remove one. Required on a public type, so it cannot be removed while the type has a public view. Declared on a base schema only; its variants follow it. On update, omit to keep it; send null or an empty list to remove it.</p>
+     */
+    @JsonSetter(
+        value = "erasedWith",
+        nulls = Nulls.SKIP
+    )
+    public Builder erasedWith(Optional<List<String>> erasedWith) {
+      this.erasedWith = erasedWith;
+      return this;
+    }
+
+    public Builder erasedWith(List<String> erasedWith) {
+      this.erasedWith = Optional.ofNullable(erasedWith);
+      return this;
+    }
+
     @JsonSetter(
         value = "writePolicy",
         nulls = Nulls.SKIP
@@ -814,7 +932,15 @@ public final class SchemaRequest {
     }
 
     public SchemaRequest build() {
-      return new SchemaRequest(typeName, displayName, description, fields, lookupFields, renderHints, capabilities, indexMode, storageProfile, fileProfile, mediaKinds, maxBytes, contentTypes, allowedSurfaces, active, userId, scopes, basedOn, recoveryWindowDays, stemming, publicView, writePolicy, additionalProperties);
+      return new SchemaRequest(typeName, displayName, description, fields, lookupFields, renderHints, capabilities, indexMode, storageProfile, startBackfill, fileProfile, mediaKinds, maxBytes, contentTypes, allowedSurfaces, active, userId, scopes, basedOn, recoveryWindowDays, excludeFromPersonExport, stemming, publicView, erasedWith, writePolicy, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("typeName") || key.equalsIgnoreCase("displayName") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("lookupFields") || key.equalsIgnoreCase("renderHints") || key.equalsIgnoreCase("capabilities") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("storageProfile") || key.equalsIgnoreCase("startBackfill") || key.equalsIgnoreCase("fileProfile") || key.equalsIgnoreCase("mediaKinds") || key.equalsIgnoreCase("maxBytes") || key.equalsIgnoreCase("contentTypes") || key.equalsIgnoreCase("allowedSurfaces") || key.equalsIgnoreCase("active") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("basedOn") || key.equalsIgnoreCase("recoveryWindowDays") || key.equalsIgnoreCase("excludeFromPersonExport") || key.equalsIgnoreCase("stemming") || key.equalsIgnoreCase("publicView") || key.equalsIgnoreCase("erasedWith") || key.equalsIgnoreCase("writePolicy")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

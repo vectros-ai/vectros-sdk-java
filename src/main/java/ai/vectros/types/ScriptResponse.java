@@ -48,6 +48,8 @@ public final class ScriptResponse {
 
   private final Optional<String> provisionedBy;
 
+  private final Optional<String> wireVersion;
+
   private final Optional<String> createdAt;
 
   private final Optional<String> updatedAt;
@@ -58,7 +60,7 @@ public final class ScriptResponse {
       Optional<Integer> scriptVersion, Optional<String> source, Optional<Boolean> sourceOmitted,
       Optional<String> declaredInputContract, Optional<Map<String, Object>> inputSchema,
       Optional<List<String>> optInOperations, Optional<String> seal, Optional<String> provisionedBy,
-      Optional<String> createdAt, Optional<String> updatedAt,
+      Optional<String> wireVersion, Optional<String> createdAt, Optional<String> updatedAt,
       Map<String, Object> additionalProperties) {
     this.id = id;
     this.name = name;
@@ -70,6 +72,7 @@ public final class ScriptResponse {
     this.optInOperations = optInOperations;
     this.seal = seal;
     this.provisionedBy = provisionedBy;
+    this.wireVersion = wireVersion;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
     this.additionalProperties = additionalProperties;
@@ -100,7 +103,7 @@ public final class ScriptResponse {
   }
 
   /**
-   * @return The script's source text. On a by-id GET this is always the full text. On a list response (GET /v1/scripts) it is omitted by default — see <code>sourceOmitted</code> — because scripts are immutable per version and a version-history listing can otherwise carry every version's complete source at once. Pass <code>?includeSource=true</code> to a list call to get it back inline (at the cost of the same per-row weight a by-id GET pays).
+   * @return The script's source text. On a by-id GET this is always the full text. On a list response (GET /v1/scripts) and on GET /v1/scripts/latest it is omitted by default — see <code>sourceOmitted</code>; a version-history listing can otherwise carry every version's complete source at once. Pass <code>?includeSource=true</code> to get it back inline (at the cost of the same per-row weight a by-id GET pays).
    */
   @JsonProperty("source")
   public Optional<String> getSource() {
@@ -108,7 +111,7 @@ public final class ScriptResponse {
   }
 
   /**
-   * @return True when THIS response omitted <code>source</code> because it came from a list call (GET /v1/scripts) without <code>?includeSource=true</code> — fetch the full source with a by-id GET or <code>?includeSource=true</code>. Null (omitted from the response) on a by-id GET or a create response, which return the full source unconditionally — same convention as a document's <code>payloadPartial</code>. Unlike that field, this is never a PARTIAL value: <code>source</code> is either the complete text or entirely absent, never truncated.
+   * @return True when THIS response omitted <code>source</code> because it came from GET /v1/scripts or GET /v1/scripts/latest without <code>?includeSource=true</code> — fetch the full source with a by-id GET or <code>?includeSource=true</code>. Null (omitted from the response) on a by-id GET or a create response, which return the full source unconditionally — same convention as a document's <code>payloadPartial</code>. Unlike that field, this is never a PARTIAL value: <code>source</code> is either the complete text or entirely absent, never truncated.
    */
   @JsonProperty("sourceOmitted")
   public Optional<Boolean> getSourceOmitted() {
@@ -148,11 +151,19 @@ public final class ScriptResponse {
   }
 
   /**
-   * @return The name of the blueprint that provisions this script, or null if it is unmanaged (hand-authored, or pushed before this field existed and never re-pushed). A later push of this name inherits it forward automatically when the push omits the field — see <code>ScriptRequest.provisionedBy</code> for the full mechanism, including why this is a live comparison against the current latest version rather than a value fixed for the name's whole history.
+   * @return The name of the blueprint that provisions this script, or null if it is unmanaged (pushed without a blueprint name). A later push of this name inherits it forward automatically when the push omits the field — see <code>ScriptRequest.provisionedBy</code> for the full mechanism, including why this is a live comparison against the current latest version rather than a value fixed for the name's whole history.
    */
   @JsonProperty("provisionedBy")
   public Optional<String> getProvisionedBy() {
     return provisionedBy;
+  }
+
+  /**
+   * @return The API version this script version runs in, as <code>YYYY-MM-DD</code>. The responses its <code>vectros.*</code> calls receive use this version's shapes, whoever starts the run. Set when the version is pushed, from the <code>Vectros-Version</code> header, else the calling credential's pinned version, else the oldest supported version, and never changed. If that version is retired, runs use the oldest supported version and this field shows it.
+   */
+  @JsonProperty("wireVersion")
+  public Optional<String> getWireVersion() {
+    return wireVersion;
   }
 
   /**
@@ -183,12 +194,12 @@ public final class ScriptResponse {
   }
 
   private boolean equalTo(ScriptResponse other) {
-    return id.equals(other.id) && name.equals(other.name) && scriptVersion.equals(other.scriptVersion) && source.equals(other.source) && sourceOmitted.equals(other.sourceOmitted) && declaredInputContract.equals(other.declaredInputContract) && inputSchema.equals(other.inputSchema) && optInOperations.equals(other.optInOperations) && seal.equals(other.seal) && provisionedBy.equals(other.provisionedBy) && createdAt.equals(other.createdAt) && updatedAt.equals(other.updatedAt);
+    return id.equals(other.id) && name.equals(other.name) && scriptVersion.equals(other.scriptVersion) && source.equals(other.source) && sourceOmitted.equals(other.sourceOmitted) && declaredInputContract.equals(other.declaredInputContract) && inputSchema.equals(other.inputSchema) && optInOperations.equals(other.optInOperations) && seal.equals(other.seal) && provisionedBy.equals(other.provisionedBy) && wireVersion.equals(other.wireVersion) && createdAt.equals(other.createdAt) && updatedAt.equals(other.updatedAt);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.id, this.name, this.scriptVersion, this.source, this.sourceOmitted, this.declaredInputContract, this.inputSchema, this.optInOperations, this.seal, this.provisionedBy, this.createdAt, this.updatedAt);
+    return Objects.hash(this.id, this.name, this.scriptVersion, this.source, this.sourceOmitted, this.declaredInputContract, this.inputSchema, this.optInOperations, this.seal, this.provisionedBy, this.wireVersion, this.createdAt, this.updatedAt);
   }
 
   @java.lang.Override
@@ -224,11 +235,12 @@ public final class ScriptResponse {
 
     private Optional<String> provisionedBy = Optional.empty();
 
+    private Optional<String> wireVersion = Optional.empty();
+
     private Optional<String> createdAt = Optional.empty();
 
     private Optional<String> updatedAt = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -245,6 +257,7 @@ public final class ScriptResponse {
       optInOperations(other.getOptInOperations());
       seal(other.getSeal());
       provisionedBy(other.getProvisionedBy());
+      wireVersion(other.getWireVersion());
       createdAt(other.getCreatedAt());
       updatedAt(other.getUpdatedAt());
       return this;
@@ -302,7 +315,7 @@ public final class ScriptResponse {
     }
 
     /**
-     * <p>The script's source text. On a by-id GET this is always the full text. On a list response (GET /v1/scripts) it is omitted by default — see <code>sourceOmitted</code> — because scripts are immutable per version and a version-history listing can otherwise carry every version's complete source at once. Pass <code>?includeSource=true</code> to a list call to get it back inline (at the cost of the same per-row weight a by-id GET pays).</p>
+     * <p>The script's source text. On a by-id GET this is always the full text. On a list response (GET /v1/scripts) and on GET /v1/scripts/latest it is omitted by default — see <code>sourceOmitted</code>; a version-history listing can otherwise carry every version's complete source at once. Pass <code>?includeSource=true</code> to get it back inline (at the cost of the same per-row weight a by-id GET pays).</p>
      */
     @JsonSetter(
         value = "source",
@@ -319,7 +332,7 @@ public final class ScriptResponse {
     }
 
     /**
-     * <p>True when THIS response omitted <code>source</code> because it came from a list call (GET /v1/scripts) without <code>?includeSource=true</code> — fetch the full source with a by-id GET or <code>?includeSource=true</code>. Null (omitted from the response) on a by-id GET or a create response, which return the full source unconditionally — same convention as a document's <code>payloadPartial</code>. Unlike that field, this is never a PARTIAL value: <code>source</code> is either the complete text or entirely absent, never truncated.</p>
+     * <p>True when THIS response omitted <code>source</code> because it came from GET /v1/scripts or GET /v1/scripts/latest without <code>?includeSource=true</code> — fetch the full source with a by-id GET or <code>?includeSource=true</code>. Null (omitted from the response) on a by-id GET or a create response, which return the full source unconditionally — same convention as a document's <code>payloadPartial</code>. Unlike that field, this is never a PARTIAL value: <code>source</code> is either the complete text or entirely absent, never truncated.</p>
      */
     @JsonSetter(
         value = "sourceOmitted",
@@ -404,7 +417,7 @@ public final class ScriptResponse {
     }
 
     /**
-     * <p>The name of the blueprint that provisions this script, or null if it is unmanaged (hand-authored, or pushed before this field existed and never re-pushed). A later push of this name inherits it forward automatically when the push omits the field — see <code>ScriptRequest.provisionedBy</code> for the full mechanism, including why this is a live comparison against the current latest version rather than a value fixed for the name's whole history.</p>
+     * <p>The name of the blueprint that provisions this script, or null if it is unmanaged (pushed without a blueprint name). A later push of this name inherits it forward automatically when the push omits the field — see <code>ScriptRequest.provisionedBy</code> for the full mechanism, including why this is a live comparison against the current latest version rather than a value fixed for the name's whole history.</p>
      */
     @JsonSetter(
         value = "provisionedBy",
@@ -417,6 +430,23 @@ public final class ScriptResponse {
 
     public Builder provisionedBy(String provisionedBy) {
       this.provisionedBy = Optional.ofNullable(provisionedBy);
+      return this;
+    }
+
+    /**
+     * <p>The API version this script version runs in, as <code>YYYY-MM-DD</code>. The responses its <code>vectros.*</code> calls receive use this version's shapes, whoever starts the run. Set when the version is pushed, from the <code>Vectros-Version</code> header, else the calling credential's pinned version, else the oldest supported version, and never changed. If that version is retired, runs use the oldest supported version and this field shows it.</p>
+     */
+    @JsonSetter(
+        value = "wireVersion",
+        nulls = Nulls.SKIP
+    )
+    public Builder wireVersion(Optional<String> wireVersion) {
+      this.wireVersion = wireVersion;
+      return this;
+    }
+
+    public Builder wireVersion(String wireVersion) {
+      this.wireVersion = Optional.ofNullable(wireVersion);
       return this;
     }
 
@@ -455,7 +485,15 @@ public final class ScriptResponse {
     }
 
     public ScriptResponse build() {
-      return new ScriptResponse(id, name, scriptVersion, source, sourceOmitted, declaredInputContract, inputSchema, optInOperations, seal, provisionedBy, createdAt, updatedAt, additionalProperties);
+      return new ScriptResponse(id, name, scriptVersion, source, sourceOmitted, declaredInputContract, inputSchema, optInOperations, seal, provisionedBy, wireVersion, createdAt, updatedAt, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("scriptVersion") || key.equalsIgnoreCase("source") || key.equalsIgnoreCase("sourceOmitted") || key.equalsIgnoreCase("declaredInputContract") || key.equalsIgnoreCase("inputSchema") || key.equalsIgnoreCase("optInOperations") || key.equalsIgnoreCase("seal") || key.equalsIgnoreCase("provisionedBy") || key.equalsIgnoreCase("wireVersion") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("updatedAt")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

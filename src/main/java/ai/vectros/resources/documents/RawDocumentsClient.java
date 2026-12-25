@@ -4,21 +4,27 @@
 
 package ai.vectros.resources.documents;
 
+import ai.vectros.core.BodyProperties;
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.MediaTypes;
 import ai.vectros.core.ObjectMappers;
+import ai.vectros.core.PathSegments;
 import ai.vectros.core.QueryStringMapper;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.RetryInterceptor;
 import ai.vectros.core.VectrosApiApiException;
 import ai.vectros.core.VectrosApiException;
 import ai.vectros.core.VectrosApiHttpResponse;
 import ai.vectros.errors.BadRequestError;
 import ai.vectros.errors.ConflictError;
 import ai.vectros.errors.ForbiddenError;
+import ai.vectros.errors.GoneError;
+import ai.vectros.errors.InternalServerError;
 import ai.vectros.errors.NotFoundError;
 import ai.vectros.errors.PaymentRequiredError;
 import ai.vectros.errors.ServiceUnavailableError;
 import ai.vectros.errors.TooManyRequestsError;
+import ai.vectros.errors.UnprocessableEntityError;
 import ai.vectros.resources.documents.requests.DeleteDocumentRequest;
 import ai.vectros.resources.documents.requests.DocumentLookupRequest;
 import ai.vectros.resources.documents.requests.DocumentPatchRequest;
@@ -28,17 +34,22 @@ import ai.vectros.resources.documents.requests.GetDocumentRequest;
 import ai.vectros.resources.documents.requests.GetDocumentTextRequest;
 import ai.vectros.resources.documents.requests.GetDocumentVersionsRequest;
 import ai.vectros.resources.documents.requests.IngestDocumentRequest;
+import ai.vectros.resources.documents.requests.ListDocumentStoredCopiesRequest;
 import ai.vectros.resources.documents.requests.ListDocumentsRequest;
 import ai.vectros.resources.documents.requests.LookupDocumentsRequest;
+import ai.vectros.resources.documents.requests.RestoreDocumentVersionRequest;
 import ai.vectros.resources.documents.requests.UpdateDocumentRequest;
 import ai.vectros.types.DocumentDownloadResponse;
 import ai.vectros.types.DocumentLookupPage;
 import ai.vectros.types.DocumentPage;
 import ai.vectros.types.DocumentRequest;
 import ai.vectros.types.DocumentResponse;
+import ai.vectros.types.DocumentRestoreResponse;
 import ai.vectros.types.DocumentTextResponse;
 import ai.vectros.types.FileUploadResponse;
 import ai.vectros.types.ModelDataVersionPage;
+import ai.vectros.types.StoredCopiesResponse;
+import ai.vectros.types.VersionRestoreRequest;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import java.io.IOException;
 import java.lang.Exception;
@@ -122,6 +133,9 @@ public class RawDocumentsClient {
       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
         client = clientOptions.httpClientWithTimeout(requestOptions);
       }
+      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+      }
       try (Response response = client.newCall(okhttpRequest).execute()) {
         ResponseBody responseBody = response.body();
         String responseBodyString = responseBody != null ? responseBody.string() : "{}";
@@ -140,20 +154,23 @@ public class RawDocumentsClient {
         Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
         throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
       }
+      catch (JsonProcessingException e) {
+        throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+      }
       catch (IOException e) {
         throw new VectrosApiException("Network error executing HTTP request", e);
       }
     }
 
     /**
-     * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
+     * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document of the same type with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
      */
     public VectrosApiHttpResponse<DocumentResponse> ingestDocument(DocumentRequest body) {
       return ingestDocument(IngestDocumentRequest.builder().body(body).build());
     }
 
     /**
-     * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
+     * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document of the same type with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
      */
     public VectrosApiHttpResponse<DocumentResponse> ingestDocument(DocumentRequest body,
         RequestOptions requestOptions) {
@@ -161,14 +178,14 @@ public class RawDocumentsClient {
     }
 
     /**
-     * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
+     * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document of the same type with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
      */
     public VectrosApiHttpResponse<DocumentResponse> ingestDocument(IngestDocumentRequest request) {
       return ingestDocument(request,null);
     }
 
     /**
-     * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
+     * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document of the same type with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
      */
     public VectrosApiHttpResponse<DocumentResponse> ingestDocument(IngestDocumentRequest request,
         RequestOptions requestOptions) {
@@ -190,7 +207,7 @@ public class RawDocumentsClient {
         }
         RequestBody body;
         try {
-          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
         }
         catch(Exception e) {
           throw new RuntimeException(e);
@@ -205,6 +222,9 @@ public class RawDocumentsClient {
         OkHttpClient client = clientOptions.httpClient();
         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
           client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
         }
         try (Response response = client.newCall(okhttpRequest).execute()) {
           ResponseBody responseBody = response.body();
@@ -228,6 +248,9 @@ public class RawDocumentsClient {
           }
           Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
           throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+        }
+        catch (JsonProcessingException e) {
+          throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
         }
         catch (IOException e) {
           throw new VectrosApiException("Network error executing HTTP request", e);
@@ -265,7 +288,7 @@ public class RawDocumentsClient {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
           .addPathSegments("v1/documents")
-          .addPathSegment(id);if (requestOptions != null) {
+          .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
             requestOptions.getQueryParameters().forEach((_key, _value) -> {
               httpUrl.addQueryParameter(_key, _value);
             } );
@@ -279,6 +302,9 @@ public class RawDocumentsClient {
           OkHttpClient client = clientOptions.httpClient();
           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
             client = clientOptions.httpClientWithTimeout(requestOptions);
+          }
+          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
           }
           try (Response response = client.newCall(okhttpRequest).execute()) {
             ResponseBody responseBody = response.body();
@@ -298,6 +324,9 @@ public class RawDocumentsClient {
             }
             Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
             throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+          }
+          catch (JsonProcessingException e) {
+            throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
           }
           catch (IOException e) {
             throw new VectrosApiException("Network error executing HTTP request", e);
@@ -336,7 +365,7 @@ public class RawDocumentsClient {
           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
             .addPathSegments("v1/documents")
-            .addPathSegment(id);if (request.getAllowClear().isPresent()) {
+            .addPathSegment(PathSegments.validate(id));if (request.getAllowClear().isPresent()) {
               QueryStringMapper.addQueryParameter(httpUrl, "allowClear", request.getAllowClear().get(), false);
             }
             if (requestOptions != null) {
@@ -346,7 +375,7 @@ public class RawDocumentsClient {
             }
             RequestBody body;
             try {
-              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
             }
             catch(Exception e) {
               throw new RuntimeException(e);
@@ -361,6 +390,9 @@ public class RawDocumentsClient {
             OkHttpClient client = clientOptions.httpClient();
             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
               client = clientOptions.httpClientWithTimeout(requestOptions);
+            }
+            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
             }
             try (Response response = client.newCall(okhttpRequest).execute()) {
               ResponseBody responseBody = response.body();
@@ -385,20 +417,23 @@ public class RawDocumentsClient {
               Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
               throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
             }
+            catch (JsonProcessingException e) {
+              throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+            }
             catch (IOException e) {
               throw new VectrosApiException("Network error executing HTTP request", e);
             }
           }
 
           /**
-           * Permanently deletes the document and removes it from the search index. This cannot be undone. Requires the <code>documents:d</code> scope.
+           * Permanently deletes the document and removes it from the search index. While its version history and its stored text or file are still kept, <code>POST /v1/documents/{id}/restore</code> can bring it back as a new document, without the values of its sensitive fields. The text or file is kept only for the recovery window (<code>recoveryWindowDays</code>, 35 days by default); after that, or without version history, or for a public-media document, the deletion cannot be undone. Requires the <code>documents:d</code> scope.
            */
           public VectrosApiHttpResponse<Void> deleteDocument(String id) {
             return deleteDocument(id,DeleteDocumentRequest.builder().build());
           }
 
           /**
-           * Permanently deletes the document and removes it from the search index. This cannot be undone. Requires the <code>documents:d</code> scope.
+           * Permanently deletes the document and removes it from the search index. While its version history and its stored text or file are still kept, <code>POST /v1/documents/{id}/restore</code> can bring it back as a new document, without the values of its sensitive fields. The text or file is kept only for the recovery window (<code>recoveryWindowDays</code>, 35 days by default); after that, or without version history, or for a public-media document, the deletion cannot be undone. Requires the <code>documents:d</code> scope.
            */
           public VectrosApiHttpResponse<Void> deleteDocument(String id,
               RequestOptions requestOptions) {
@@ -406,7 +441,7 @@ public class RawDocumentsClient {
           }
 
           /**
-           * Permanently deletes the document and removes it from the search index. This cannot be undone. Requires the <code>documents:d</code> scope.
+           * Permanently deletes the document and removes it from the search index. While its version history and its stored text or file are still kept, <code>POST /v1/documents/{id}/restore</code> can bring it back as a new document, without the values of its sensitive fields. The text or file is kept only for the recovery window (<code>recoveryWindowDays</code>, 35 days by default); after that, or without version history, or for a public-media document, the deletion cannot be undone. Requires the <code>documents:d</code> scope.
            */
           public VectrosApiHttpResponse<Void> deleteDocument(String id,
               DeleteDocumentRequest request) {
@@ -414,27 +449,30 @@ public class RawDocumentsClient {
           }
 
           /**
-           * Permanently deletes the document and removes it from the search index. This cannot be undone. Requires the <code>documents:d</code> scope.
+           * Permanently deletes the document and removes it from the search index. While its version history and its stored text or file are still kept, <code>POST /v1/documents/{id}/restore</code> can bring it back as a new document, without the values of its sensitive fields. The text or file is kept only for the recovery window (<code>recoveryWindowDays</code>, 35 days by default); after that, or without version history, or for a public-media document, the deletion cannot be undone. Requires the <code>documents:d</code> scope.
            */
           public VectrosApiHttpResponse<Void> deleteDocument(String id,
               DeleteDocumentRequest request, RequestOptions requestOptions) {
             HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
               .addPathSegments("v1/documents")
-              .addPathSegment(id);if (requestOptions != null) {
+              .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
                 requestOptions.getQueryParameters().forEach((_key, _value) -> {
                   httpUrl.addQueryParameter(_key, _value);
                 } );
               }
               Request.Builder _requestBuilder = new Request.Builder()
                 .url(httpUrl.build())
-                .method("DELETE", null)
+                .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
                 .headers(Headers.of(clientOptions.headers(requestOptions)))
                 .addHeader("Accept", "application/json");
               Request okhttpRequest = _requestBuilder.build();
               OkHttpClient client = clientOptions.httpClient();
               if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                 client = clientOptions.httpClientWithTimeout(requestOptions);
+              }
+              if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
               }
               try (Response response = client.newCall(okhttpRequest).execute()) {
                 ResponseBody responseBody = response.body();
@@ -457,20 +495,23 @@ public class RawDocumentsClient {
                 Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                 throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
               }
+              catch (JsonProcessingException e) {
+                throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+              }
               catch (IOException e) {
                 throw new VectrosApiException("Network error executing HTTP request", e);
               }
             }
 
             /**
-             * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, ownership) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest) are immutable and rejected if present. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
+             * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, <code>status</code>, <code>userId</code>, <code>scopes</code>) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). Any other field except <code>expectedVersion</code> is rejected: <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest), which are immutable, and the fields only a response carries, such as <code>id</code> and <code>version</code>. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
              */
             public VectrosApiHttpResponse<DocumentResponse> patchDocument(String id) {
               return patchDocument(id,DocumentPatchRequest.builder().build());
             }
 
             /**
-             * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, ownership) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest) are immutable and rejected if present. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
+             * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, <code>status</code>, <code>userId</code>, <code>scopes</code>) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). Any other field except <code>expectedVersion</code> is rejected: <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest), which are immutable, and the fields only a response carries, such as <code>id</code> and <code>version</code>. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
              */
             public VectrosApiHttpResponse<DocumentResponse> patchDocument(String id,
                 RequestOptions requestOptions) {
@@ -478,7 +519,7 @@ public class RawDocumentsClient {
             }
 
             /**
-             * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, ownership) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest) are immutable and rejected if present. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
+             * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, <code>status</code>, <code>userId</code>, <code>scopes</code>) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). Any other field except <code>expectedVersion</code> is rejected: <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest), which are immutable, and the fields only a response carries, such as <code>id</code> and <code>version</code>. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
              */
             public VectrosApiHttpResponse<DocumentResponse> patchDocument(String id,
                 DocumentPatchRequest request) {
@@ -486,21 +527,21 @@ public class RawDocumentsClient {
             }
 
             /**
-             * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, ownership) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest) are immutable and rejected if present. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
+             * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, <code>status</code>, <code>userId</code>, <code>scopes</code>) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). Any other field except <code>expectedVersion</code> is rejected: <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest), which are immutable, and the fields only a response carries, such as <code>id</code> and <code>version</code>. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
              */
             public VectrosApiHttpResponse<DocumentResponse> patchDocument(String id,
                 DocumentPatchRequest request, RequestOptions requestOptions) {
               HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                 .addPathSegments("v1/documents")
-                .addPathSegment(id);if (requestOptions != null) {
+                .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
                   requestOptions.getQueryParameters().forEach((_key, _value) -> {
                     httpUrl.addQueryParameter(_key, _value);
                   } );
                 }
                 RequestBody body;
                 try {
-                  body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                  body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                 }
                 catch(JsonProcessingException e) {
                   throw new VectrosApiException("Failed to serialize request", e);
@@ -515,6 +556,9 @@ public class RawDocumentsClient {
                 OkHttpClient client = clientOptions.httpClient();
                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                   client = clientOptions.httpClientWithTimeout(requestOptions);
+                }
+                if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                  okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                 }
                 try (Response response = client.newCall(okhttpRequest).execute()) {
                   ResponseBody responseBody = response.body();
@@ -538,6 +582,9 @@ public class RawDocumentsClient {
                   }
                   Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                   throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                }
+                catch (JsonProcessingException e) {
+                  throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                 }
                 catch (IOException e) {
                   throw new VectrosApiException("Network error executing HTTP request", e);
@@ -609,6 +656,9 @@ public class RawDocumentsClient {
                   if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                     client = clientOptions.httpClientWithTimeout(requestOptions);
                   }
+                  if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                    okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                  }
                   try (Response response = client.newCall(okhttpRequest).execute()) {
                     ResponseBody responseBody = response.body();
                     String responseBodyString = responseBody != null ? responseBody.string() : "{}";
@@ -627,6 +677,9 @@ public class RawDocumentsClient {
                     }
                     Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                     throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                  }
+                  catch (JsonProcessingException e) {
+                    throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                   }
                   catch (IOException e) {
                     throw new VectrosApiException("Network error executing HTTP request", e);
@@ -655,7 +708,7 @@ public class RawDocumentsClient {
                     }
                     RequestBody body;
                     try {
-                      body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                      body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                     }
                     catch(JsonProcessingException e) {
                       throw new VectrosApiException("Failed to serialize request", e);
@@ -670,6 +723,9 @@ public class RawDocumentsClient {
                     OkHttpClient client = clientOptions.httpClient();
                     if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                       client = clientOptions.httpClientWithTimeout(requestOptions);
+                    }
+                    if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                      okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                     }
                     try (Response response = client.newCall(okhttpRequest).execute()) {
                       ResponseBody responseBody = response.body();
@@ -690,6 +746,9 @@ public class RawDocumentsClient {
                       }
                       Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                       throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                    }
+                    catch (JsonProcessingException e) {
+                      throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                     }
                     catch (IOException e) {
                       throw new VectrosApiException("Network error executing HTTP request", e);
@@ -729,7 +788,7 @@ public class RawDocumentsClient {
                     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                       .addPathSegments("v1/documents")
-                      .addPathSegment(id)
+                      .addPathSegment(PathSegments.validate(id))
                       .addPathSegments("download");if (requestOptions != null) {
                         requestOptions.getQueryParameters().forEach((_key, _value) -> {
                           httpUrl.addQueryParameter(_key, _value);
@@ -744,6 +803,9 @@ public class RawDocumentsClient {
                       OkHttpClient client = clientOptions.httpClient();
                       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                         client = clientOptions.httpClientWithTimeout(requestOptions);
+                      }
+                      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                       }
                       try (Response response = client.newCall(okhttpRequest).execute()) {
                         ResponseBody responseBody = response.body();
@@ -765,6 +827,9 @@ public class RawDocumentsClient {
                         }
                         Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                         throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                      }
+                      catch (JsonProcessingException e) {
+                        throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                       }
                       catch (IOException e) {
                         throw new VectrosApiException("Network error executing HTTP request", e);
@@ -802,7 +867,7 @@ public class RawDocumentsClient {
                       HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                         .addPathSegments("v1/documents")
-                        .addPathSegment(id)
+                        .addPathSegment(PathSegments.validate(id))
                         .addPathSegments("text");if (request.getOffset().isPresent()) {
                           QueryStringMapper.addQueryParameter(httpUrl, "offset", request.getOffset().get(), false);
                         }
@@ -823,6 +888,9 @@ public class RawDocumentsClient {
                         OkHttpClient client = clientOptions.httpClient();
                         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                           client = clientOptions.httpClientWithTimeout(requestOptions);
+                        }
+                        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                         }
                         try (Response response = client.newCall(okhttpRequest).execute()) {
                           ResponseBody responseBody = response.body();
@@ -845,13 +913,16 @@ public class RawDocumentsClient {
                           Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                           throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
                         }
+                        catch (JsonProcessingException e) {
+                          throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                        }
                         catch (IOException e) {
                           throw new VectrosApiException("Network error executing HTTP request", e);
                         }
                       }
 
                       /**
-                       * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope.
+                       * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
                        */
                       public VectrosApiHttpResponse<ModelDataVersionPage> getDocumentVersions(
                           String id) {
@@ -859,7 +930,7 @@ public class RawDocumentsClient {
                       }
 
                       /**
-                       * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope.
+                       * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
                        */
                       public VectrosApiHttpResponse<ModelDataVersionPage> getDocumentVersions(
                           String id, RequestOptions requestOptions) {
@@ -867,7 +938,7 @@ public class RawDocumentsClient {
                       }
 
                       /**
-                       * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope.
+                       * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
                        */
                       public VectrosApiHttpResponse<ModelDataVersionPage> getDocumentVersions(
                           String id, GetDocumentVersionsRequest request) {
@@ -875,7 +946,7 @@ public class RawDocumentsClient {
                       }
 
                       /**
-                       * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope.
+                       * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
                        */
                       public VectrosApiHttpResponse<ModelDataVersionPage> getDocumentVersions(
                           String id, GetDocumentVersionsRequest request,
@@ -883,7 +954,7 @@ public class RawDocumentsClient {
                         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                           .addPathSegments("v1/documents")
-                          .addPathSegment(id)
+                          .addPathSegment(PathSegments.validate(id))
                           .addPathSegments("versions");if (request.getStartFrom().isPresent()) {
                             QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
                           }
@@ -901,6 +972,9 @@ public class RawDocumentsClient {
                           OkHttpClient client = clientOptions.httpClient();
                           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                             client = clientOptions.httpClientWithTimeout(requestOptions);
+                          }
+                          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                           }
                           try (Response response = client.newCall(okhttpRequest).execute()) {
                             ResponseBody responseBody = response.body();
@@ -921,68 +995,76 @@ public class RawDocumentsClient {
                             Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                             throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
                           }
+                          catch (JsonProcessingException e) {
+                            throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                          }
                           catch (IOException e) {
                             throw new VectrosApiException("Network error executing HTTP request", e);
                           }
                         }
 
                         /**
-                         * Starts a file-based document by returning a short-lived presigned S3 PUT URL. Upload the file bytes directly to <code>uploadUrl</code>; the document is then automatically queued for text extraction and asynchronous indexing. Any type of file can be uploaded. Text is extracted only from document formats (plain text, CSV, TSV, Markdown, JSON, YAML, HTML, XML, PDF, RTF, Word, Excel, PowerPoint, Outlook messages, OpenDocument, EPUB, e-mail messages and mbox exports, WordPerfect, Visio, Publisher, OneNote and Apple iWork), and which format a file is in is decided from its content, not from <code>fileType</code>. Any other file (audio, video, images, archives such as zip) is stored and can be downloaded, but is not read: its <code>extraction.outcome</code> is <code>NOT_EXTRACTED</code>. So is any file over 51,000,000 bytes; above that size the request is refused unless the file's type, as given in <code>fileType</code> or inferred from the extension of <code>fileName</code>, is one text is never extracted from (see <code>size</code>). <strong>Each upload is charged when its file arrives:</strong> 0.1 credit for any file over 51,000,000 bytes, and for an image, audio or video file in a format the upload recognizes from its content (PNG, JPEG, GIF, TIFF, WebP, HEIC, HEIF, AVIF and Photoshop images; MP3 with an ID3 tag, WAV, FLAC, MIDI and M4A audio; MP4, QuickTime, M4V, 3GP, AVI, Matroska and WebM video, and other MP4-family containers), which are stored without their text being read. Any other file, including an image, audio or video file in another format (such as SVG or BMP), an archive, an executable or a file of unrecognized type, and an image for a document of a public-media type, costs 0.1 credit plus 0.02 credit for every started 1,000,000 bytes after the first (a 5,000,000-byte PDF or zip costs 0.18 credit). A re-upload is a new upload and is charged again. If the price of the declared <code>size</code> does not fit within your account's remaining credit limit for the month, this request is refused (<code>402</code>). If it no longer fits when the file arrives, the file is deleted without being processed and nothing is charged: the document's <code>indexFailure.code</code> is <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>. Supplying an <code>externalId</code> makes this idempotent — re-initiating an upload with the same <code>externalId</code> re-issues a fresh presigned URL for the SAME existing document, targeting a newly-staged object rather than the document's current one — your PUT lands there first, and the document only adopts it once the upload is validated (so a re-upload inherently replaces the file body) rather than creating a duplicate. For a document of a public-media type the file is never replaced: while its upload is still pending, the same request issues a URL for the SAME object instead, and once the upload has arrived it is refused (<code>409</code>, errorCode <code>PUBLIC_MEDIA_IMMUTABLE</code>). An image uploaded as a document of a public-media type is re-encoded: to PNG when it has transparency, otherwise to JPEG, with its longest edge at most 2048 pixels; an animated GIF or WebP keeps only its first frame. The response's <code>created</code> field (and the HTTP status — 201 when a new document was minted, 200 when an existing one was matched) tells the two apart. With <code>?upsert=true</code>, the submitted <code>payload</code>/<code>title</code> are also applied to the matched document (file-body divergence cannot be diffed at upload-init — the bytes have not arrived yet — so the re-upload itself replaces the body). Creating a NEW document requires the <code>documents:c</code> scope. Re-uploading over an EXISTING document overwrites (and re-indexes) its body, so it is an update: it requires the <code>documents:u</code> scope (as does <code>?upsert=true</code> for the metadata). <strong>Your PUT to <code>uploadUrl</code> MUST send every header in the response's <code>requiredHeaders</code>, with its value unchanged</strong> (<code>Content-Type</code> and <code>If-None-Match</code>; older clients read the latter from <code>requiredHeaderName</code> and <code>requiredHeaderValue</code>). Each is a signed part of the presigned request — the PUT never reaches this service either way, so neither failure uses this API's JSON error shape. Omitting one, or sending a different value, invalidates the request's signature and S3 rejects it with a 403 <code>SignatureDoesNotMatch</code>. Sending <code>If-None-Match: *</code> makes the URL single-use: <code>requiredHeaderName</code> is always <code>If-None-Match</code> and <code>requiredHeaderValue</code> is always <code>*</code> — a create, a recovery upload for a document whose earlier file is missing, and a re-upload ALL target a freshly-minted, never-written key (for a pending public-media document, its not-yet-written object), so the same S3 conditional-write precondition applies uniformly (S3's own documented conditional-write behavior): a replay after the object already exists (from your own completed PUT, or anyone else's) fails with <code>412 Precondition Failed</code>; a replay after the object was deleted and never re-created finds an absent key again and can succeed — single-use is a property of the object's existence, not a one-time token. <strong>Either precondition can also fail with <code>409 Conflict</code> if your PUT genuinely races a concurrent delete on the same object.</strong> Whichever of <code>412</code> or <code>409</code> you receive, the remedy is the same: call this endpoint again for a fresh URL rather than retrying the same PUT — a fresh call targets a new key (for a public-media document, see above), so it is never subject to whatever raced the previous one. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant. <strong><code>size</code>, the exact length of the file in bytes, is required</strong> (without it, <code>400</code> with errorCode <code>SIZE_REQUIRED</code>). The upload is bound: the file's media type and its length are part of <code>uploadUrl</code>'s signature, so a PUT with another <code>Content-Type</code> or another length is refused with <code>403 SignatureDoesNotMatch</code> before anything is stored. An empty file cannot be uploaded. For a public-media type, a <code>429</code> with errorCode <code>PUBLIC_MEDIA_BACKLOG_FULL</code> means too many images in this app context are waiting to be set on a record: set or delete some, then try again (no <code>Retry-After</code>).
+                         * Lists the earlier copies of a document's text, or of its file, that storage still keeps, so that <code>POST /v1/documents/{id}/restore</code> can put one back: each with the <code>versionId</code> to restore it with, when it was stored, and until when it is kept (<code>availableUntil</code>: the time it was replaced plus the document's recovery window, <code>recoveryWindowDays</code>). A copy of data that was erased is never listed. Examines the document's newest 100 version-history entries (<code>truncated</code> says when there are more). Requires the <code>documents:r</code> scope.
                          */
-                        public VectrosApiHttpResponse<FileUploadResponse> uploadDocument(
-                            FileUploadRequest request) {
-                          return uploadDocument(request,null);
+                        public VectrosApiHttpResponse<StoredCopiesResponse> listDocumentStoredCopies(
+                            String id) {
+                          return listDocumentStoredCopies(id,ListDocumentStoredCopiesRequest.builder().build());
                         }
 
                         /**
-                         * Starts a file-based document by returning a short-lived presigned S3 PUT URL. Upload the file bytes directly to <code>uploadUrl</code>; the document is then automatically queued for text extraction and asynchronous indexing. Any type of file can be uploaded. Text is extracted only from document formats (plain text, CSV, TSV, Markdown, JSON, YAML, HTML, XML, PDF, RTF, Word, Excel, PowerPoint, Outlook messages, OpenDocument, EPUB, e-mail messages and mbox exports, WordPerfect, Visio, Publisher, OneNote and Apple iWork), and which format a file is in is decided from its content, not from <code>fileType</code>. Any other file (audio, video, images, archives such as zip) is stored and can be downloaded, but is not read: its <code>extraction.outcome</code> is <code>NOT_EXTRACTED</code>. So is any file over 51,000,000 bytes; above that size the request is refused unless the file's type, as given in <code>fileType</code> or inferred from the extension of <code>fileName</code>, is one text is never extracted from (see <code>size</code>). <strong>Each upload is charged when its file arrives:</strong> 0.1 credit for any file over 51,000,000 bytes, and for an image, audio or video file in a format the upload recognizes from its content (PNG, JPEG, GIF, TIFF, WebP, HEIC, HEIF, AVIF and Photoshop images; MP3 with an ID3 tag, WAV, FLAC, MIDI and M4A audio; MP4, QuickTime, M4V, 3GP, AVI, Matroska and WebM video, and other MP4-family containers), which are stored without their text being read. Any other file, including an image, audio or video file in another format (such as SVG or BMP), an archive, an executable or a file of unrecognized type, and an image for a document of a public-media type, costs 0.1 credit plus 0.02 credit for every started 1,000,000 bytes after the first (a 5,000,000-byte PDF or zip costs 0.18 credit). A re-upload is a new upload and is charged again. If the price of the declared <code>size</code> does not fit within your account's remaining credit limit for the month, this request is refused (<code>402</code>). If it no longer fits when the file arrives, the file is deleted without being processed and nothing is charged: the document's <code>indexFailure.code</code> is <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>. Supplying an <code>externalId</code> makes this idempotent — re-initiating an upload with the same <code>externalId</code> re-issues a fresh presigned URL for the SAME existing document, targeting a newly-staged object rather than the document's current one — your PUT lands there first, and the document only adopts it once the upload is validated (so a re-upload inherently replaces the file body) rather than creating a duplicate. For a document of a public-media type the file is never replaced: while its upload is still pending, the same request issues a URL for the SAME object instead, and once the upload has arrived it is refused (<code>409</code>, errorCode <code>PUBLIC_MEDIA_IMMUTABLE</code>). An image uploaded as a document of a public-media type is re-encoded: to PNG when it has transparency, otherwise to JPEG, with its longest edge at most 2048 pixels; an animated GIF or WebP keeps only its first frame. The response's <code>created</code> field (and the HTTP status — 201 when a new document was minted, 200 when an existing one was matched) tells the two apart. With <code>?upsert=true</code>, the submitted <code>payload</code>/<code>title</code> are also applied to the matched document (file-body divergence cannot be diffed at upload-init — the bytes have not arrived yet — so the re-upload itself replaces the body). Creating a NEW document requires the <code>documents:c</code> scope. Re-uploading over an EXISTING document overwrites (and re-indexes) its body, so it is an update: it requires the <code>documents:u</code> scope (as does <code>?upsert=true</code> for the metadata). <strong>Your PUT to <code>uploadUrl</code> MUST send every header in the response's <code>requiredHeaders</code>, with its value unchanged</strong> (<code>Content-Type</code> and <code>If-None-Match</code>; older clients read the latter from <code>requiredHeaderName</code> and <code>requiredHeaderValue</code>). Each is a signed part of the presigned request — the PUT never reaches this service either way, so neither failure uses this API's JSON error shape. Omitting one, or sending a different value, invalidates the request's signature and S3 rejects it with a 403 <code>SignatureDoesNotMatch</code>. Sending <code>If-None-Match: *</code> makes the URL single-use: <code>requiredHeaderName</code> is always <code>If-None-Match</code> and <code>requiredHeaderValue</code> is always <code>*</code> — a create, a recovery upload for a document whose earlier file is missing, and a re-upload ALL target a freshly-minted, never-written key (for a pending public-media document, its not-yet-written object), so the same S3 conditional-write precondition applies uniformly (S3's own documented conditional-write behavior): a replay after the object already exists (from your own completed PUT, or anyone else's) fails with <code>412 Precondition Failed</code>; a replay after the object was deleted and never re-created finds an absent key again and can succeed — single-use is a property of the object's existence, not a one-time token. <strong>Either precondition can also fail with <code>409 Conflict</code> if your PUT genuinely races a concurrent delete on the same object.</strong> Whichever of <code>412</code> or <code>409</code> you receive, the remedy is the same: call this endpoint again for a fresh URL rather than retrying the same PUT — a fresh call targets a new key (for a public-media document, see above), so it is never subject to whatever raced the previous one. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant. <strong><code>size</code>, the exact length of the file in bytes, is required</strong> (without it, <code>400</code> with errorCode <code>SIZE_REQUIRED</code>). The upload is bound: the file's media type and its length are part of <code>uploadUrl</code>'s signature, so a PUT with another <code>Content-Type</code> or another length is refused with <code>403 SignatureDoesNotMatch</code> before anything is stored. An empty file cannot be uploaded. For a public-media type, a <code>429</code> with errorCode <code>PUBLIC_MEDIA_BACKLOG_FULL</code> means too many images in this app context are waiting to be set on a record: set or delete some, then try again (no <code>Retry-After</code>).
+                         * Lists the earlier copies of a document's text, or of its file, that storage still keeps, so that <code>POST /v1/documents/{id}/restore</code> can put one back: each with the <code>versionId</code> to restore it with, when it was stored, and until when it is kept (<code>availableUntil</code>: the time it was replaced plus the document's recovery window, <code>recoveryWindowDays</code>). A copy of data that was erased is never listed. Examines the document's newest 100 version-history entries (<code>truncated</code> says when there are more). Requires the <code>documents:r</code> scope.
                          */
-                        public VectrosApiHttpResponse<FileUploadResponse> uploadDocument(
-                            FileUploadRequest request, RequestOptions requestOptions) {
+                        public VectrosApiHttpResponse<StoredCopiesResponse> listDocumentStoredCopies(
+                            String id, RequestOptions requestOptions) {
+                          return listDocumentStoredCopies(id,ListDocumentStoredCopiesRequest.builder().build(),requestOptions);
+                        }
+
+                        /**
+                         * Lists the earlier copies of a document's text, or of its file, that storage still keeps, so that <code>POST /v1/documents/{id}/restore</code> can put one back: each with the <code>versionId</code> to restore it with, when it was stored, and until when it is kept (<code>availableUntil</code>: the time it was replaced plus the document's recovery window, <code>recoveryWindowDays</code>). A copy of data that was erased is never listed. Examines the document's newest 100 version-history entries (<code>truncated</code> says when there are more). Requires the <code>documents:r</code> scope.
+                         */
+                        public VectrosApiHttpResponse<StoredCopiesResponse> listDocumentStoredCopies(
+                            String id, ListDocumentStoredCopiesRequest request) {
+                          return listDocumentStoredCopies(id,request,null);
+                        }
+
+                        /**
+                         * Lists the earlier copies of a document's text, or of its file, that storage still keeps, so that <code>POST /v1/documents/{id}/restore</code> can put one back: each with the <code>versionId</code> to restore it with, when it was stored, and until when it is kept (<code>availableUntil</code>: the time it was replaced plus the document's recovery window, <code>recoveryWindowDays</code>). A copy of data that was erased is never listed. Examines the document's newest 100 version-history entries (<code>truncated</code> says when there are more). Requires the <code>documents:r</code> scope.
+                         */
+                        public VectrosApiHttpResponse<StoredCopiesResponse> listDocumentStoredCopies(
+                            String id, ListDocumentStoredCopiesRequest request,
+                            RequestOptions requestOptions) {
                           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                            .addPathSegments("v1/documents/upload");if (request.getUpsert().isPresent()) {
-                              QueryStringMapper.addQueryParameter(httpUrl, "upsert", request.getUpsert().get(), false);
-                            }
-                            if (request.getConfirmUntyped().isPresent()) {
-                              QueryStringMapper.addQueryParameter(httpUrl, "confirmUntyped", request.getConfirmUntyped().get(), false);
-                            }
-                            if (requestOptions != null) {
+                            .addPathSegments("v1/documents")
+                            .addPathSegment(PathSegments.validate(id))
+                            .addPathSegments("stored-copies");if (requestOptions != null) {
                               requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                 httpUrl.addQueryParameter(_key, _value);
                               } );
                             }
-                            RequestBody body;
-                            try {
-                              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
-                            }
-                            catch(Exception e) {
-                              throw new RuntimeException(e);
-                            }
                             Request.Builder _requestBuilder = new Request.Builder()
                               .url(httpUrl.build())
-                              .method("POST", body)
+                              .method("GET", null)
                               .headers(Headers.of(clientOptions.headers(requestOptions)))
-                              .addHeader("Content-Type", "application/json")
                               .addHeader("Accept", "application/json");
                             Request okhttpRequest = _requestBuilder.build();
                             OkHttpClient client = clientOptions.httpClient();
                             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                               client = clientOptions.httpClientWithTimeout(requestOptions);
                             }
+                            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                            }
                             try (Response response = client.newCall(okhttpRequest).execute()) {
                               ResponseBody responseBody = response.body();
                               String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                               if (response.isSuccessful()) {
-                                return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, FileUploadResponse.class), response);
+                                return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, StoredCopiesResponse.class), response);
                               }
                               try {
                                 switch (response.code()) {
-                                  case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                   case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                  case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                  case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                  case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                  case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                   case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                 }
                               }
@@ -992,8 +1074,195 @@ public class RawDocumentsClient {
                               Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                               throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
                             }
+                            catch (JsonProcessingException e) {
+                              throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                            }
                             catch (IOException e) {
                               throw new VectrosApiException("Network error executing HTTP request", e);
                             }
                           }
-                        }
+
+                          /**
+                           * Puts a document back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/documents/{id}/versions</code>). The document's <code>title</code>, <code>payload</code>, text and file are put back. The restore is an ordinary update: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a document's ownership, scopes, folder, schema or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+                           * <p>The earlier text and file are kept in storage only for the document's recovery window (<code>recoveryWindowDays</code>, 35 days by default); <code>GET /v1/documents/{id}/stored-copies</code> lists those still kept. When one is no longer kept it is listed in <code>notRestored</code>, or the request answers <code>410</code> when nothing else would change. An earlier file is processed as an upload of it: stored, its text extracted and indexed, and charged as an upload (<code>fileRestorePending</code>); the document's file is replaced when that completes. A public-media document's file is never restored.</p>
+                           * <p>A document that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW document (<code>201</code>, <code>restoredFromId</code>), created in the same app context through the normal create path (a text document) or the upload path (a file document), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you. Restoring it again from the same version returns the document already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). It requires the <code>documents:c</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough). A deleted public-media document cannot be restored (<code>409</code>, <code>PUBLIC_MEDIA_IMMUTABLE</code>).</p>
+                           * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>documents:r</code> and <code>documents:u</code> scopes. Only documents of a type with audit history enabled have version history. Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+                           */
+                          public VectrosApiHttpResponse<DocumentRestoreResponse> restoreDocumentVersion(
+                              String id, VersionRestoreRequest body) {
+                            return restoreDocumentVersion(id, RestoreDocumentVersionRequest.builder().body(body).build());
+                          }
+
+                          /**
+                           * Puts a document back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/documents/{id}/versions</code>). The document's <code>title</code>, <code>payload</code>, text and file are put back. The restore is an ordinary update: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a document's ownership, scopes, folder, schema or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+                           * <p>The earlier text and file are kept in storage only for the document's recovery window (<code>recoveryWindowDays</code>, 35 days by default); <code>GET /v1/documents/{id}/stored-copies</code> lists those still kept. When one is no longer kept it is listed in <code>notRestored</code>, or the request answers <code>410</code> when nothing else would change. An earlier file is processed as an upload of it: stored, its text extracted and indexed, and charged as an upload (<code>fileRestorePending</code>); the document's file is replaced when that completes. A public-media document's file is never restored.</p>
+                           * <p>A document that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW document (<code>201</code>, <code>restoredFromId</code>), created in the same app context through the normal create path (a text document) or the upload path (a file document), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you. Restoring it again from the same version returns the document already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). It requires the <code>documents:c</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough). A deleted public-media document cannot be restored (<code>409</code>, <code>PUBLIC_MEDIA_IMMUTABLE</code>).</p>
+                           * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>documents:r</code> and <code>documents:u</code> scopes. Only documents of a type with audit history enabled have version history. Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+                           */
+                          public VectrosApiHttpResponse<DocumentRestoreResponse> restoreDocumentVersion(
+                              String id, VersionRestoreRequest body,
+                              RequestOptions requestOptions) {
+                            return restoreDocumentVersion(id, RestoreDocumentVersionRequest.builder().body(body).build(), requestOptions);
+                          }
+
+                          /**
+                           * Puts a document back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/documents/{id}/versions</code>). The document's <code>title</code>, <code>payload</code>, text and file are put back. The restore is an ordinary update: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a document's ownership, scopes, folder, schema or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+                           * <p>The earlier text and file are kept in storage only for the document's recovery window (<code>recoveryWindowDays</code>, 35 days by default); <code>GET /v1/documents/{id}/stored-copies</code> lists those still kept. When one is no longer kept it is listed in <code>notRestored</code>, or the request answers <code>410</code> when nothing else would change. An earlier file is processed as an upload of it: stored, its text extracted and indexed, and charged as an upload (<code>fileRestorePending</code>); the document's file is replaced when that completes. A public-media document's file is never restored.</p>
+                           * <p>A document that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW document (<code>201</code>, <code>restoredFromId</code>), created in the same app context through the normal create path (a text document) or the upload path (a file document), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you. Restoring it again from the same version returns the document already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). It requires the <code>documents:c</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough). A deleted public-media document cannot be restored (<code>409</code>, <code>PUBLIC_MEDIA_IMMUTABLE</code>).</p>
+                           * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>documents:r</code> and <code>documents:u</code> scopes. Only documents of a type with audit history enabled have version history. Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+                           */
+                          public VectrosApiHttpResponse<DocumentRestoreResponse> restoreDocumentVersion(
+                              String id, RestoreDocumentVersionRequest request) {
+                            return restoreDocumentVersion(id,request,null);
+                          }
+
+                          /**
+                           * Puts a document back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/documents/{id}/versions</code>). The document's <code>title</code>, <code>payload</code>, text and file are put back. The restore is an ordinary update: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a document's ownership, scopes, folder, schema or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+                           * <p>The earlier text and file are kept in storage only for the document's recovery window (<code>recoveryWindowDays</code>, 35 days by default); <code>GET /v1/documents/{id}/stored-copies</code> lists those still kept. When one is no longer kept it is listed in <code>notRestored</code>, or the request answers <code>410</code> when nothing else would change. An earlier file is processed as an upload of it: stored, its text extracted and indexed, and charged as an upload (<code>fileRestorePending</code>); the document's file is replaced when that completes. A public-media document's file is never restored.</p>
+                           * <p>A document that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW document (<code>201</code>, <code>restoredFromId</code>), created in the same app context through the normal create path (a text document) or the upload path (a file document), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you. Restoring it again from the same version returns the document already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). It requires the <code>documents:c</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough). A deleted public-media document cannot be restored (<code>409</code>, <code>PUBLIC_MEDIA_IMMUTABLE</code>).</p>
+                           * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>documents:r</code> and <code>documents:u</code> scopes. Only documents of a type with audit history enabled have version history. Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+                           */
+                          public VectrosApiHttpResponse<DocumentRestoreResponse> restoreDocumentVersion(
+                              String id, RestoreDocumentVersionRequest request,
+                              RequestOptions requestOptions) {
+                            HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
+
+                              .addPathSegments("v1/documents")
+                              .addPathSegment(PathSegments.validate(id))
+                              .addPathSegments("restore");if (requestOptions != null) {
+                                requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                                  httpUrl.addQueryParameter(_key, _value);
+                                } );
+                              }
+                              RequestBody body;
+                              try {
+                                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
+                              }
+                              catch(Exception e) {
+                                throw new RuntimeException(e);
+                              }
+                              Request.Builder _requestBuilder = new Request.Builder()
+                                .url(httpUrl.build())
+                                .method("POST", body)
+                                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                                .addHeader("Content-Type", "application/json")
+                                .addHeader("Accept", "application/json");
+                              if (request.getIdempotencyKey().isPresent()) {
+                                _requestBuilder.addHeader("Idempotency-Key", request.getIdempotencyKey().get());
+                              }
+                              Request okhttpRequest = _requestBuilder.build();
+                              OkHttpClient client = clientOptions.httpClient();
+                              if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+                                client = clientOptions.httpClientWithTimeout(requestOptions);
+                              }
+                              okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
+                              try (Response response = client.newCall(okhttpRequest).execute()) {
+                                ResponseBody responseBody = response.body();
+                                String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                                if (response.isSuccessful()) {
+                                  return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, DocumentRestoreResponse.class), response);
+                                }
+                                try {
+                                  switch (response.code()) {
+                                    case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                    case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                    case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                    case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                    case 410:throw new GoneError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                    case 422:throw new UnprocessableEntityError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                    case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                    case 500:throw new InternalServerError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                    case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                  }
+                                }
+                                catch (JsonProcessingException ignored) {
+                                  // unable to map error response, throwing generic error
+                                }
+                                Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+                                throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                              }
+                              catch (JsonProcessingException e) {
+                                throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                              }
+                              catch (IOException e) {
+                                throw new VectrosApiException("Network error executing HTTP request", e);
+                              }
+                            }
+
+                            /**
+                             * Starts a file-based document by returning a short-lived presigned S3 PUT URL. Upload the file bytes directly to <code>uploadUrl</code>; the document is then automatically queued for text extraction and asynchronous indexing. Any type of file can be uploaded. Text is extracted only from document formats (plain text, CSV, TSV, Markdown, JSON, YAML, HTML, XML, PDF, RTF, Word, Excel, PowerPoint, Outlook messages, OpenDocument, EPUB, e-mail messages and mbox exports, WordPerfect, Visio, Publisher, OneNote and Apple iWork), and which format a file is in is decided from its content, not from <code>fileType</code>. Any other file (audio, video, images, archives such as zip) is stored and can be downloaded, but is not read: its <code>extraction.outcome</code> is <code>NOT_EXTRACTED</code>. So is any file over 51,000,000 bytes; above that size the request is refused unless the file's type, as given in <code>fileType</code> or inferred from the extension of <code>fileName</code>, is one text is never extracted from (see <code>size</code>). <strong>Each upload is charged when its file arrives:</strong> 0.1 credit for any file over 51,000,000 bytes, and for an image, audio or video file in a format the upload recognizes from its content (PNG, JPEG, GIF, TIFF, WebP, HEIC, HEIF, AVIF and Photoshop images; MP3 with an ID3 tag, WAV, FLAC, MIDI and M4A audio; MP4, QuickTime, M4V, 3GP, AVI, Matroska and WebM video, and other MP4-family containers), which are stored without their text being read. Any other file, including an image, audio or video file in another format (such as SVG or BMP), an archive, an executable or a file of unrecognized type, and an image for a document of a public-media type, costs 0.1 credit plus 0.02 credit for every started 1,000,000 bytes after the first (a 5,000,000-byte PDF or zip costs 0.18 credit). A re-upload is a new upload and is charged again. If the price of the declared <code>size</code> does not fit within your account's remaining credit limit for the month, this request is refused (<code>402</code>). If it no longer fits when the file arrives, the file is deleted without being processed and nothing is charged: the document's <code>indexFailure.code</code> is <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>. Supplying an <code>externalId</code> makes this idempotent — re-initiating an upload with the same <code>externalId</code> re-issues a fresh presigned URL for the SAME existing document, targeting a newly-staged object rather than the document's current one — your PUT lands there first, and the document only adopts it once the upload is validated (so a re-upload inherently replaces the file body) rather than creating a duplicate. For a document of a public-media type the file is never replaced: while its upload is still pending, the same request issues a URL for the SAME object instead, and once the upload has arrived it is refused (<code>409</code>, errorCode <code>PUBLIC_MEDIA_IMMUTABLE</code>). An image uploaded as a document of a public-media type is re-encoded: to PNG when it has transparency, otherwise to JPEG, with its longest edge at most 2048 pixels; an animated GIF or WebP keeps only its first frame. The response's <code>created</code> field (and the HTTP status — 201 when a new document was minted, 200 when an existing one was matched) tells the two apart. With <code>?upsert=true</code>, the submitted <code>payload</code> and <code>fileName</code> (as the <code>title</code>) are also applied to the matched document (file-body divergence cannot be diffed at upload-init — the bytes have not arrived yet — so the re-upload itself replaces the body). Creating a NEW document requires the <code>documents:c</code> scope. Re-uploading over an EXISTING document overwrites (and re-indexes) its body, so it is an update: it requires the <code>documents:u</code> scope (as does <code>?upsert=true</code> for the metadata). <strong>Your PUT to <code>uploadUrl</code> MUST send every header in the response's <code>requiredHeaders</code>, with its value unchanged</strong> (<code>Content-Type</code> and <code>If-None-Match</code>; older clients read the latter from <code>requiredHeaderName</code> and <code>requiredHeaderValue</code>). Each is a signed part of the presigned request — the PUT never reaches this service either way, so neither failure uses this API's JSON error shape. Omitting one, or sending a different value, invalidates the request's signature and S3 rejects it with a 403 <code>SignatureDoesNotMatch</code>. Sending <code>If-None-Match: *</code> makes the URL single-use: <code>requiredHeaderName</code> is always <code>If-None-Match</code> and <code>requiredHeaderValue</code> is always <code>*</code> — a create, a recovery upload for a document whose earlier file is missing, and a re-upload ALL target a freshly-minted, never-written key (for a pending public-media document, its not-yet-written object), so the same S3 conditional-write precondition applies uniformly (S3's own documented conditional-write behavior): a replay after the object already exists (from your own completed PUT, or anyone else's) fails with <code>412 Precondition Failed</code>; a replay after the object was deleted and never re-created finds an absent key again and can succeed — single-use is a property of the object's existence, not a one-time token. <strong>Either precondition can also fail with <code>409 Conflict</code> if your PUT genuinely races a concurrent delete on the same object.</strong> Whichever of <code>412</code> or <code>409</code> you receive, the remedy is the same: call this endpoint again for a fresh URL rather than retrying the same PUT — a fresh call targets a new key (for a public-media document, see above), so it is never subject to whatever raced the previous one. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant. <strong><code>size</code>, the exact length of the file in bytes, is required</strong> (without it, <code>400</code> with errorCode <code>SIZE_REQUIRED</code>). The upload is bound: the file's media type and its length are part of <code>uploadUrl</code>'s signature, so a PUT with another <code>Content-Type</code> or another length is refused with <code>403 SignatureDoesNotMatch</code> before anything is stored. An empty file cannot be uploaded. For a public-media type, a <code>429</code> with errorCode <code>PUBLIC_MEDIA_BACKLOG_FULL</code> means too many images in this app context are waiting to be set on a record: set or delete some, then try again (no <code>Retry-After</code>).
+                             */
+                            public VectrosApiHttpResponse<FileUploadResponse> uploadDocument(
+                                FileUploadRequest request) {
+                              return uploadDocument(request,null);
+                            }
+
+                            /**
+                             * Starts a file-based document by returning a short-lived presigned S3 PUT URL. Upload the file bytes directly to <code>uploadUrl</code>; the document is then automatically queued for text extraction and asynchronous indexing. Any type of file can be uploaded. Text is extracted only from document formats (plain text, CSV, TSV, Markdown, JSON, YAML, HTML, XML, PDF, RTF, Word, Excel, PowerPoint, Outlook messages, OpenDocument, EPUB, e-mail messages and mbox exports, WordPerfect, Visio, Publisher, OneNote and Apple iWork), and which format a file is in is decided from its content, not from <code>fileType</code>. Any other file (audio, video, images, archives such as zip) is stored and can be downloaded, but is not read: its <code>extraction.outcome</code> is <code>NOT_EXTRACTED</code>. So is any file over 51,000,000 bytes; above that size the request is refused unless the file's type, as given in <code>fileType</code> or inferred from the extension of <code>fileName</code>, is one text is never extracted from (see <code>size</code>). <strong>Each upload is charged when its file arrives:</strong> 0.1 credit for any file over 51,000,000 bytes, and for an image, audio or video file in a format the upload recognizes from its content (PNG, JPEG, GIF, TIFF, WebP, HEIC, HEIF, AVIF and Photoshop images; MP3 with an ID3 tag, WAV, FLAC, MIDI and M4A audio; MP4, QuickTime, M4V, 3GP, AVI, Matroska and WebM video, and other MP4-family containers), which are stored without their text being read. Any other file, including an image, audio or video file in another format (such as SVG or BMP), an archive, an executable or a file of unrecognized type, and an image for a document of a public-media type, costs 0.1 credit plus 0.02 credit for every started 1,000,000 bytes after the first (a 5,000,000-byte PDF or zip costs 0.18 credit). A re-upload is a new upload and is charged again. If the price of the declared <code>size</code> does not fit within your account's remaining credit limit for the month, this request is refused (<code>402</code>). If it no longer fits when the file arrives, the file is deleted without being processed and nothing is charged: the document's <code>indexFailure.code</code> is <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>. Supplying an <code>externalId</code> makes this idempotent — re-initiating an upload with the same <code>externalId</code> re-issues a fresh presigned URL for the SAME existing document, targeting a newly-staged object rather than the document's current one — your PUT lands there first, and the document only adopts it once the upload is validated (so a re-upload inherently replaces the file body) rather than creating a duplicate. For a document of a public-media type the file is never replaced: while its upload is still pending, the same request issues a URL for the SAME object instead, and once the upload has arrived it is refused (<code>409</code>, errorCode <code>PUBLIC_MEDIA_IMMUTABLE</code>). An image uploaded as a document of a public-media type is re-encoded: to PNG when it has transparency, otherwise to JPEG, with its longest edge at most 2048 pixels; an animated GIF or WebP keeps only its first frame. The response's <code>created</code> field (and the HTTP status — 201 when a new document was minted, 200 when an existing one was matched) tells the two apart. With <code>?upsert=true</code>, the submitted <code>payload</code> and <code>fileName</code> (as the <code>title</code>) are also applied to the matched document (file-body divergence cannot be diffed at upload-init — the bytes have not arrived yet — so the re-upload itself replaces the body). Creating a NEW document requires the <code>documents:c</code> scope. Re-uploading over an EXISTING document overwrites (and re-indexes) its body, so it is an update: it requires the <code>documents:u</code> scope (as does <code>?upsert=true</code> for the metadata). <strong>Your PUT to <code>uploadUrl</code> MUST send every header in the response's <code>requiredHeaders</code>, with its value unchanged</strong> (<code>Content-Type</code> and <code>If-None-Match</code>; older clients read the latter from <code>requiredHeaderName</code> and <code>requiredHeaderValue</code>). Each is a signed part of the presigned request — the PUT never reaches this service either way, so neither failure uses this API's JSON error shape. Omitting one, or sending a different value, invalidates the request's signature and S3 rejects it with a 403 <code>SignatureDoesNotMatch</code>. Sending <code>If-None-Match: *</code> makes the URL single-use: <code>requiredHeaderName</code> is always <code>If-None-Match</code> and <code>requiredHeaderValue</code> is always <code>*</code> — a create, a recovery upload for a document whose earlier file is missing, and a re-upload ALL target a freshly-minted, never-written key (for a pending public-media document, its not-yet-written object), so the same S3 conditional-write precondition applies uniformly (S3's own documented conditional-write behavior): a replay after the object already exists (from your own completed PUT, or anyone else's) fails with <code>412 Precondition Failed</code>; a replay after the object was deleted and never re-created finds an absent key again and can succeed — single-use is a property of the object's existence, not a one-time token. <strong>Either precondition can also fail with <code>409 Conflict</code> if your PUT genuinely races a concurrent delete on the same object.</strong> Whichever of <code>412</code> or <code>409</code> you receive, the remedy is the same: call this endpoint again for a fresh URL rather than retrying the same PUT — a fresh call targets a new key (for a public-media document, see above), so it is never subject to whatever raced the previous one. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant. <strong><code>size</code>, the exact length of the file in bytes, is required</strong> (without it, <code>400</code> with errorCode <code>SIZE_REQUIRED</code>). The upload is bound: the file's media type and its length are part of <code>uploadUrl</code>'s signature, so a PUT with another <code>Content-Type</code> or another length is refused with <code>403 SignatureDoesNotMatch</code> before anything is stored. An empty file cannot be uploaded. For a public-media type, a <code>429</code> with errorCode <code>PUBLIC_MEDIA_BACKLOG_FULL</code> means too many images in this app context are waiting to be set on a record: set or delete some, then try again (no <code>Retry-After</code>).
+                             */
+                            public VectrosApiHttpResponse<FileUploadResponse> uploadDocument(
+                                FileUploadRequest request, RequestOptions requestOptions) {
+                              HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
+
+                                .addPathSegments("v1/documents/upload");if (request.getUpsert().isPresent()) {
+                                  QueryStringMapper.addQueryParameter(httpUrl, "upsert", request.getUpsert().get(), false);
+                                }
+                                if (request.getConfirmUntyped().isPresent()) {
+                                  QueryStringMapper.addQueryParameter(httpUrl, "confirmUntyped", request.getConfirmUntyped().get(), false);
+                                }
+                                if (requestOptions != null) {
+                                  requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                                    httpUrl.addQueryParameter(_key, _value);
+                                  } );
+                                }
+                                RequestBody body;
+                                try {
+                                  body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
+                                }
+                                catch(Exception e) {
+                                  throw new RuntimeException(e);
+                                }
+                                Request.Builder _requestBuilder = new Request.Builder()
+                                  .url(httpUrl.build())
+                                  .method("POST", body)
+                                  .headers(Headers.of(clientOptions.headers(requestOptions)))
+                                  .addHeader("Content-Type", "application/json")
+                                  .addHeader("Accept", "application/json");
+                                Request okhttpRequest = _requestBuilder.build();
+                                OkHttpClient client = clientOptions.httpClient();
+                                if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+                                  client = clientOptions.httpClientWithTimeout(requestOptions);
+                                }
+                                if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                  okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                }
+                                try (Response response = client.newCall(okhttpRequest).execute()) {
+                                  ResponseBody responseBody = response.body();
+                                  String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                                  if (response.isSuccessful()) {
+                                    return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, FileUploadResponse.class), response);
+                                  }
+                                  try {
+                                    switch (response.code()) {
+                                      case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                      case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                      case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                      case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                      case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                      case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                    }
+                                  }
+                                  catch (JsonProcessingException ignored) {
+                                    // unable to map error response, throwing generic error
+                                  }
+                                  Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+                                  throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                                }
+                                catch (JsonProcessingException e) {
+                                  throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                                }
+                                catch (IOException e) {
+                                  throw new VectrosApiException("Network error executing HTTP request", e);
+                                }
+                              }
+                            }

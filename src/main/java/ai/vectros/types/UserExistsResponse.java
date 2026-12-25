@@ -29,12 +29,12 @@ public final class UserExistsResponse {
 
   private final Optional<String> userId;
 
-  private final Optional<UserExistsResponseStatus> status;
+  private final Optional<String> status;
 
   private final Map<String, Object> additionalProperties;
 
-  private UserExistsResponse(boolean exists, Optional<String> userId,
-      Optional<UserExistsResponseStatus> status, Map<String, Object> additionalProperties) {
+  private UserExistsResponse(boolean exists, Optional<String> userId, Optional<String> status,
+      Map<String, Object> additionalProperties) {
     this.exists = exists;
     this.userId = userId;
     this.status = status;
@@ -42,7 +42,7 @@ public final class UserExistsResponse {
   }
 
   /**
-   * @return Whether a user with the given email holds an access profile in the given app context.
+   * @return Whether a user with the given email holds an active access profile in the given app context.
    */
   @JsonProperty("exists")
   public boolean getExists() {
@@ -58,10 +58,10 @@ public final class UserExistsResponse {
   }
 
   /**
-   * @return The matching user's lifecycle status. Present only when <code>exists</code> is true.
+   * @return The matching user's lifecycle status: <code>ACTIVE</code>, <code>SUSPENDED</code> or <code>PENDING</code>. Present only when <code>exists</code> is true.
    */
   @JsonProperty("status")
-  public Optional<UserExistsResponseStatus> getStatus() {
+  public Optional<String> getStatus() {
     return status;
   }
 
@@ -96,7 +96,7 @@ public final class UserExistsResponse {
 
   public interface ExistsStage {
     /**
-     * <p>Whether a user with the given email holds an access profile in the given app context.</p>
+     * <p>Whether a user with the given email holds an active access profile in the given app context.</p>
      */
     _FinalStage exists(boolean exists);
 
@@ -118,11 +118,11 @@ public final class UserExistsResponse {
     _FinalStage userId(String userId);
 
     /**
-     * <p>The matching user's lifecycle status. Present only when <code>exists</code> is true.</p>
+     * <p>The matching user's lifecycle status: <code>ACTIVE</code>, <code>SUSPENDED</code> or <code>PENDING</code>. Present only when <code>exists</code> is true.</p>
      */
-    _FinalStage status(Optional<UserExistsResponseStatus> status);
+    _FinalStage status(Optional<String> status);
 
-    _FinalStage status(UserExistsResponseStatus status);
+    _FinalStage status(String status);
   }
 
   @JsonIgnoreProperties(
@@ -131,11 +131,10 @@ public final class UserExistsResponse {
   public static final class Builder implements ExistsStage, _FinalStage {
     private boolean exists;
 
-    private Optional<UserExistsResponseStatus> status = Optional.empty();
+    private Optional<String> status = Optional.empty();
 
     private Optional<String> userId = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -150,8 +149,7 @@ public final class UserExistsResponse {
     }
 
     /**
-     * <p>Whether a user with the given email holds an access profile in the given app context.</p>
-     * <p>Whether a user with the given email holds an access profile in the given app context.</p>
+     * <p>Whether a user with the given email holds an active access profile in the given app context.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -162,24 +160,24 @@ public final class UserExistsResponse {
     }
 
     /**
-     * <p>The matching user's lifecycle status. Present only when <code>exists</code> is true.</p>
+     * <p>The matching user's lifecycle status: <code>ACTIVE</code>, <code>SUSPENDED</code> or <code>PENDING</code>. Present only when <code>exists</code> is true.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
-    public _FinalStage status(UserExistsResponseStatus status) {
+    public _FinalStage status(String status) {
       this.status = Optional.ofNullable(status);
       return this;
     }
 
     /**
-     * <p>The matching user's lifecycle status. Present only when <code>exists</code> is true.</p>
+     * <p>The matching user's lifecycle status: <code>ACTIVE</code>, <code>SUSPENDED</code> or <code>PENDING</code>. Present only when <code>exists</code> is true.</p>
      */
     @java.lang.Override
     @JsonSetter(
         value = "status",
         nulls = Nulls.SKIP
     )
-    public _FinalStage status(Optional<UserExistsResponseStatus> status) {
+    public _FinalStage status(Optional<String> status) {
       this.status = status;
       return this;
     }
@@ -210,6 +208,14 @@ public final class UserExistsResponse {
     @java.lang.Override
     public UserExistsResponse build() {
       return new UserExistsResponse(exists, userId, status, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("exists") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("status")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

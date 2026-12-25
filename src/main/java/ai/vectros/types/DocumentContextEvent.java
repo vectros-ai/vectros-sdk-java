@@ -177,7 +177,6 @@ public final class DocumentContextEvent {
 
     private Optional<String> title = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -195,7 +194,6 @@ public final class DocumentContextEvent {
 
     /**
      * <p>Backward-compatible alias of <code>type</code>. Always <code>document_context</code>.</p>
-     * <p>Backward-compatible alias of <code>type</code>. Always <code>document_context</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -206,7 +204,6 @@ public final class DocumentContextEvent {
     }
 
     /**
-     * <p>The identifier of the document whose text was loaded as context.</p>
      * <p>The identifier of the document whose text was loaded as context.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -219,7 +216,6 @@ public final class DocumentContextEvent {
 
     /**
      * <p>The size of the extracted document text, in bytes.</p>
-     * <p>The size of the extracted document text, in bytes.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -230,7 +226,6 @@ public final class DocumentContextEvent {
     }
 
     /**
-     * <p>The model alias used to answer this request.</p>
      * <p>The model alias used to answer this request.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -267,6 +262,14 @@ public final class DocumentContextEvent {
     @java.lang.Override
     public DocumentContextEvent build() {
       return new DocumentContextEvent(event, documentId, title, textBytes, model, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("event") || key.equalsIgnoreCase("documentId") || key.equalsIgnoreCase("title") || key.equalsIgnoreCase("textBytes") || key.equalsIgnoreCase("model")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

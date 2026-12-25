@@ -5,6 +5,7 @@
 package ai.vectros.resources.auth.requests;
 
 import ai.vectros.core.ObjectMappers;
+import ai.vectros.resources.auth.types.IssuerUpdateRequestEmailVerifiedCheck;
 import ai.vectros.types.SelfSignupPolicy;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
@@ -41,6 +42,8 @@ public final class IssuerUpdateRequest {
 
   private final Optional<String> userinfoUri;
 
+  private final Optional<IssuerUpdateRequestEmailVerifiedCheck> emailVerifiedCheck;
+
   private final Optional<String> status;
 
   private final Optional<List<SelfSignupPolicy>> selfSignupPolicies;
@@ -55,7 +58,8 @@ public final class IssuerUpdateRequest {
 
   private IssuerUpdateRequest(Optional<String> issuer, Optional<String> jwksUri,
       Optional<String> audience, Optional<String> contextId, Optional<String> subClaim,
-      Optional<String> emailClaim, Optional<String> userinfoUri, Optional<String> status,
+      Optional<String> emailClaim, Optional<String> userinfoUri,
+      Optional<IssuerUpdateRequestEmailVerifiedCheck> emailVerifiedCheck, Optional<String> status,
       Optional<List<SelfSignupPolicy>> selfSignupPolicies, Optional<List<String>> capturedClaims,
       Optional<List<String>> acceptedIdTokenClientIds, Optional<String> restrictedToDomain,
       Map<String, Object> additionalProperties) {
@@ -66,6 +70,7 @@ public final class IssuerUpdateRequest {
     this.subClaim = subClaim;
     this.emailClaim = emailClaim;
     this.userinfoUri = userinfoUri;
+    this.emailVerifiedCheck = emailVerifiedCheck;
     this.status = status;
     this.selfSignupPolicies = selfSignupPolicies;
     this.capturedClaims = capturedClaims;
@@ -115,7 +120,7 @@ public final class IssuerUpdateRequest {
   }
 
   /**
-   * @return Safe field — updatable. Omit to leave unchanged.
+   * @return Updatable. Omit to leave unchanged.
    */
   @JsonProperty("emailClaim")
   public Optional<String> getEmailClaim() {
@@ -123,7 +128,7 @@ public final class IssuerUpdateRequest {
   }
 
   /**
-   * @return Safe field — updatable. The IdP's OIDC userinfo endpoint, used as a fallback email-resolution source when <code>emailClaim</code> misses on the presented access token. Omit to leave unchanged. See <code>IssuerRequest.userinfoUri</code> for the full semantics.
+   * @return Updatable. The IdP's OIDC userinfo endpoint, used as a fallback email-resolution source when <code>emailClaim</code> misses on the presented access token. Omit to leave unchanged. See <code>IssuerRequest.userinfoUri</code> for the full semantics.
    */
   @JsonProperty("userinfoUri")
   public Optional<String> getUserinfoUri() {
@@ -131,7 +136,15 @@ public final class IssuerUpdateRequest {
   }
 
   /**
-   * @return Safe field — updatable. <code>active</code> or <code>suspended</code>. Setting <code>suspended</code> causes this issuer's tokens to be rejected at exchange time identically to an unregistered issuer — existing bound users are unaffected until they next need a fresh exchange. A registration in <code>pending_verification</code> accepts no status change at all (only its own current status echoed back is tolerated) — prove control of the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code> first — and <code>pending_verification</code> itself can never be set. Setting status to active on a domain-restricted registration is refused with 400 in the same cases as <code>restrictedToDomain</code>, and when its domain is not VERIFIED for your account. Omit to leave unchanged.
+   * @return Updatable. Omit to leave unchanged. See <code>IssuerRequest.emailVerifiedCheck</code> for the full semantics.
+   */
+  @JsonProperty("emailVerifiedCheck")
+  public Optional<IssuerUpdateRequestEmailVerifiedCheck> getEmailVerifiedCheck() {
+    return emailVerifiedCheck;
+  }
+
+  /**
+   * @return Updatable. <code>active</code> or <code>suspended</code>. Setting <code>suspended</code> causes this issuer's tokens to be rejected at exchange time identically to an unregistered issuer — existing bound users are unaffected until they next need a fresh exchange. A registration in <code>pending_verification</code> accepts no status change at all (only its own current status echoed back is tolerated) — prove control of the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code> first — and <code>pending_verification</code> itself can never be set. Setting status to active on a domain-restricted registration is refused with 400 in the same cases as <code>restrictedToDomain</code>, and when its domain is not VERIFIED for your account. Omit to leave unchanged.
    */
   @JsonProperty("status")
   public Optional<String> getStatus() {
@@ -139,7 +152,7 @@ public final class IssuerUpdateRequest {
   }
 
   /**
-   * @return Safe field — updatable. Omit to leave unchanged; pass an empty list to disable self-signup entirely. See <code>IssuerRequest.selfSignupPolicies</code> for the full semantics — the same elevated-role restriction applies here. The list replaces the stored one as a whole: send every field of each entry you keep, including additional_role_ids.
+   * @return Updatable. Omit to leave unchanged; pass an empty list to disable self-signup entirely. See <code>IssuerRequest.selfSignupPolicies</code> for the full semantics — the same elevated-role restriction applies here. The list replaces the stored one as a whole: send every field of each entry you keep, including additional_role_ids.
    */
   @JsonProperty("selfSignupPolicies")
   public Optional<List<SelfSignupPolicy>> getSelfSignupPolicies() {
@@ -147,7 +160,7 @@ public final class IssuerUpdateRequest {
   }
 
   /**
-   * @return Safe field — updatable. Omit to leave unchanged; pass an empty list to stop capturing any claim beyond email. See <code>IssuerRequest.capturedClaims</code> for the full semantics.
+   * @return Updatable. Omit to leave unchanged; pass an empty list to stop capturing any claim beyond email. See <code>IssuerRequest.capturedClaims</code> for the full semantics.
    */
   @JsonProperty("capturedClaims")
   public Optional<List<String>> getCapturedClaims() {
@@ -155,7 +168,7 @@ public final class IssuerUpdateRequest {
   }
 
   /**
-   * @return Safe field — updatable. Omit to leave unchanged; pass an empty list to accept only the registration's <code>audience</code>. See <code>IssuerRequest.acceptedIdTokenClientIds</code> for the full semantics.
+   * @return Updatable. Omit to leave unchanged; pass an empty list to accept only the registration's <code>audience</code>. See <code>IssuerRequest.acceptedIdTokenClientIds</code> for the full semantics.
    */
   @JsonProperty("acceptedIdTokenClientIds")
   public Optional<List<String>> getAcceptedIdTokenClientIds() {
@@ -163,7 +176,7 @@ public final class IssuerUpdateRequest {
   }
 
   /**
-   * @return Safe field — updatable. A NEW non-blank value must already be a VERIFIED domain for your account (same requirement as at registration), and is refused with 400 while another account's active registration of the same (issuer, audience) without <code>restrictedToDomain</code> was approved, or verified on 0.53.0 or later; an empty string clears this issuer to domain-less (unrestricted), and is refused with 400 unless this registration holds the unrestricted (issuer, audience) pair. A registration holds it if it was registered without a domain and then verified (it keeps it if later scoped to a domain); a registration created scoped to a domain never holds it, and neither does an older registration that predates pair claims. To get an unrestricted issuer in that case, delete the scoped registration, register a new issuer without <code>restrictedToDomain</code>, and verify it. An app context holds one issuer registration at a time, of any status, so a replacement in the same context is possible only after the delete succeeds. A registration that any user was created or matched through cannot be deleted (409): register the replacement under a different app context, which does not carry over the old context's users, roles or access profiles. A registration awaiting verification cannot be re-scoped. Omit to leave unchanged. See <code>IssuerRequest.restrictedToDomain</code> for the full semantics, including why this field is updatable while issuer/jwksUri/audience/contextId are not.
+   * @return Updatable. A NEW non-blank value must already be a VERIFIED domain for your account (same requirement as at registration), and is refused with 400 while another account's active registration of the same (issuer, audience) without <code>restrictedToDomain</code> was approved, or verified on 0.53.0 or later; an empty string clears this issuer to domain-less (unrestricted), and is refused with 400 unless this registration holds the unrestricted (issuer, audience) pair. A registration holds it if it was registered without a domain and then verified (it keeps it if later scoped to a domain); a registration created scoped to a domain never holds it, and neither does a registration made before Vectros recorded which one holds a pair. To get an unrestricted issuer in that case, delete the scoped registration, register a new issuer without <code>restrictedToDomain</code>, and verify it. An app context holds one issuer registration at a time, of any status, so a replacement in the same context is possible only after the delete succeeds. A registration that any user was created or matched through cannot be deleted (409): register the replacement under a different app context, which does not carry over the old context's users, roles or access profiles. A registration awaiting verification cannot be re-scoped. Omit to leave unchanged. See <code>IssuerRequest.restrictedToDomain</code> for the full semantics, including why this field is updatable while issuer/jwksUri/audience/contextId are not.
    */
   @JsonProperty("restrictedToDomain")
   public Optional<String> getRestrictedToDomain() {
@@ -182,12 +195,12 @@ public final class IssuerUpdateRequest {
   }
 
   private boolean equalTo(IssuerUpdateRequest other) {
-    return issuer.equals(other.issuer) && jwksUri.equals(other.jwksUri) && audience.equals(other.audience) && contextId.equals(other.contextId) && subClaim.equals(other.subClaim) && emailClaim.equals(other.emailClaim) && userinfoUri.equals(other.userinfoUri) && status.equals(other.status) && selfSignupPolicies.equals(other.selfSignupPolicies) && capturedClaims.equals(other.capturedClaims) && acceptedIdTokenClientIds.equals(other.acceptedIdTokenClientIds) && restrictedToDomain.equals(other.restrictedToDomain);
+    return issuer.equals(other.issuer) && jwksUri.equals(other.jwksUri) && audience.equals(other.audience) && contextId.equals(other.contextId) && subClaim.equals(other.subClaim) && emailClaim.equals(other.emailClaim) && userinfoUri.equals(other.userinfoUri) && emailVerifiedCheck.equals(other.emailVerifiedCheck) && status.equals(other.status) && selfSignupPolicies.equals(other.selfSignupPolicies) && capturedClaims.equals(other.capturedClaims) && acceptedIdTokenClientIds.equals(other.acceptedIdTokenClientIds) && restrictedToDomain.equals(other.restrictedToDomain);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.issuer, this.jwksUri, this.audience, this.contextId, this.subClaim, this.emailClaim, this.userinfoUri, this.status, this.selfSignupPolicies, this.capturedClaims, this.acceptedIdTokenClientIds, this.restrictedToDomain);
+    return Objects.hash(this.issuer, this.jwksUri, this.audience, this.contextId, this.subClaim, this.emailClaim, this.userinfoUri, this.emailVerifiedCheck, this.status, this.selfSignupPolicies, this.capturedClaims, this.acceptedIdTokenClientIds, this.restrictedToDomain);
   }
 
   @java.lang.Override
@@ -217,6 +230,8 @@ public final class IssuerUpdateRequest {
 
     private Optional<String> userinfoUri = Optional.empty();
 
+    private Optional<IssuerUpdateRequestEmailVerifiedCheck> emailVerifiedCheck = Optional.empty();
+
     private Optional<String> status = Optional.empty();
 
     private Optional<List<SelfSignupPolicy>> selfSignupPolicies = Optional.empty();
@@ -227,7 +242,6 @@ public final class IssuerUpdateRequest {
 
     private Optional<String> restrictedToDomain = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -241,6 +255,7 @@ public final class IssuerUpdateRequest {
       subClaim(other.getSubClaim());
       emailClaim(other.getEmailClaim());
       userinfoUri(other.getUserinfoUri());
+      emailVerifiedCheck(other.getEmailVerifiedCheck());
       status(other.getStatus());
       selfSignupPolicies(other.getSelfSignupPolicies());
       capturedClaims(other.getCapturedClaims());
@@ -335,7 +350,7 @@ public final class IssuerUpdateRequest {
     }
 
     /**
-     * <p>Safe field — updatable. Omit to leave unchanged.</p>
+     * <p>Updatable. Omit to leave unchanged.</p>
      */
     @JsonSetter(
         value = "emailClaim",
@@ -352,7 +367,7 @@ public final class IssuerUpdateRequest {
     }
 
     /**
-     * <p>Safe field — updatable. The IdP's OIDC userinfo endpoint, used as a fallback email-resolution source when <code>emailClaim</code> misses on the presented access token. Omit to leave unchanged. See <code>IssuerRequest.userinfoUri</code> for the full semantics.</p>
+     * <p>Updatable. The IdP's OIDC userinfo endpoint, used as a fallback email-resolution source when <code>emailClaim</code> misses on the presented access token. Omit to leave unchanged. See <code>IssuerRequest.userinfoUri</code> for the full semantics.</p>
      */
     @JsonSetter(
         value = "userinfoUri",
@@ -369,7 +384,25 @@ public final class IssuerUpdateRequest {
     }
 
     /**
-     * <p>Safe field — updatable. <code>active</code> or <code>suspended</code>. Setting <code>suspended</code> causes this issuer's tokens to be rejected at exchange time identically to an unregistered issuer — existing bound users are unaffected until they next need a fresh exchange. A registration in <code>pending_verification</code> accepts no status change at all (only its own current status echoed back is tolerated) — prove control of the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code> first — and <code>pending_verification</code> itself can never be set. Setting status to active on a domain-restricted registration is refused with 400 in the same cases as <code>restrictedToDomain</code>, and when its domain is not VERIFIED for your account. Omit to leave unchanged.</p>
+     * <p>Updatable. Omit to leave unchanged. See <code>IssuerRequest.emailVerifiedCheck</code> for the full semantics.</p>
+     */
+    @JsonSetter(
+        value = "emailVerifiedCheck",
+        nulls = Nulls.SKIP
+    )
+    public Builder emailVerifiedCheck(
+        Optional<IssuerUpdateRequestEmailVerifiedCheck> emailVerifiedCheck) {
+      this.emailVerifiedCheck = emailVerifiedCheck;
+      return this;
+    }
+
+    public Builder emailVerifiedCheck(IssuerUpdateRequestEmailVerifiedCheck emailVerifiedCheck) {
+      this.emailVerifiedCheck = Optional.ofNullable(emailVerifiedCheck);
+      return this;
+    }
+
+    /**
+     * <p>Updatable. <code>active</code> or <code>suspended</code>. Setting <code>suspended</code> causes this issuer's tokens to be rejected at exchange time identically to an unregistered issuer — existing bound users are unaffected until they next need a fresh exchange. A registration in <code>pending_verification</code> accepts no status change at all (only its own current status echoed back is tolerated) — prove control of the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code> first — and <code>pending_verification</code> itself can never be set. Setting status to active on a domain-restricted registration is refused with 400 in the same cases as <code>restrictedToDomain</code>, and when its domain is not VERIFIED for your account. Omit to leave unchanged.</p>
      */
     @JsonSetter(
         value = "status",
@@ -386,7 +419,7 @@ public final class IssuerUpdateRequest {
     }
 
     /**
-     * <p>Safe field — updatable. Omit to leave unchanged; pass an empty list to disable self-signup entirely. See <code>IssuerRequest.selfSignupPolicies</code> for the full semantics — the same elevated-role restriction applies here. The list replaces the stored one as a whole: send every field of each entry you keep, including additional_role_ids.</p>
+     * <p>Updatable. Omit to leave unchanged; pass an empty list to disable self-signup entirely. See <code>IssuerRequest.selfSignupPolicies</code> for the full semantics — the same elevated-role restriction applies here. The list replaces the stored one as a whole: send every field of each entry you keep, including additional_role_ids.</p>
      */
     @JsonSetter(
         value = "selfSignupPolicies",
@@ -403,7 +436,7 @@ public final class IssuerUpdateRequest {
     }
 
     /**
-     * <p>Safe field — updatable. Omit to leave unchanged; pass an empty list to stop capturing any claim beyond email. See <code>IssuerRequest.capturedClaims</code> for the full semantics.</p>
+     * <p>Updatable. Omit to leave unchanged; pass an empty list to stop capturing any claim beyond email. See <code>IssuerRequest.capturedClaims</code> for the full semantics.</p>
      */
     @JsonSetter(
         value = "capturedClaims",
@@ -420,7 +453,7 @@ public final class IssuerUpdateRequest {
     }
 
     /**
-     * <p>Safe field — updatable. Omit to leave unchanged; pass an empty list to accept only the registration's <code>audience</code>. See <code>IssuerRequest.acceptedIdTokenClientIds</code> for the full semantics.</p>
+     * <p>Updatable. Omit to leave unchanged; pass an empty list to accept only the registration's <code>audience</code>. See <code>IssuerRequest.acceptedIdTokenClientIds</code> for the full semantics.</p>
      */
     @JsonSetter(
         value = "acceptedIdTokenClientIds",
@@ -437,7 +470,7 @@ public final class IssuerUpdateRequest {
     }
 
     /**
-     * <p>Safe field — updatable. A NEW non-blank value must already be a VERIFIED domain for your account (same requirement as at registration), and is refused with 400 while another account's active registration of the same (issuer, audience) without <code>restrictedToDomain</code> was approved, or verified on 0.53.0 or later; an empty string clears this issuer to domain-less (unrestricted), and is refused with 400 unless this registration holds the unrestricted (issuer, audience) pair. A registration holds it if it was registered without a domain and then verified (it keeps it if later scoped to a domain); a registration created scoped to a domain never holds it, and neither does an older registration that predates pair claims. To get an unrestricted issuer in that case, delete the scoped registration, register a new issuer without <code>restrictedToDomain</code>, and verify it. An app context holds one issuer registration at a time, of any status, so a replacement in the same context is possible only after the delete succeeds. A registration that any user was created or matched through cannot be deleted (409): register the replacement under a different app context, which does not carry over the old context's users, roles or access profiles. A registration awaiting verification cannot be re-scoped. Omit to leave unchanged. See <code>IssuerRequest.restrictedToDomain</code> for the full semantics, including why this field is updatable while issuer/jwksUri/audience/contextId are not.</p>
+     * <p>Updatable. A NEW non-blank value must already be a VERIFIED domain for your account (same requirement as at registration), and is refused with 400 while another account's active registration of the same (issuer, audience) without <code>restrictedToDomain</code> was approved, or verified on 0.53.0 or later; an empty string clears this issuer to domain-less (unrestricted), and is refused with 400 unless this registration holds the unrestricted (issuer, audience) pair. A registration holds it if it was registered without a domain and then verified (it keeps it if later scoped to a domain); a registration created scoped to a domain never holds it, and neither does a registration made before Vectros recorded which one holds a pair. To get an unrestricted issuer in that case, delete the scoped registration, register a new issuer without <code>restrictedToDomain</code>, and verify it. An app context holds one issuer registration at a time, of any status, so a replacement in the same context is possible only after the delete succeeds. A registration that any user was created or matched through cannot be deleted (409): register the replacement under a different app context, which does not carry over the old context's users, roles or access profiles. A registration awaiting verification cannot be re-scoped. Omit to leave unchanged. See <code>IssuerRequest.restrictedToDomain</code> for the full semantics, including why this field is updatable while issuer/jwksUri/audience/contextId are not.</p>
      */
     @JsonSetter(
         value = "restrictedToDomain",
@@ -454,7 +487,15 @@ public final class IssuerUpdateRequest {
     }
 
     public IssuerUpdateRequest build() {
-      return new IssuerUpdateRequest(issuer, jwksUri, audience, contextId, subClaim, emailClaim, userinfoUri, status, selfSignupPolicies, capturedClaims, acceptedIdTokenClientIds, restrictedToDomain, additionalProperties);
+      return new IssuerUpdateRequest(issuer, jwksUri, audience, contextId, subClaim, emailClaim, userinfoUri, emailVerifiedCheck, status, selfSignupPolicies, capturedClaims, acceptedIdTokenClientIds, restrictedToDomain, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("issuer") || key.equalsIgnoreCase("jwksUri") || key.equalsIgnoreCase("audience") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("subClaim") || key.equalsIgnoreCase("emailClaim") || key.equalsIgnoreCase("userinfoUri") || key.equalsIgnoreCase("emailVerifiedCheck") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("selfSignupPolicies") || key.equalsIgnoreCase("capturedClaims") || key.equalsIgnoreCase("acceptedIdTokenClientIds") || key.equalsIgnoreCase("restrictedToDomain")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

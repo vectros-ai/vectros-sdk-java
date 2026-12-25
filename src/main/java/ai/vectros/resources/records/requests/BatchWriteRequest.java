@@ -19,6 +19,7 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.lang.Boolean;
 import java.lang.Object;
 import java.lang.String;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,12 +37,12 @@ public final class BatchWriteRequest {
 
   private final Optional<BatchWriteRequestAtomicity> atomicity;
 
-  private final Optional<List<RecordRequest>> items;
+  private final List<RecordRequest> items;
 
   private final Map<String, Object> additionalProperties;
 
   private BatchWriteRequest(Optional<Boolean> upsert, Optional<Boolean> allowClear,
-      Optional<BatchWriteRequestAtomicity> atomicity, Optional<List<RecordRequest>> items,
+      Optional<BatchWriteRequestAtomicity> atomicity, List<RecordRequest> items,
       Map<String, Object> additionalProperties) {
     this.upsert = upsert;
     this.allowClear = allowClear;
@@ -67,7 +68,7 @@ public final class BatchWriteRequest {
   }
 
   /**
-   * @return Controls how the batch commits. <code>best_effort</code> (the default, maximum 50 items) commits each item independently and reports a per-item outcome, so some items can succeed while others fail. <code>all_or_nothing</code> (maximum 50 items) commits every item in one transaction: if any item fails, no record is created or updated at all and the items that were themselves fine come back with status <code>not_committed</code>. Because that transaction is bounded by the number of underlying storage rows rather than by the number of records, a large <code>all_or_nothing</code> batch can still be refused as too big to commit atomically even when it is within the item limit — nothing is written when that happens (each <code>externalId</code> and each <code>unique</code> lookup value is one more row: up to 49 records that each carry an <code>externalId</code> fit, about 32 when each also carries one <code>unique</code> value). Any value other than these two is rejected rather than treated as the default, so a typo can never silently downgrade a transactional batch.
+   * @return Controls how the batch commits. <code>best_effort</code> (the default, maximum 50 items) commits each item independently and reports a per-item outcome, so some items can succeed while others fail or, when the request runs out of time, are <code>not_attempted</code>. <code>all_or_nothing</code> (maximum 50 items) commits every item in one transaction: if any item fails, no record is created or updated at all and the items that were themselves fine come back with status <code>not_committed</code>. Because that transaction is bounded by the number of underlying storage rows rather than by the number of records, a large <code>all_or_nothing</code> batch can still be refused as too big to commit atomically even when it is within the item limit — nothing is written when that happens (each <code>externalId</code> and each <code>unique</code> lookup value is one more row: up to 49 records that each carry an <code>externalId</code> fit, about 32 when each also carries one <code>unique</code> value). Any value other than these two is rejected rather than treated as the default, so a typo can never silently downgrade a transactional batch.
    */
   @JsonProperty("atomicity")
   public Optional<BatchWriteRequestAtomicity> getAtomicity() {
@@ -75,10 +76,10 @@ public final class BatchWriteRequest {
   }
 
   /**
-   * @return The records to write. Each item has the same shape as the body of a single create-record request (<code>POST /v1/records</code>), and goes through the same schema validation, <code>externalId</code> idempotency, unique-field enforcement and scope check — the <code>records:c:&lt;type&gt;</code> check being applied per item, against that item's own record type.
+   * @return The records to write (required; an empty list writes nothing). Each item has the same shape as the body of a single create-record request (<code>POST /v1/records</code>), and goes through the same schema validation, <code>externalId</code> idempotency, unique-field enforcement and scope check — the <code>records:c:&lt;type&gt;</code> check being applied per item, against that item's own record type.
    */
   @JsonProperty("items")
-  public Optional<List<RecordRequest>> getItems() {
+  public List<RecordRequest> getItems() {
     return items;
   }
 
@@ -121,9 +122,8 @@ public final class BatchWriteRequest {
 
     private Optional<BatchWriteRequestAtomicity> atomicity = Optional.empty();
 
-    private Optional<List<RecordRequest>> items = Optional.empty();
+    private List<RecordRequest> items = new ArrayList<>();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -172,7 +172,7 @@ public final class BatchWriteRequest {
     }
 
     /**
-     * <p>Controls how the batch commits. <code>best_effort</code> (the default, maximum 50 items) commits each item independently and reports a per-item outcome, so some items can succeed while others fail. <code>all_or_nothing</code> (maximum 50 items) commits every item in one transaction: if any item fails, no record is created or updated at all and the items that were themselves fine come back with status <code>not_committed</code>. Because that transaction is bounded by the number of underlying storage rows rather than by the number of records, a large <code>all_or_nothing</code> batch can still be refused as too big to commit atomically even when it is within the item limit — nothing is written when that happens (each <code>externalId</code> and each <code>unique</code> lookup value is one more row: up to 49 records that each carry an <code>externalId</code> fit, about 32 when each also carries one <code>unique</code> value). Any value other than these two is rejected rather than treated as the default, so a typo can never silently downgrade a transactional batch.</p>
+     * <p>Controls how the batch commits. <code>best_effort</code> (the default, maximum 50 items) commits each item independently and reports a per-item outcome, so some items can succeed while others fail or, when the request runs out of time, are <code>not_attempted</code>. <code>all_or_nothing</code> (maximum 50 items) commits every item in one transaction: if any item fails, no record is created or updated at all and the items that were themselves fine come back with status <code>not_committed</code>. Because that transaction is bounded by the number of underlying storage rows rather than by the number of records, a large <code>all_or_nothing</code> batch can still be refused as too big to commit atomically even when it is within the item limit — nothing is written when that happens (each <code>externalId</code> and each <code>unique</code> lookup value is one more row: up to 49 records that each carry an <code>externalId</code> fit, about 32 when each also carries one <code>unique</code> value). Any value other than these two is rejected rather than treated as the default, so a typo can never silently downgrade a transactional batch.</p>
      */
     @JsonSetter(
         value = "atomicity",
@@ -189,24 +189,42 @@ public final class BatchWriteRequest {
     }
 
     /**
-     * <p>The records to write. Each item has the same shape as the body of a single create-record request (<code>POST /v1/records</code>), and goes through the same schema validation, <code>externalId</code> idempotency, unique-field enforcement and scope check — the <code>records:c:&lt;type&gt;</code> check being applied per item, against that item's own record type.</p>
+     * <p>The records to write (required; an empty list writes nothing). Each item has the same shape as the body of a single create-record request (<code>POST /v1/records</code>), and goes through the same schema validation, <code>externalId</code> idempotency, unique-field enforcement and scope check — the <code>records:c:&lt;type&gt;</code> check being applied per item, against that item's own record type.</p>
      */
     @JsonSetter(
         value = "items",
         nulls = Nulls.SKIP
     )
-    public Builder items(Optional<List<RecordRequest>> items) {
-      this.items = items;
+    public Builder items(List<RecordRequest> items) {
+      this.items.clear();
+      if (items != null) {
+        this.items.addAll(items);
+      }
       return this;
     }
 
-    public Builder items(List<RecordRequest> items) {
-      this.items = Optional.ofNullable(items);
+    public Builder addItems(RecordRequest items) {
+      this.items.add(items);
+      return this;
+    }
+
+    public Builder addAllItems(List<RecordRequest> items) {
+      if (items != null) {
+        this.items.addAll(items);
+      }
       return this;
     }
 
     public BatchWriteRequest build() {
       return new BatchWriteRequest(upsert, allowClear, atomicity, items, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("atomicity") || key.equalsIgnoreCase("items")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

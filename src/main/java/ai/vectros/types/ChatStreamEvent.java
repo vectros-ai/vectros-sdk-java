@@ -13,7 +13,6 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.fasterxml.jackson.annotation.JsonValue;
 import java.lang.Object;
-import java.lang.Override;
 import java.lang.String;
 import java.util.Objects;
 import java.util.Optional;
@@ -103,18 +102,18 @@ public final class ChatStreamEvent {
     return Optional.empty();
   }
 
-  @Override
+  @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
     return other instanceof ChatStreamEvent && value.equals(((ChatStreamEvent) other).value);
   }
 
-  @Override
+  @java.lang.Override
   public int hashCode() {
     return Objects.hash(value);
   }
 
-  @Override
+  @java.lang.Override
   public String toString() {
     return value.toString();
   }
@@ -347,9 +346,10 @@ public final class ChatStreamEvent {
     private Object value;
 
     @JsonCreator(
-        mode = JsonCreator.Mode.PROPERTIES
+        mode = JsonCreator.Mode.DELEGATING
     )
-    private _UnknownValue(@JsonProperty("value") Object value) {
+    private _UnknownValue(Object value) {
+      this.value = value;
     }
 
     @java.lang.Override
@@ -364,7 +364,7 @@ public final class ChatStreamEvent {
     }
 
     private boolean equalTo(_UnknownValue other) {
-      return type.equals(other.type) && value.equals(other.value);
+      return Objects.equals(type, other.type) && Objects.equals(value, other.value);
     }
 
     @java.lang.Override

@@ -198,7 +198,6 @@ public final class ScriptRequest {
 
     private Optional<String> declaredInputContract = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -217,7 +216,6 @@ public final class ScriptRequest {
 
     /**
      * <p>The script's referenceable name/slug — stable across versions. Must be 1-64 characters of letters, digits, underscores ('_'), and hyphens ('-'). Required.</p>
-     * <p>The script's referenceable name/slug — stable across versions. Must be 1-64 characters of letters, digits, underscores ('_'), and hyphens ('-'). Required.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -228,7 +226,6 @@ public final class ScriptRequest {
     }
 
     /**
-     * <p>The script's source text, stored as-is: nothing parses or validates it at push time, so a syntax error surfaces as a <code>SCRIPT_ERROR</code> when the version first runs — from a trigger rule that references it, or from <code>POST /v1/scripts/execute</code>. Required, non-blank. Capped at 300,000 UTF-8 bytes (~300 KB) — an oversized push is rejected with a 400. The source runs as a plain script, not a module: the value of its last expression is the result, <code>input</code> is a global, and <code>export</code>, a top-level <code>return</code> and <code>await</code> are syntax errors.</p>
      * <p>The script's source text, stored as-is: nothing parses or validates it at push time, so a syntax error surfaces as a <code>SCRIPT_ERROR</code> when the version first runs — from a trigger rule that references it, or from <code>POST /v1/scripts/execute</code>. Required, non-blank. Capped at 300,000 UTF-8 bytes (~300 KB) — an oversized push is rejected with a 400. The source runs as a plain script, not a module: the value of its last expression is the result, <code>input</code> is a global, and <code>export</code>, a top-level <code>return</code> and <code>await</code> are syntax errors.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -334,6 +331,14 @@ public final class ScriptRequest {
     @java.lang.Override
     public ScriptRequest build() {
       return new ScriptRequest(name, source, declaredInputContract, inputSchema, optInOperations, provisionedBy, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("name") || key.equalsIgnoreCase("source") || key.equalsIgnoreCase("declaredInputContract") || key.equalsIgnoreCase("inputSchema") || key.equalsIgnoreCase("optInOperations") || key.equalsIgnoreCase("provisionedBy")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

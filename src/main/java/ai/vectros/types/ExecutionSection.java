@@ -185,7 +185,6 @@ public final class ExecutionSection {
 
     private Optional<Long> feeCreditsMilli = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -359,6 +358,14 @@ public final class ExecutionSection {
 
     public ExecutionSection build() {
       return new ExecutionSection(executions, totalMillis, includedMillis, billableMillis, credits, creditsMilli, chargedExecutions, feeCredits, feeCreditsMilli, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("executions") || key.equalsIgnoreCase("totalMillis") || key.equalsIgnoreCase("includedMillis") || key.equalsIgnoreCase("billableMillis") || key.equalsIgnoreCase("credits") || key.equalsIgnoreCase("creditsMilli") || key.equalsIgnoreCase("chargedExecutions") || key.equalsIgnoreCase("feeCredits") || key.equalsIgnoreCase("feeCreditsMilli")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

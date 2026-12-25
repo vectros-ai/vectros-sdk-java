@@ -105,7 +105,6 @@ public final class DeletionCertificateTenant {
 
     private Optional<Map<String, Long>> counts = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -171,6 +170,14 @@ public final class DeletionCertificateTenant {
 
     public DeletionCertificateTenant build() {
       return new DeletionCertificateTenant(tenantId, mode, counts, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("tenantId") || key.equalsIgnoreCase("mode") || key.equalsIgnoreCase("counts")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

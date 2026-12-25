@@ -28,9 +28,9 @@ import java.util.Optional;
 public final class ExportRequestResponse {
   private final Optional<String> exportJobId;
 
-  private final Optional<ExportRequestResponseStatus> status;
+  private final Optional<String> status;
 
-  private final Optional<ExportRequestResponseScope> scope;
+  private final Optional<String> scope;
 
   private final Optional<String> subjectType;
 
@@ -52,11 +52,10 @@ public final class ExportRequestResponse {
 
   private final Map<String, Object> additionalProperties;
 
-  private ExportRequestResponse(Optional<String> exportJobId,
-      Optional<ExportRequestResponseStatus> status, Optional<ExportRequestResponseScope> scope,
-      Optional<String> subjectType, Optional<String> subjectId, Optional<String> createdAt,
-      Optional<String> completedAt, Optional<String> downloadUrl, Optional<String> expiresAt,
-      Optional<String> failureReason, Optional<ExportManifest> manifest,
+  private ExportRequestResponse(Optional<String> exportJobId, Optional<String> status,
+      Optional<String> scope, Optional<String> subjectType, Optional<String> subjectId,
+      Optional<String> createdAt, Optional<String> completedAt, Optional<String> downloadUrl,
+      Optional<String> expiresAt, Optional<String> failureReason, Optional<ExportManifest> manifest,
       Optional<List<ExportVolume>> volumes, Map<String, Object> additionalProperties) {
     this.exportJobId = exportJobId;
     this.status = status;
@@ -85,7 +84,7 @@ public final class ExportRequestResponse {
    * @return Current status of the job. <code>accepted</code> immediately after submission, then <code>processing</code> while the export runs, then either <code>completed</code> (the download URL and manifest are populated) or <code>failed</code> (see <code>failureReason</code>).
    */
   @JsonProperty("status")
-  public Optional<ExportRequestResponseStatus> getStatus() {
+  public Optional<String> getStatus() {
     return status;
   }
 
@@ -93,7 +92,7 @@ public final class ExportRequestResponse {
    * @return Echoes the scope you requested: <code>tenant</code> for a full export of your account, or <code>subject</code> for a single end-subject's data.
    */
   @JsonProperty("scope")
-  public Optional<ExportRequestResponseScope> getScope() {
+  public Optional<String> getScope() {
     return scope;
   }
 
@@ -130,7 +129,7 @@ public final class ExportRequestResponse {
   }
 
   /**
-   * @return Short-lived presigned URL for the export's <code>manifest.json</code>, which lists every volume and every file in it with its size and SHA-256. Present once <code>status</code> is <code>completed</code> and while the export is kept (7 days); null otherwise. Treat it as a secret — anyone with the URL can download it until it expires.
+   * @return Short-lived presigned URL for the export's <code>manifest.json</code>, which lists every volume and every file in it with its size and SHA-256. Present once <code>status</code> is <code>completed</code> and while the export is available (7 days); null otherwise. Treat it as a secret — anyone with the URL can download it until it expires.
    */
   @JsonProperty("downloadUrl")
   public Optional<String> getDownloadUrl() {
@@ -146,7 +145,7 @@ public final class ExportRequestResponse {
   }
 
   /**
-   * @return Reason the export failed, when <code>status</code> is <code>failed</code>: <code>size_limit_exceeded</code> (past the plan's export size), <code>time_limit_exceeded</code> (still running 2 days after it was accepted), <code>account_not_active</code> (the account was suspended or closed while it ran) or <code>internal_error</code> (a platform failure: not counted toward the daily number of exports). A failed export is never charged. Null otherwise.
+   * @return Reason the export failed, when <code>status</code> is <code>failed</code>: <code>size_limit_exceeded</code> (past the plan's export size), <code>time_limit_exceeded</code> (still running 2 days after it was accepted), <code>account_not_active</code> (the account was suspended or closed while it ran) or <code>internal_error</code> (a platform failure: not counted toward the daily number of exports). A failed export is never charged. <code>revoked_after_erasure</code>: this export contains data that was erased or deleted after the export started. Start a new export. A <code>completed</code> export with this reason keeps its status but no longer returns download URLs; one still running is <code>failed</code> with it. Null otherwise.
    */
   @JsonProperty("failureReason")
   public Optional<String> getFailureReason() {
@@ -159,7 +158,7 @@ public final class ExportRequestResponse {
   }
 
   /**
-   * @return The export's volumes, each with its own short-lived download URL. Present once <code>status</code> is <code>completed</code> and while the export is kept (7 days).
+   * @return The export's volumes, each with its own short-lived download URL. Present once <code>status</code> is <code>completed</code> and while the export is available (7 days).
    */
   @JsonProperty("volumes")
   public Optional<List<ExportVolume>> getVolumes() {
@@ -201,9 +200,9 @@ public final class ExportRequestResponse {
   public static final class Builder {
     private Optional<String> exportJobId = Optional.empty();
 
-    private Optional<ExportRequestResponseStatus> status = Optional.empty();
+    private Optional<String> status = Optional.empty();
 
-    private Optional<ExportRequestResponseScope> scope = Optional.empty();
+    private Optional<String> scope = Optional.empty();
 
     private Optional<String> subjectType = Optional.empty();
 
@@ -223,7 +222,6 @@ public final class ExportRequestResponse {
 
     private Optional<List<ExportVolume>> volumes = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -269,12 +267,12 @@ public final class ExportRequestResponse {
         value = "status",
         nulls = Nulls.SKIP
     )
-    public Builder status(Optional<ExportRequestResponseStatus> status) {
+    public Builder status(Optional<String> status) {
       this.status = status;
       return this;
     }
 
-    public Builder status(ExportRequestResponseStatus status) {
+    public Builder status(String status) {
       this.status = Optional.ofNullable(status);
       return this;
     }
@@ -286,12 +284,12 @@ public final class ExportRequestResponse {
         value = "scope",
         nulls = Nulls.SKIP
     )
-    public Builder scope(Optional<ExportRequestResponseScope> scope) {
+    public Builder scope(Optional<String> scope) {
       this.scope = scope;
       return this;
     }
 
-    public Builder scope(ExportRequestResponseScope scope) {
+    public Builder scope(String scope) {
       this.scope = Optional.ofNullable(scope);
       return this;
     }
@@ -365,7 +363,7 @@ public final class ExportRequestResponse {
     }
 
     /**
-     * <p>Short-lived presigned URL for the export's <code>manifest.json</code>, which lists every volume and every file in it with its size and SHA-256. Present once <code>status</code> is <code>completed</code> and while the export is kept (7 days); null otherwise. Treat it as a secret — anyone with the URL can download it until it expires.</p>
+     * <p>Short-lived presigned URL for the export's <code>manifest.json</code>, which lists every volume and every file in it with its size and SHA-256. Present once <code>status</code> is <code>completed</code> and while the export is available (7 days); null otherwise. Treat it as a secret — anyone with the URL can download it until it expires.</p>
      */
     @JsonSetter(
         value = "downloadUrl",
@@ -399,7 +397,7 @@ public final class ExportRequestResponse {
     }
 
     /**
-     * <p>Reason the export failed, when <code>status</code> is <code>failed</code>: <code>size_limit_exceeded</code> (past the plan's export size), <code>time_limit_exceeded</code> (still running 2 days after it was accepted), <code>account_not_active</code> (the account was suspended or closed while it ran) or <code>internal_error</code> (a platform failure: not counted toward the daily number of exports). A failed export is never charged. Null otherwise.</p>
+     * <p>Reason the export failed, when <code>status</code> is <code>failed</code>: <code>size_limit_exceeded</code> (past the plan's export size), <code>time_limit_exceeded</code> (still running 2 days after it was accepted), <code>account_not_active</code> (the account was suspended or closed while it ran) or <code>internal_error</code> (a platform failure: not counted toward the daily number of exports). A failed export is never charged. <code>revoked_after_erasure</code>: this export contains data that was erased or deleted after the export started. Start a new export. A <code>completed</code> export with this reason keeps its status but no longer returns download URLs; one still running is <code>failed</code> with it. Null otherwise.</p>
      */
     @JsonSetter(
         value = "failureReason",
@@ -430,7 +428,7 @@ public final class ExportRequestResponse {
     }
 
     /**
-     * <p>The export's volumes, each with its own short-lived download URL. Present once <code>status</code> is <code>completed</code> and while the export is kept (7 days).</p>
+     * <p>The export's volumes, each with its own short-lived download URL. Present once <code>status</code> is <code>completed</code> and while the export is available (7 days).</p>
      */
     @JsonSetter(
         value = "volumes",
@@ -448,6 +446,14 @@ public final class ExportRequestResponse {
 
     public ExportRequestResponse build() {
       return new ExportRequestResponse(exportJobId, status, scope, subjectType, subjectId, createdAt, completedAt, downloadUrl, expiresAt, failureReason, manifest, volumes, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("exportJobId") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("scope") || key.equalsIgnoreCase("subjectType") || key.equalsIgnoreCase("subjectId") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("completedAt") || key.equalsIgnoreCase("downloadUrl") || key.equalsIgnoreCase("expiresAt") || key.equalsIgnoreCase("failureReason") || key.equalsIgnoreCase("manifest") || key.equalsIgnoreCase("volumes")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

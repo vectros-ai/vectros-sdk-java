@@ -4,11 +4,14 @@
 
 package ai.vectros.resources.triggers;
 
+import ai.vectros.core.BodyProperties;
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.MediaTypes;
 import ai.vectros.core.ObjectMappers;
+import ai.vectros.core.PathSegments;
 import ai.vectros.core.QueryStringMapper;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.RetryInterceptor;
 import ai.vectros.core.VectrosApiApiException;
 import ai.vectros.core.VectrosApiException;
 import ai.vectros.core.VectrosApiHttpResponse;
@@ -19,15 +22,14 @@ import ai.vectros.errors.NotFoundError;
 import ai.vectros.errors.PaymentRequiredError;
 import ai.vectros.errors.ServiceUnavailableError;
 import ai.vectros.errors.TooManyRequestsError;
-import ai.vectros.resources.triggers.requests.CreateTriggerRequest;
 import ai.vectros.resources.triggers.requests.DeleteTriggerRequest;
 import ai.vectros.resources.triggers.requests.GetTriggerRequest;
 import ai.vectros.resources.triggers.requests.ListTriggerFailuresRequest;
 import ai.vectros.resources.triggers.requests.ListTriggersRequest;
-import ai.vectros.resources.triggers.requests.UpdateTriggerRequest;
+import ai.vectros.resources.triggers.requests.TriggerRuleCreateRequest;
+import ai.vectros.resources.triggers.requests.TriggerRuleUpdateRequest;
 import ai.vectros.types.TriggerFailurePage;
 import ai.vectros.types.TriggerRulePage;
-import ai.vectros.types.TriggerRuleRequest;
 import ai.vectros.types.TriggerRuleResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import java.io.IOException;
@@ -129,6 +131,9 @@ public class RawTriggersClient {
       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
         client = clientOptions.httpClientWithTimeout(requestOptions);
       }
+      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+      }
       try (Response response = client.newCall(okhttpRequest).execute()) {
         ResponseBody responseBody = response.body();
         String responseBodyString = responseBody != null ? responseBody.string() : "{}";
@@ -146,6 +151,9 @@ public class RawTriggersClient {
         }
         Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
         throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+      }
+      catch (JsonProcessingException e) {
+        throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
       }
       catch (IOException e) {
         throw new VectrosApiException("Network error executing HTTP request", e);
@@ -201,6 +209,9 @@ public class RawTriggersClient {
         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
           client = clientOptions.httpClientWithTimeout(requestOptions);
         }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+        }
         try (Response response = client.newCall(okhttpRequest).execute()) {
           ResponseBody responseBody = response.body();
           String responseBodyString = responseBody != null ? responseBody.string() : "{}";
@@ -219,6 +230,9 @@ public class RawTriggersClient {
           Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
           throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
         }
+        catch (JsonProcessingException e) {
+          throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+        }
         catch (IOException e) {
           throw new VectrosApiException("Network error executing HTTP request", e);
         }
@@ -227,31 +241,16 @@ public class RawTriggersClient {
       /**
        * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
        */
-      public VectrosApiHttpResponse<TriggerRuleResponse> createTrigger(TriggerRuleRequest body) {
-        return createTrigger(CreateTriggerRequest.builder().body(body).build());
-      }
-
-      /**
-       * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
-       */
-      public VectrosApiHttpResponse<TriggerRuleResponse> createTrigger(TriggerRuleRequest body,
-          RequestOptions requestOptions) {
-        return createTrigger(CreateTriggerRequest.builder().body(body).build(), requestOptions);
-      }
-
-      /**
-       * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
-       */
       public VectrosApiHttpResponse<TriggerRuleResponse> createTrigger(
-          CreateTriggerRequest request) {
+          TriggerRuleCreateRequest request) {
         return createTrigger(request,null);
       }
 
       /**
        * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
        */
-      public VectrosApiHttpResponse<TriggerRuleResponse> createTrigger(CreateTriggerRequest request,
-          RequestOptions requestOptions) {
+      public VectrosApiHttpResponse<TriggerRuleResponse> createTrigger(
+          TriggerRuleCreateRequest request, RequestOptions requestOptions) {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
           .addPathSegments("v1/triggers");if (request.getUpsert().isPresent()) {
@@ -264,7 +263,7 @@ public class RawTriggersClient {
           }
           RequestBody body;
           try {
-            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
           }
           catch(Exception e) {
             throw new RuntimeException(e);
@@ -279,6 +278,9 @@ public class RawTriggersClient {
           OkHttpClient client = clientOptions.httpClient();
           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
             client = clientOptions.httpClientWithTimeout(requestOptions);
+          }
+          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
           }
           try (Response response = client.newCall(okhttpRequest).execute()) {
             ResponseBody responseBody = response.body();
@@ -302,6 +304,9 @@ public class RawTriggersClient {
             }
             Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
             throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+          }
+          catch (JsonProcessingException e) {
+            throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
           }
           catch (IOException e) {
             throw new VectrosApiException("Network error executing HTTP request", e);
@@ -339,7 +344,7 @@ public class RawTriggersClient {
           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
             .addPathSegments("v1/triggers")
-            .addPathSegment(id);if (requestOptions != null) {
+            .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
               requestOptions.getQueryParameters().forEach((_key, _value) -> {
                 httpUrl.addQueryParameter(_key, _value);
               } );
@@ -353,6 +358,9 @@ public class RawTriggersClient {
             OkHttpClient client = clientOptions.httpClient();
             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
               client = clientOptions.httpClientWithTimeout(requestOptions);
+            }
+            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
             }
             try (Response response = client.newCall(okhttpRequest).execute()) {
               ResponseBody responseBody = response.body();
@@ -373,6 +381,9 @@ public class RawTriggersClient {
               Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
               throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
             }
+            catch (JsonProcessingException e) {
+              throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+            }
             catch (IOException e) {
               throw new VectrosApiException("Network error executing HTTP request", e);
             }
@@ -381,8 +392,23 @@ public class RawTriggersClient {
           /**
            * Updates an existing trigger rule in place. The rule's resulting grant must be within your own granted scope — including a grant you did not change, because a trigger's other fields (its <code>scriptRef</code>, its <code>principalId</code>) determine what that grant executes. <code>name</code>, <code>principalId</code> and <code>provisionedBy</code> are immutable once set. Requires the <code>triggers:u</code> scope.
            */
+          public VectrosApiHttpResponse<TriggerRuleResponse> updateTrigger(String id) {
+            return updateTrigger(id,TriggerRuleUpdateRequest.builder().build());
+          }
+
+          /**
+           * Updates an existing trigger rule in place. The rule's resulting grant must be within your own granted scope — including a grant you did not change, because a trigger's other fields (its <code>scriptRef</code>, its <code>principalId</code>) determine what that grant executes. <code>name</code>, <code>principalId</code> and <code>provisionedBy</code> are immutable once set. Requires the <code>triggers:u</code> scope.
+           */
           public VectrosApiHttpResponse<TriggerRuleResponse> updateTrigger(String id,
-              UpdateTriggerRequest request) {
+              RequestOptions requestOptions) {
+            return updateTrigger(id,TriggerRuleUpdateRequest.builder().build(),requestOptions);
+          }
+
+          /**
+           * Updates an existing trigger rule in place. The rule's resulting grant must be within your own granted scope — including a grant you did not change, because a trigger's other fields (its <code>scriptRef</code>, its <code>principalId</code>) determine what that grant executes. <code>name</code>, <code>principalId</code> and <code>provisionedBy</code> are immutable once set. Requires the <code>triggers:u</code> scope.
+           */
+          public VectrosApiHttpResponse<TriggerRuleResponse> updateTrigger(String id,
+              TriggerRuleUpdateRequest request) {
             return updateTrigger(id,request,null);
           }
 
@@ -390,18 +416,18 @@ public class RawTriggersClient {
            * Updates an existing trigger rule in place. The rule's resulting grant must be within your own granted scope — including a grant you did not change, because a trigger's other fields (its <code>scriptRef</code>, its <code>principalId</code>) determine what that grant executes. <code>name</code>, <code>principalId</code> and <code>provisionedBy</code> are immutable once set. Requires the <code>triggers:u</code> scope.
            */
           public VectrosApiHttpResponse<TriggerRuleResponse> updateTrigger(String id,
-              UpdateTriggerRequest request, RequestOptions requestOptions) {
+              TriggerRuleUpdateRequest request, RequestOptions requestOptions) {
             HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
               .addPathSegments("v1/triggers")
-              .addPathSegment(id);if (requestOptions != null) {
+              .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
                 requestOptions.getQueryParameters().forEach((_key, _value) -> {
                   httpUrl.addQueryParameter(_key, _value);
                 } );
               }
               RequestBody body;
               try {
-                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
               }
               catch(JsonProcessingException e) {
                 throw new VectrosApiException("Failed to serialize request", e);
@@ -416,6 +442,9 @@ public class RawTriggersClient {
               OkHttpClient client = clientOptions.httpClient();
               if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                 client = clientOptions.httpClientWithTimeout(requestOptions);
+              }
+              if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
               }
               try (Response response = client.newCall(okhttpRequest).execute()) {
                 ResponseBody responseBody = response.body();
@@ -439,6 +468,9 @@ public class RawTriggersClient {
                 }
                 Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                 throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+              }
+              catch (JsonProcessingException e) {
+                throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
               }
               catch (IOException e) {
                 throw new VectrosApiException("Network error executing HTTP request", e);
@@ -476,20 +508,23 @@ public class RawTriggersClient {
               HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                 .addPathSegments("v1/triggers")
-                .addPathSegment(id);if (requestOptions != null) {
+                .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
                   requestOptions.getQueryParameters().forEach((_key, _value) -> {
                     httpUrl.addQueryParameter(_key, _value);
                   } );
                 }
                 Request.Builder _requestBuilder = new Request.Builder()
                   .url(httpUrl.build())
-                  .method("DELETE", null)
+                  .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
                   .headers(Headers.of(clientOptions.headers(requestOptions)))
                   .addHeader("Accept", "application/json");
                 Request okhttpRequest = _requestBuilder.build();
                 OkHttpClient client = clientOptions.httpClient();
                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                   client = clientOptions.httpClientWithTimeout(requestOptions);
+                }
+                if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                  okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                 }
                 try (Response response = client.newCall(okhttpRequest).execute()) {
                   ResponseBody responseBody = response.body();
@@ -511,6 +546,9 @@ public class RawTriggersClient {
                   }
                   Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                   throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                }
+                catch (JsonProcessingException e) {
+                  throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                 }
                 catch (IOException e) {
                   throw new VectrosApiException("Network error executing HTTP request", e);

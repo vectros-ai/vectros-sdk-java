@@ -89,7 +89,6 @@ public final class CancelSelfErasureRequest {
   public static final class Builder implements BodyStage, _FinalStage {
     private SelfErasureRequest body;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -111,6 +110,14 @@ public final class CancelSelfErasureRequest {
     @java.lang.Override
     public CancelSelfErasureRequest build() {
       return new CancelSelfErasureRequest(body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

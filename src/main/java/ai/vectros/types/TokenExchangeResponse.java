@@ -129,7 +129,6 @@ public final class TokenExchangeResponse {
 
     private Optional<ResolvedScope> resolvedScope = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -228,6 +227,14 @@ public final class TokenExchangeResponse {
 
     public TokenExchangeResponse build() {
       return new TokenExchangeResponse(accessToken, issuedTokenType, tokenType, expiresIn, resolvedScope, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("access_token") || key.equalsIgnoreCase("issued_token_type") || key.equalsIgnoreCase("token_type") || key.equalsIgnoreCase("expires_in") || key.equalsIgnoreCase("resolvedScope")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

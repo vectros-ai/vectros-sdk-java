@@ -6,16 +6,21 @@ package ai.vectros.resources.schemas;
 
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.VectrosApiHttpResponse;
 import ai.vectros.resources.schemas.requests.CreateSchemaRequest;
 import ai.vectros.resources.schemas.requests.DeleteSchemaRequest;
+import ai.vectros.resources.schemas.requests.GetBackfillRequest;
 import ai.vectros.resources.schemas.requests.GetSchemaRepublishRequest;
 import ai.vectros.resources.schemas.requests.GetSchemaRequest;
 import ai.vectros.resources.schemas.requests.GetSchemaVersionsRequest;
 import ai.vectros.resources.schemas.requests.ListSchemasRequest;
 import ai.vectros.resources.schemas.requests.RepublishSchemaPublicViewRequest;
+import ai.vectros.resources.schemas.requests.SchemaBackfillRequest;
+import ai.vectros.resources.schemas.requests.StopBackfillRequest;
 import ai.vectros.resources.schemas.requests.UpdateSchemaRequest;
 import ai.vectros.types.ModelDataVersionPage;
 import ai.vectros.types.PublicViewRepublishResponse;
+import ai.vectros.types.SchemaBackfill;
 import ai.vectros.types.SchemaPage;
 import ai.vectros.types.SchemaRequest;
 import ai.vectros.types.SchemaResponse;
@@ -41,83 +46,160 @@ public class AsyncSchemasClient {
   }
 
   /**
-   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> reads your own app context's entity schemas AND the tenant-wide home together, newest first, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Filtering by <code>record</code> or <code>document</code> lists within the calling context only. Requires the <code>schemas:r</code> scope.
+   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> returns your own app context's entity schemas first, then the tenant-wide home's, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Every other listing covers the calling context only. Requires the <code>schemas:r</code> scope.
    */
   public CompletableFuture<SchemaPage> listSchemas() {
-    return this.rawClient.listSchemas().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaPage>> rawFuture = this.rawClient.listSchemas();
+    CompletableFuture<SchemaPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> reads your own app context's entity schemas AND the tenant-wide home together, newest first, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Filtering by <code>record</code> or <code>document</code> lists within the calling context only. Requires the <code>schemas:r</code> scope.
+   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> returns your own app context's entity schemas first, then the tenant-wide home's, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Every other listing covers the calling context only. Requires the <code>schemas:r</code> scope.
    */
   public CompletableFuture<SchemaPage> listSchemas(RequestOptions requestOptions) {
-    return this.rawClient.listSchemas(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaPage>> rawFuture = this.rawClient.listSchemas(requestOptions);
+    CompletableFuture<SchemaPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> reads your own app context's entity schemas AND the tenant-wide home together, newest first, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Filtering by <code>record</code> or <code>document</code> lists within the calling context only. Requires the <code>schemas:r</code> scope.
+   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> returns your own app context's entity schemas first, then the tenant-wide home's, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Every other listing covers the calling context only. Requires the <code>schemas:r</code> scope.
    */
   public CompletableFuture<SchemaPage> listSchemas(ListSchemasRequest request) {
-    return this.rawClient.listSchemas(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaPage>> rawFuture = this.rawClient.listSchemas(request);
+    CompletableFuture<SchemaPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> reads your own app context's entity schemas AND the tenant-wide home together, newest first, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Filtering by <code>record</code> or <code>document</code> lists within the calling context only. Requires the <code>schemas:r</code> scope.
+   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> returns your own app context's entity schemas first, then the tenant-wide home's, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Every other listing covers the calling context only. Requires the <code>schemas:r</code> scope.
    */
   public CompletableFuture<SchemaPage> listSchemas(ListSchemasRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.listSchemas(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaPage>> rawFuture = this.rawClient.listSchemas(request, requestOptions);
+    CompletableFuture<SchemaPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema.
+   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema. A <code>basedOn</code> variant that applies to a scope (one that declares <code>scopes</code>, or that takes a scope from your credential when you leave <code>scopes</code> out) governs every caller in that scope who has no variant of their own, so creating one requires <code>schemas:u</code> as well as <code>schemas:c</code>; a variant owned only by a <code>userId</code> requires only <code>schemas:c</code>. A variant of a public record type also requires the public-publish capability, because it publishes its records.
    */
   public CompletableFuture<SchemaResponse> createSchema(SchemaRequest body) {
-    return this.rawClient.createSchema(body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaResponse>> rawFuture = this.rawClient.createSchema(body);
+    CompletableFuture<SchemaResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema.
+   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema. A <code>basedOn</code> variant that applies to a scope (one that declares <code>scopes</code>, or that takes a scope from your credential when you leave <code>scopes</code> out) governs every caller in that scope who has no variant of their own, so creating one requires <code>schemas:u</code> as well as <code>schemas:c</code>; a variant owned only by a <code>userId</code> requires only <code>schemas:c</code>. A variant of a public record type also requires the public-publish capability, because it publishes its records.
    */
   public CompletableFuture<SchemaResponse> createSchema(SchemaRequest body,
       RequestOptions requestOptions) {
-    return this.rawClient.createSchema(body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaResponse>> rawFuture = this.rawClient.createSchema(body, requestOptions);
+    CompletableFuture<SchemaResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema.
+   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema. A <code>basedOn</code> variant that applies to a scope (one that declares <code>scopes</code>, or that takes a scope from your credential when you leave <code>scopes</code> out) governs every caller in that scope who has no variant of their own, so creating one requires <code>schemas:u</code> as well as <code>schemas:c</code>; a variant owned only by a <code>userId</code> requires only <code>schemas:c</code>. A variant of a public record type also requires the public-publish capability, because it publishes its records.
    */
   public CompletableFuture<SchemaResponse> createSchema(CreateSchemaRequest request) {
-    return this.rawClient.createSchema(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaResponse>> rawFuture = this.rawClient.createSchema(request);
+    CompletableFuture<SchemaResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema.
+   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema. A <code>basedOn</code> variant that applies to a scope (one that declares <code>scopes</code>, or that takes a scope from your credential when you leave <code>scopes</code> out) governs every caller in that scope who has no variant of their own, so creating one requires <code>schemas:u</code> as well as <code>schemas:c</code>; a variant owned only by a <code>userId</code> requires only <code>schemas:c</code>. A variant of a public record type also requires the public-publish capability, because it publishes its records.
    */
   public CompletableFuture<SchemaResponse> createSchema(CreateSchemaRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.createSchema(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaResponse>> rawFuture = this.rawClient.createSchema(request, requestOptions);
+    CompletableFuture<SchemaResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single record schema by its id. Requires the <code>schemas:r</code> scope.
    */
   public CompletableFuture<SchemaResponse> getSchema(String id) {
-    return this.rawClient.getSchema(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaResponse>> rawFuture = this.rawClient.getSchema(id);
+    CompletableFuture<SchemaResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single record schema by its id. Requires the <code>schemas:r</code> scope.
    */
   public CompletableFuture<SchemaResponse> getSchema(String id, RequestOptions requestOptions) {
-    return this.rawClient.getSchema(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaResponse>> rawFuture = this.rawClient.getSchema(id, requestOptions);
+    CompletableFuture<SchemaResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single record schema by its id. Requires the <code>schemas:r</code> scope.
    */
   public CompletableFuture<SchemaResponse> getSchema(String id, GetSchemaRequest request) {
-    return this.rawClient.getSchema(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaResponse>> rawFuture = this.rawClient.getSchema(id, request);
+    CompletableFuture<SchemaResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -125,14 +207,28 @@ public class AsyncSchemasClient {
    */
   public CompletableFuture<SchemaResponse> getSchema(String id, GetSchemaRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.getSchema(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaResponse>> rawFuture = this.rawClient.getSchema(id, request, requestOptions);
+    CompletableFuture<SchemaResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Updates a record schema. Fields you omit are preserved; <code>typeName</code> is immutable and cannot be changed. Collection fields (<code>fields</code>, <code>lookupFields</code>, <code>renderHints</code>, <code>capabilities</code>) are replaced in full when supplied. Because <code>capabilities</code> is replaced in full, omitting <code>triggersEnabled</code> clears it — the request is refused with 409 if that would disable triggers while trigger rules still fire off this schema, so delete those rules first. Requires the <code>schemas:u</code> scope.
    */
   public CompletableFuture<SchemaResponse> updateSchema(String id, UpdateSchemaRequest request) {
-    return this.rawClient.updateSchema(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaResponse>> rawFuture = this.rawClient.updateSchema(id, request);
+    CompletableFuture<SchemaResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -140,43 +236,256 @@ public class AsyncSchemasClient {
    */
   public CompletableFuture<SchemaResponse> updateSchema(String id, UpdateSchemaRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.updateSchema(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SchemaResponse>> rawFuture = this.rawClient.updateSchema(id, request, requestOptions);
+    CompletableFuture<SchemaResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
+   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. A customization (<code>basedOn</code> with an owner) is refused only while records bound to it exist; in a type with more than 10,000 records the check cannot finish, and it then counts as in use. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
    */
   public CompletableFuture<Void> deleteSchema(String id) {
-    return this.rawClient.deleteSchema(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteSchema(id);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
+   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. A customization (<code>basedOn</code> with an owner) is refused only while records bound to it exist; in a type with more than 10,000 records the check cannot finish, and it then counts as in use. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
    */
   public CompletableFuture<Void> deleteSchema(String id, RequestOptions requestOptions) {
-    return this.rawClient.deleteSchema(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteSchema(id, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
+   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. A customization (<code>basedOn</code> with an owner) is refused only while records bound to it exist; in a type with more than 10,000 records the check cannot finish, and it then counts as in use. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
    */
   public CompletableFuture<Void> deleteSchema(String id, DeleteSchemaRequest request) {
-    return this.rawClient.deleteSchema(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteSchema(id, request);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
+   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. A customization (<code>basedOn</code> with an owner) is refused only while records bound to it exist; in a type with more than 10,000 records the check cannot finish, and it then counts as in use. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
    */
   public CompletableFuture<Void> deleteSchema(String id, DeleteSchemaRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.deleteSchema(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteSchema(id, request, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * The latest backfill or dry run of this schema, and its progress. <code>status</code> is absent when none has run. Requires the <code>schemas:r</code> scope.
+   */
+  public CompletableFuture<SchemaBackfill> getBackfill(String id) {
+    CompletableFuture<VectrosApiHttpResponse<SchemaBackfill>> rawFuture = this.rawClient.getBackfill(id);
+    CompletableFuture<SchemaBackfill> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * The latest backfill or dry run of this schema, and its progress. <code>status</code> is absent when none has run. Requires the <code>schemas:r</code> scope.
+   */
+  public CompletableFuture<SchemaBackfill> getBackfill(String id, RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<SchemaBackfill>> rawFuture = this.rawClient.getBackfill(id, requestOptions);
+    CompletableFuture<SchemaBackfill> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * The latest backfill or dry run of this schema, and its progress. <code>status</code> is absent when none has run. Requires the <code>schemas:r</code> scope.
+   */
+  public CompletableFuture<SchemaBackfill> getBackfill(String id, GetBackfillRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<SchemaBackfill>> rawFuture = this.rawClient.getBackfill(id, request);
+    CompletableFuture<SchemaBackfill> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * The latest backfill or dry run of this schema, and its progress. <code>status</code> is absent when none has run. Requires the <code>schemas:r</code> scope.
+   */
+  public CompletableFuture<SchemaBackfill> getBackfill(String id, GetBackfillRequest request,
+      RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<SchemaBackfill>> rawFuture = this.rawClient.getBackfill(id, request, requestOptions);
+    CompletableFuture<SchemaBackfill> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. Each record changed is charged once (see Pricing), within your monthly credit limit. Checking records is free today; a later release may charge for it. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   */
+  public CompletableFuture<SchemaBackfill> backfill(String id) {
+    CompletableFuture<VectrosApiHttpResponse<SchemaBackfill>> rawFuture = this.rawClient.backfill(id);
+    CompletableFuture<SchemaBackfill> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. Each record changed is charged once (see Pricing), within your monthly credit limit. Checking records is free today; a later release may charge for it. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   */
+  public CompletableFuture<SchemaBackfill> backfill(String id, RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<SchemaBackfill>> rawFuture = this.rawClient.backfill(id, requestOptions);
+    CompletableFuture<SchemaBackfill> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. Each record changed is charged once (see Pricing), within your monthly credit limit. Checking records is free today; a later release may charge for it. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   */
+  public CompletableFuture<SchemaBackfill> backfill(String id, SchemaBackfillRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<SchemaBackfill>> rawFuture = this.rawClient.backfill(id, request);
+    CompletableFuture<SchemaBackfill> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. Each record changed is charged once (see Pricing), within your monthly credit limit. Checking records is free today; a later release may charge for it. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   */
+  public CompletableFuture<SchemaBackfill> backfill(String id, SchemaBackfillRequest request,
+      RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<SchemaBackfill>> rawFuture = this.rawClient.backfill(id, request, requestOptions);
+    CompletableFuture<SchemaBackfill> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Run a new backfill to continue: records already done are not changed again. Requires the <code>schemas:u</code> scope.
+   */
+  public CompletableFuture<SchemaBackfill> stopBackfill(String id) {
+    CompletableFuture<VectrosApiHttpResponse<SchemaBackfill>> rawFuture = this.rawClient.stopBackfill(id);
+    CompletableFuture<SchemaBackfill> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Run a new backfill to continue: records already done are not changed again. Requires the <code>schemas:u</code> scope.
+   */
+  public CompletableFuture<SchemaBackfill> stopBackfill(String id, RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<SchemaBackfill>> rawFuture = this.rawClient.stopBackfill(id, requestOptions);
+    CompletableFuture<SchemaBackfill> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Run a new backfill to continue: records already done are not changed again. Requires the <code>schemas:u</code> scope.
+   */
+  public CompletableFuture<SchemaBackfill> stopBackfill(String id, StopBackfillRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<SchemaBackfill>> rawFuture = this.rawClient.stopBackfill(id, request);
+    CompletableFuture<SchemaBackfill> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Run a new backfill to continue: records already done are not changed again. Requires the <code>schemas:u</code> scope.
+   */
+  public CompletableFuture<SchemaBackfill> stopBackfill(String id, StopBackfillRequest request,
+      RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<SchemaBackfill>> rawFuture = this.rawClient.stopBackfill(id, request, requestOptions);
+    CompletableFuture<SchemaBackfill> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * The progress of the latest republish of a <code>projection</code> schema's public copies. Requires the <code>schemas:r</code> scope.
    */
   public CompletableFuture<PublicViewRepublishResponse> getSchemaRepublish(String id) {
-    return this.rawClient.getSchemaRepublish(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<PublicViewRepublishResponse>> rawFuture = this.rawClient.getSchemaRepublish(id);
+    CompletableFuture<PublicViewRepublishResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -184,7 +493,14 @@ public class AsyncSchemasClient {
    */
   public CompletableFuture<PublicViewRepublishResponse> getSchemaRepublish(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getSchemaRepublish(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<PublicViewRepublishResponse>> rawFuture = this.rawClient.getSchemaRepublish(id, requestOptions);
+    CompletableFuture<PublicViewRepublishResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -192,7 +508,14 @@ public class AsyncSchemasClient {
    */
   public CompletableFuture<PublicViewRepublishResponse> getSchemaRepublish(String id,
       GetSchemaRepublishRequest request) {
-    return this.rawClient.getSchemaRepublish(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<PublicViewRepublishResponse>> rawFuture = this.rawClient.getSchemaRepublish(id, request);
+    CompletableFuture<PublicViewRepublishResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -200,14 +523,28 @@ public class AsyncSchemasClient {
    */
   public CompletableFuture<PublicViewRepublishResponse> getSchemaRepublish(String id,
       GetSchemaRepublishRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getSchemaRepublish(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<PublicViewRepublishResponse>> rawFuture = this.rawClient.getSchemaRepublish(id, request, requestOptions);
+    CompletableFuture<PublicViewRepublishResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * For a schema whose <code>publicView</code> is in <code>projection</code> mode: rewrites every record's public copy from the record as it is now, in the background. A republish also starts on its own whenever the public view changes, so you need this only to repair copies. Each copy written is billed as a record write. If one is already running for the current public view and making progress, that one is returned. Requires the <code>schemas:u</code> scope.
    */
   public CompletableFuture<PublicViewRepublishResponse> republishSchemaPublicView(String id) {
-    return this.rawClient.republishSchemaPublicView(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<PublicViewRepublishResponse>> rawFuture = this.rawClient.republishSchemaPublicView(id);
+    CompletableFuture<PublicViewRepublishResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -215,7 +552,14 @@ public class AsyncSchemasClient {
    */
   public CompletableFuture<PublicViewRepublishResponse> republishSchemaPublicView(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.republishSchemaPublicView(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<PublicViewRepublishResponse>> rawFuture = this.rawClient.republishSchemaPublicView(id, requestOptions);
+    CompletableFuture<PublicViewRepublishResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -223,7 +567,14 @@ public class AsyncSchemasClient {
    */
   public CompletableFuture<PublicViewRepublishResponse> republishSchemaPublicView(String id,
       RepublishSchemaPublicViewRequest request) {
-    return this.rawClient.republishSchemaPublicView(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<PublicViewRepublishResponse>> rawFuture = this.rawClient.republishSchemaPublicView(id, request);
+    CompletableFuture<PublicViewRepublishResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -231,14 +582,28 @@ public class AsyncSchemasClient {
    */
   public CompletableFuture<PublicViewRepublishResponse> republishSchemaPublicView(String id,
       RepublishSchemaPublicViewRequest request, RequestOptions requestOptions) {
-    return this.rawClient.republishSchemaPublicView(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<PublicViewRepublishResponse>> rawFuture = this.rawClient.republishSchemaPublicView(id, request, requestOptions);
+    CompletableFuture<PublicViewRepublishResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the audit trail of changes to a record schema, newest first (create, update, and delete). Schema version history is always recorded — there is no per-schema toggle to disable it. Requires the <code>schemas:r</code> scope.
    */
   public CompletableFuture<ModelDataVersionPage> getSchemaVersions(String id) {
-    return this.rawClient.getSchemaVersions(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getSchemaVersions(id);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -246,7 +611,14 @@ public class AsyncSchemasClient {
    */
   public CompletableFuture<ModelDataVersionPage> getSchemaVersions(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getSchemaVersions(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getSchemaVersions(id, requestOptions);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -254,7 +626,14 @@ public class AsyncSchemasClient {
    */
   public CompletableFuture<ModelDataVersionPage> getSchemaVersions(String id,
       GetSchemaVersionsRequest request) {
-    return this.rawClient.getSchemaVersions(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getSchemaVersions(id, request);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -262,6 +641,13 @@ public class AsyncSchemasClient {
    */
   public CompletableFuture<ModelDataVersionPage> getSchemaVersions(String id,
       GetSchemaVersionsRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getSchemaVersions(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getSchemaVersions(id, request, requestOptions);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 }

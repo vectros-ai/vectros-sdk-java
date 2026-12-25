@@ -4,10 +4,12 @@
 
 package ai.vectros.resources.search;
 
+import ai.vectros.core.BodyProperties;
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.MediaTypes;
 import ai.vectros.core.ObjectMappers;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.RetryInterceptor;
 import ai.vectros.core.VectrosApiApiException;
 import ai.vectros.core.VectrosApiException;
 import ai.vectros.core.VectrosApiHttpResponse;
@@ -72,7 +74,7 @@ public class RawSearchClient {
       }
       RequestBody body;
       try {
-        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
       }
       catch(JsonProcessingException e) {
         throw new VectrosApiException("Failed to serialize request", e);
@@ -87,6 +89,9 @@ public class RawSearchClient {
       OkHttpClient client = clientOptions.httpClient();
       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
         client = clientOptions.httpClientWithTimeout(requestOptions);
+      }
+      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
       }
       try (Response response = client.newCall(okhttpRequest).execute()) {
         ResponseBody responseBody = response.body();
@@ -108,6 +113,9 @@ public class RawSearchClient {
         }
         Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
         throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+      }
+      catch (JsonProcessingException e) {
+        throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
       }
       catch (IOException e) {
         throw new VectrosApiException("Network error executing HTTP request", e);

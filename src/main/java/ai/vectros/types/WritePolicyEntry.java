@@ -178,7 +178,6 @@ public final class WritePolicyEntry {
 
     private Optional<List<String>> paths = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -196,7 +195,6 @@ public final class WritePolicyEntry {
 
     /**
      * <p>The script's name.</p>
-     * <p>The script's name.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -207,7 +205,6 @@ public final class WritePolicyEntry {
     }
 
     /**
-     * <p>The <code>seal</code> of the admitted script version, as <code>GET /v1/scripts</code> and <code>GET /v1/scripts/{id}</code> return it.</p>
      * <p>The <code>seal</code> of the admitted script version, as <code>GET /v1/scripts</code> and <code>GET /v1/scripts/{id}</code> return it.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -290,6 +287,14 @@ public final class WritePolicyEntry {
     @java.lang.Override
     public WritePolicyEntry build() {
       return new WritePolicyEntry(script, sha256, paths, ruleIds, agentIds, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("script") || key.equalsIgnoreCase("sha256") || key.equalsIgnoreCase("paths") || key.equalsIgnoreCase("ruleIds") || key.equalsIgnoreCase("agentIds")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

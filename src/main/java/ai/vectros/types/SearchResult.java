@@ -42,7 +42,7 @@ public final class SearchResult {
 
   private final Optional<String> snippet;
 
-  private final Optional<SearchResultSourceType> sourceType;
+  private final Optional<String> sourceType;
 
   private final Optional<Map<String, Object>> metadata;
 
@@ -55,7 +55,7 @@ public final class SearchResult {
   private SearchResult(Optional<String> documentId, Optional<String> externalId,
       Optional<Double> score, Optional<Double> textScore, Optional<Double> semanticScore,
       Optional<String> chunkText, Optional<String> contextText, Optional<String> snippet,
-      Optional<SearchResultSourceType> sourceType, Optional<Map<String, Object>> metadata,
+      Optional<String> sourceType, Optional<Map<String, Object>> metadata,
       Optional<String> createdAt, Optional<Double> distanceMeters,
       Map<String, Object> additionalProperties) {
     this.documentId = documentId;
@@ -82,7 +82,7 @@ public final class SearchResult {
   }
 
   /**
-   * @return The <code>externalId</code> you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when the source item was indexed before this field existed and hasn't been updated or reindexed since.
+   * @return The <code>externalId</code> you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when its search entry does not hold it yet; updating or reindexing the item adds it.
    */
   @JsonProperty("externalId")
   public Optional<String> getExternalId() {
@@ -90,7 +90,7 @@ public final class SearchResult {
   }
 
   /**
-   * @return The primary sort key — a higher value means a more relevant result — but its SCALE depends on <code>mode</code>. In HYBRID mode this is a Reciprocal Rank Fusion (RRF) value: 1/(60+rank) per leg the result appears in, summed across legs, so it is small and tightly clustered (a hit ranked top on one leg scores ~0.016; ranked top on both, ~0.033) and is NOT a 0-1 confidence — don't threshold against it as one. In TEXT- or SEMANTIC-only mode, this is that engine's own native score (roughly a 0-1 cosine similarity for SEMANTIC) on a genuinely different scale — never compare scores across modes.
+   * @return The primary sort key — a higher value means a more relevant result — but its SCALE depends on <code>mode</code>. In HYBRID mode this is a Reciprocal Rank Fusion (RRF) value: 1/(60+rank) per leg the result appears in, summed across legs, so it is small and tightly clustered (a hit ranked top on one leg scores ~0.016; ranked top on both, ~0.033) and is NOT a 0-1 confidence — don't threshold against it as one. In SEMANTIC mode it is roughly a 0-1 cosine similarity. In TEXT mode it is derived from the result's rank, the same value as <code>textScore</code>. Never compare scores across modes.
    */
   @JsonProperty("score")
   public Optional<Double> getScore() {
@@ -141,7 +141,7 @@ public final class SearchResult {
    * @return Indicates what kind of source item this result came from: <code>Document</code> for documents ingested via <code>POST /v1/documents</code> or <code>POST /v1/documents/upload</code>, and <code>GenericRecord</code> for typed records created via <code>POST /v1/records</code>. Use this to branch when rendering a mix of documents and records from a unified search.
    */
   @JsonProperty("sourceType")
-  public Optional<SearchResultSourceType> getSourceType() {
+  public Optional<String> getSourceType() {
     return sourceType;
   }
 
@@ -218,7 +218,7 @@ public final class SearchResult {
 
     private Optional<String> snippet = Optional.empty();
 
-    private Optional<SearchResultSourceType> sourceType = Optional.empty();
+    private Optional<String> sourceType = Optional.empty();
 
     private Optional<Map<String, Object>> metadata = Optional.empty();
 
@@ -226,7 +226,6 @@ public final class SearchResult {
 
     private Optional<Double> distanceMeters = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -266,7 +265,7 @@ public final class SearchResult {
     }
 
     /**
-     * <p>The <code>externalId</code> you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when the source item was indexed before this field existed and hasn't been updated or reindexed since.</p>
+     * <p>The <code>externalId</code> you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when its search entry does not hold it yet; updating or reindexing the item adds it.</p>
      */
     @JsonSetter(
         value = "externalId",
@@ -283,7 +282,7 @@ public final class SearchResult {
     }
 
     /**
-     * <p>The primary sort key — a higher value means a more relevant result — but its SCALE depends on <code>mode</code>. In HYBRID mode this is a Reciprocal Rank Fusion (RRF) value: 1/(60+rank) per leg the result appears in, summed across legs, so it is small and tightly clustered (a hit ranked top on one leg scores ~0.016; ranked top on both, ~0.033) and is NOT a 0-1 confidence — don't threshold against it as one. In TEXT- or SEMANTIC-only mode, this is that engine's own native score (roughly a 0-1 cosine similarity for SEMANTIC) on a genuinely different scale — never compare scores across modes.</p>
+     * <p>The primary sort key — a higher value means a more relevant result — but its SCALE depends on <code>mode</code>. In HYBRID mode this is a Reciprocal Rank Fusion (RRF) value: 1/(60+rank) per leg the result appears in, summed across legs, so it is small and tightly clustered (a hit ranked top on one leg scores ~0.016; ranked top on both, ~0.033) and is NOT a 0-1 confidence — don't threshold against it as one. In SEMANTIC mode it is roughly a 0-1 cosine similarity. In TEXT mode it is derived from the result's rank, the same value as <code>textScore</code>. Never compare scores across modes.</p>
      */
     @JsonSetter(
         value = "score",
@@ -391,12 +390,12 @@ public final class SearchResult {
         value = "sourceType",
         nulls = Nulls.SKIP
     )
-    public Builder sourceType(Optional<SearchResultSourceType> sourceType) {
+    public Builder sourceType(Optional<String> sourceType) {
       this.sourceType = sourceType;
       return this;
     }
 
-    public Builder sourceType(SearchResultSourceType sourceType) {
+    public Builder sourceType(String sourceType) {
       this.sourceType = Optional.ofNullable(sourceType);
       return this;
     }
@@ -454,6 +453,14 @@ public final class SearchResult {
 
     public SearchResult build() {
       return new SearchResult(documentId, externalId, score, textScore, semanticScore, chunkText, contextText, snippet, sourceType, metadata, createdAt, distanceMeters, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("documentId") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("score") || key.equalsIgnoreCase("textScore") || key.equalsIgnoreCase("semanticScore") || key.equalsIgnoreCase("chunkText") || key.equalsIgnoreCase("contextText") || key.equalsIgnoreCase("snippet") || key.equalsIgnoreCase("sourceType") || key.equalsIgnoreCase("metadata") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("distanceMeters")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

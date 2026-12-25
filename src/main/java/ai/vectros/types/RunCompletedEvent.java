@@ -241,7 +241,6 @@ public final class RunCompletedEvent {
 
     private Optional<String> status = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -262,7 +261,6 @@ public final class RunCompletedEvent {
 
     /**
      * <p>The run.</p>
-     * <p>The run.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -274,7 +272,6 @@ public final class RunCompletedEvent {
 
     /**
      * <p>The event's place in the stream; a delta carries the number of the block it belongs to.</p>
-     * <p>The event's place in the stream; a delta carries the number of the block it belongs to.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -285,7 +282,6 @@ public final class RunCompletedEvent {
     }
 
     /**
-     * <p><code>true</code> on the one event that ends the stream.</p>
      * <p><code>true</code> on the one event that ends the stream.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -416,6 +412,14 @@ public final class RunCompletedEvent {
     @java.lang.Override
     public RunCompletedEvent build() {
       return new RunCompletedEvent(runId, seq, terminal, status, reason, settled, inferenceBalanceCentsChargedMilli, inferenceBalanceCentsRefundedMilli, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("runId") || key.equalsIgnoreCase("seq") || key.equalsIgnoreCase("terminal") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("reason") || key.equalsIgnoreCase("settled") || key.equalsIgnoreCase("inferenceBalanceCentsChargedMilli") || key.equalsIgnoreCase("inferenceBalanceCentsRefundedMilli")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

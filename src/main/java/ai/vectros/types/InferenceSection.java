@@ -99,7 +99,6 @@ public final class InferenceSection {
 
     private Optional<InferenceCallStats> totals = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -159,6 +158,14 @@ public final class InferenceSection {
 
     public InferenceSection build() {
       return new InferenceSection(balanceCentsMilli, endpoints, totals, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("balanceCentsMilli") || key.equalsIgnoreCase("endpoints") || key.equalsIgnoreCase("totals")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

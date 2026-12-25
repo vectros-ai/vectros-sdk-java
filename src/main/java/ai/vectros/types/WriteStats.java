@@ -118,7 +118,6 @@ public final class WriteStats {
 
     private Optional<Long> creditsMilli = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -202,6 +201,14 @@ public final class WriteStats {
 
     public WriteStats build() {
       return new WriteStats(count, indexCount, credits, creditsMilli, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("count") || key.equalsIgnoreCase("indexCount") || key.equalsIgnoreCase("credits") || key.equalsIgnoreCase("creditsMilli")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

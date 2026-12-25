@@ -269,7 +269,6 @@ public final class AgentDefinitionRequest {
 
     private Optional<String> name = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -291,7 +290,6 @@ public final class AgentDefinitionRequest {
     }
 
     /**
-     * <p>The model the agent runs on, by its id in the model catalog. It must be a model agents can run on: another catalog model is refused with errorCode <code>MODEL_NOT_SUPPORTED_IN_RUNS</code>.</p>
      * <p>The model the agent runs on, by its id in the model catalog. It must be a model agents can run on: another catalog model is refused with errorCode <code>MODEL_NOT_SUPPORTED_IN_RUNS</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -498,6 +496,14 @@ public final class AgentDefinitionRequest {
     @java.lang.Override
     public AgentDefinitionRequest build() {
       return new AgentDefinitionRequest(name, description, authority, model, system, tools, limits, budget, expectedVersion, provisionedBy, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("name") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("authority") || key.equalsIgnoreCase("model") || key.equalsIgnoreCase("system") || key.equalsIgnoreCase("tools") || key.equalsIgnoreCase("limits") || key.equalsIgnoreCase("budget") || key.equalsIgnoreCase("expectedVersion") || key.equalsIgnoreCase("provisionedBy")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

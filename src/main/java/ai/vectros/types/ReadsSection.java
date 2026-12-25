@@ -85,7 +85,6 @@ public final class ReadsSection {
 
     private Optional<DataOut> dataOut = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -127,6 +126,14 @@ public final class ReadsSection {
 
     public ReadsSection build() {
       return new ReadsSection(calls, dataOut, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("calls") || key.equalsIgnoreCase("dataOut")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

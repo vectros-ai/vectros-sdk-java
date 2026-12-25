@@ -43,6 +43,8 @@ public final class IssuerResponse {
 
   private final Optional<String> userinfoUri;
 
+  private final Optional<String> emailVerifiedCheck;
+
   private final Optional<String> status;
 
   private final Optional<String> createdAt;
@@ -74,13 +76,13 @@ public final class IssuerResponse {
   private IssuerResponse(Optional<String> issuerId, Optional<String> issuer,
       Optional<String> jwksUri, Optional<String> audience, Optional<String> contextId,
       Optional<String> subClaim, Optional<String> emailClaim, Optional<String> userinfoUri,
-      Optional<String> status, Optional<String> createdAt, Optional<Boolean> created,
-      Optional<List<SelfSignupPolicy>> selfSignupPolicies, Optional<List<String>> capturedClaims,
-      Optional<List<String>> acceptedIdTokenClientIds, Optional<String> restrictedToDomain,
-      Optional<String> verificationClaim, Optional<String> verificationNonce,
-      Optional<String> verificationExpiresAt, Optional<String> approvalStatus,
-      Optional<String> approvalRequestedAt, Optional<String> approvalDenyReason,
-      Map<String, Object> additionalProperties) {
+      Optional<String> emailVerifiedCheck, Optional<String> status, Optional<String> createdAt,
+      Optional<Boolean> created, Optional<List<SelfSignupPolicy>> selfSignupPolicies,
+      Optional<List<String>> capturedClaims, Optional<List<String>> acceptedIdTokenClientIds,
+      Optional<String> restrictedToDomain, Optional<String> verificationClaim,
+      Optional<String> verificationNonce, Optional<String> verificationExpiresAt,
+      Optional<String> approvalStatus, Optional<String> approvalRequestedAt,
+      Optional<String> approvalDenyReason, Map<String, Object> additionalProperties) {
     this.issuerId = issuerId;
     this.issuer = issuer;
     this.jwksUri = jwksUri;
@@ -89,6 +91,7 @@ public final class IssuerResponse {
     this.subClaim = subClaim;
     this.emailClaim = emailClaim;
     this.userinfoUri = userinfoUri;
+    this.emailVerifiedCheck = emailVerifiedCheck;
     this.status = status;
     this.createdAt = createdAt;
     this.created = created;
@@ -170,7 +173,15 @@ public final class IssuerResponse {
   }
 
   /**
-   * @return <code>active</code>, <code>suspended</code> or <code>pending_verification</code>. A suspended issuer is registered but its tokens are no longer accepted for exchange. A registration created WITHOUT <code>restrictedToDomain</code> starts as <code>pending_verification</code>: it accepts no tokens until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code>, or an operator approves it (see the <code>verification*</code> fields). A registration scoped to a verified domain is <code>active</code> at once.
+   * @return How the token exchange treats the IdP's <code>email_verified</code> claim: <code>refuse_explicit_false</code> (the default), <code>require_true</code> or <code>off</code>. See <code>IssuerRequest.emailVerifiedCheck</code>.
+   */
+  @JsonProperty("emailVerifiedCheck")
+  public Optional<String> getEmailVerifiedCheck() {
+    return emailVerifiedCheck;
+  }
+
+  /**
+   * @return <code>active</code>, <code>suspended</code> or <code>pending_verification</code>. A suspended issuer is registered but its tokens are no longer accepted for exchange. A registration created WITHOUT <code>restrictedToDomain</code> starts as <code>pending_verification</code>: it accepts no tokens until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code>, or Vectros approves it (see the <code>verification*</code> fields). A registration scoped to a verified domain is <code>active</code> at once.
    */
   @JsonProperty("status")
   public Optional<String> getStatus() {
@@ -266,7 +277,7 @@ public final class IssuerResponse {
   }
 
   /**
-   * @return Why the operator denied the request. Set only when <code>approvalStatus</code> is <code>denied</code>.
+   * @return Why Vectros denied the request. Set only when <code>approvalStatus</code> is <code>denied</code>.
    */
   @JsonProperty("approvalDenyReason")
   public Optional<String> getApprovalDenyReason() {
@@ -285,12 +296,12 @@ public final class IssuerResponse {
   }
 
   private boolean equalTo(IssuerResponse other) {
-    return issuerId.equals(other.issuerId) && issuer.equals(other.issuer) && jwksUri.equals(other.jwksUri) && audience.equals(other.audience) && contextId.equals(other.contextId) && subClaim.equals(other.subClaim) && emailClaim.equals(other.emailClaim) && userinfoUri.equals(other.userinfoUri) && status.equals(other.status) && createdAt.equals(other.createdAt) && created.equals(other.created) && selfSignupPolicies.equals(other.selfSignupPolicies) && capturedClaims.equals(other.capturedClaims) && acceptedIdTokenClientIds.equals(other.acceptedIdTokenClientIds) && restrictedToDomain.equals(other.restrictedToDomain) && verificationClaim.equals(other.verificationClaim) && verificationNonce.equals(other.verificationNonce) && verificationExpiresAt.equals(other.verificationExpiresAt) && approvalStatus.equals(other.approvalStatus) && approvalRequestedAt.equals(other.approvalRequestedAt) && approvalDenyReason.equals(other.approvalDenyReason);
+    return issuerId.equals(other.issuerId) && issuer.equals(other.issuer) && jwksUri.equals(other.jwksUri) && audience.equals(other.audience) && contextId.equals(other.contextId) && subClaim.equals(other.subClaim) && emailClaim.equals(other.emailClaim) && userinfoUri.equals(other.userinfoUri) && emailVerifiedCheck.equals(other.emailVerifiedCheck) && status.equals(other.status) && createdAt.equals(other.createdAt) && created.equals(other.created) && selfSignupPolicies.equals(other.selfSignupPolicies) && capturedClaims.equals(other.capturedClaims) && acceptedIdTokenClientIds.equals(other.acceptedIdTokenClientIds) && restrictedToDomain.equals(other.restrictedToDomain) && verificationClaim.equals(other.verificationClaim) && verificationNonce.equals(other.verificationNonce) && verificationExpiresAt.equals(other.verificationExpiresAt) && approvalStatus.equals(other.approvalStatus) && approvalRequestedAt.equals(other.approvalRequestedAt) && approvalDenyReason.equals(other.approvalDenyReason);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.issuerId, this.issuer, this.jwksUri, this.audience, this.contextId, this.subClaim, this.emailClaim, this.userinfoUri, this.status, this.createdAt, this.created, this.selfSignupPolicies, this.capturedClaims, this.acceptedIdTokenClientIds, this.restrictedToDomain, this.verificationClaim, this.verificationNonce, this.verificationExpiresAt, this.approvalStatus, this.approvalRequestedAt, this.approvalDenyReason);
+    return Objects.hash(this.issuerId, this.issuer, this.jwksUri, this.audience, this.contextId, this.subClaim, this.emailClaim, this.userinfoUri, this.emailVerifiedCheck, this.status, this.createdAt, this.created, this.selfSignupPolicies, this.capturedClaims, this.acceptedIdTokenClientIds, this.restrictedToDomain, this.verificationClaim, this.verificationNonce, this.verificationExpiresAt, this.approvalStatus, this.approvalRequestedAt, this.approvalDenyReason);
   }
 
   @java.lang.Override
@@ -322,6 +333,8 @@ public final class IssuerResponse {
 
     private Optional<String> userinfoUri = Optional.empty();
 
+    private Optional<String> emailVerifiedCheck = Optional.empty();
+
     private Optional<String> status = Optional.empty();
 
     private Optional<String> createdAt = Optional.empty();
@@ -348,7 +361,6 @@ public final class IssuerResponse {
 
     private Optional<String> approvalDenyReason = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -363,6 +375,7 @@ public final class IssuerResponse {
       subClaim(other.getSubClaim());
       emailClaim(other.getEmailClaim());
       userinfoUri(other.getUserinfoUri());
+      emailVerifiedCheck(other.getEmailVerifiedCheck());
       status(other.getStatus());
       createdAt(other.getCreatedAt());
       created(other.getCreated());
@@ -516,7 +529,24 @@ public final class IssuerResponse {
     }
 
     /**
-     * <p><code>active</code>, <code>suspended</code> or <code>pending_verification</code>. A suspended issuer is registered but its tokens are no longer accepted for exchange. A registration created WITHOUT <code>restrictedToDomain</code> starts as <code>pending_verification</code>: it accepts no tokens until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code>, or an operator approves it (see the <code>verification*</code> fields). A registration scoped to a verified domain is <code>active</code> at once.</p>
+     * <p>How the token exchange treats the IdP's <code>email_verified</code> claim: <code>refuse_explicit_false</code> (the default), <code>require_true</code> or <code>off</code>. See <code>IssuerRequest.emailVerifiedCheck</code>.</p>
+     */
+    @JsonSetter(
+        value = "emailVerifiedCheck",
+        nulls = Nulls.SKIP
+    )
+    public Builder emailVerifiedCheck(Optional<String> emailVerifiedCheck) {
+      this.emailVerifiedCheck = emailVerifiedCheck;
+      return this;
+    }
+
+    public Builder emailVerifiedCheck(String emailVerifiedCheck) {
+      this.emailVerifiedCheck = Optional.ofNullable(emailVerifiedCheck);
+      return this;
+    }
+
+    /**
+     * <p><code>active</code>, <code>suspended</code> or <code>pending_verification</code>. A suspended issuer is registered but its tokens are no longer accepted for exchange. A registration created WITHOUT <code>restrictedToDomain</code> starts as <code>pending_verification</code>: it accepts no tokens until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code>, or Vectros approves it (see the <code>verification*</code> fields). A registration scoped to a verified domain is <code>active</code> at once.</p>
      */
     @JsonSetter(
         value = "status",
@@ -720,7 +750,7 @@ public final class IssuerResponse {
     }
 
     /**
-     * <p>Why the operator denied the request. Set only when <code>approvalStatus</code> is <code>denied</code>.</p>
+     * <p>Why Vectros denied the request. Set only when <code>approvalStatus</code> is <code>denied</code>.</p>
      */
     @JsonSetter(
         value = "approvalDenyReason",
@@ -737,7 +767,15 @@ public final class IssuerResponse {
     }
 
     public IssuerResponse build() {
-      return new IssuerResponse(issuerId, issuer, jwksUri, audience, contextId, subClaim, emailClaim, userinfoUri, status, createdAt, created, selfSignupPolicies, capturedClaims, acceptedIdTokenClientIds, restrictedToDomain, verificationClaim, verificationNonce, verificationExpiresAt, approvalStatus, approvalRequestedAt, approvalDenyReason, additionalProperties);
+      return new IssuerResponse(issuerId, issuer, jwksUri, audience, contextId, subClaim, emailClaim, userinfoUri, emailVerifiedCheck, status, createdAt, created, selfSignupPolicies, capturedClaims, acceptedIdTokenClientIds, restrictedToDomain, verificationClaim, verificationNonce, verificationExpiresAt, approvalStatus, approvalRequestedAt, approvalDenyReason, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("issuerId") || key.equalsIgnoreCase("issuer") || key.equalsIgnoreCase("jwksUri") || key.equalsIgnoreCase("audience") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("subClaim") || key.equalsIgnoreCase("emailClaim") || key.equalsIgnoreCase("userinfoUri") || key.equalsIgnoreCase("emailVerifiedCheck") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("created") || key.equalsIgnoreCase("selfSignupPolicies") || key.equalsIgnoreCase("capturedClaims") || key.equalsIgnoreCase("acceptedIdTokenClientIds") || key.equalsIgnoreCase("restrictedToDomain") || key.equalsIgnoreCase("verificationClaim") || key.equalsIgnoreCase("verificationNonce") || key.equalsIgnoreCase("verificationExpiresAt") || key.equalsIgnoreCase("approvalStatus") || key.equalsIgnoreCase("approvalRequestedAt") || key.equalsIgnoreCase("approvalDenyReason")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

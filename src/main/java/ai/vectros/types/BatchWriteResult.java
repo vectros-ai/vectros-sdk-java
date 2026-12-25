@@ -35,15 +35,15 @@ public final class BatchWriteResult {
 
   private final Optional<String> externalId;
 
-  private final Optional<BatchWriteResultStatus> status;
+  private final Optional<String> status;
 
   private final Optional<BatchItemError> error;
 
   private final Map<String, Object> additionalProperties;
 
   private BatchWriteResult(Optional<Integer> index, Optional<String> id,
-      Optional<String> externalId, Optional<BatchWriteResultStatus> status,
-      Optional<BatchItemError> error, Map<String, Object> additionalProperties) {
+      Optional<String> externalId, Optional<String> status, Optional<BatchItemError> error,
+      Map<String, Object> additionalProperties) {
     this.index = index;
     this.id = id;
     this.externalId = externalId;
@@ -83,10 +83,10 @@ public final class BatchWriteResult {
   }
 
   /**
-   * @return The outcome for this item. <code>created</code> (a new record was written) and <code>updated</code> (an existing record was matched — overwritten with <code>?upsert=true</code>, or returned unchanged) are successes. <code>conflict</code> is a uniqueness or version conflict; <code>invalid</code> is a validation failure; <code>forbidden</code> means your credential lacks the scope or ownership this item required, so the fix is to your credential rather than to the item; <code>not_committed</code> means this item itself was fine but an <code>all_or_nothing</code> batch was aborted by a different item, so nothing was written and resubmitting the batch with that item fixed will write this one unchanged.
+   * @return The outcome for this item. <code>created</code> (a new record was written) and <code>updated</code> (an existing record was matched — overwritten with <code>?upsert=true</code>, or returned unchanged) are successes. <code>conflict</code> is a uniqueness or version conflict; <code>invalid</code> is a validation failure; <code>forbidden</code> means your credential lacks the scope or ownership this item required, so the fix is to your credential rather than to the item; <code>not_committed</code> means this item itself was fine but an <code>all_or_nothing</code> batch was aborted by a different item, so nothing was written and resubmitting the batch with that item fixed will write this one unchanged; <code>not_attempted</code> means a <code>best_effort</code> request ran out of time before it started this item, so nothing was written or charged for it: send it again.
    */
   @JsonProperty("status")
-  public Optional<BatchWriteResultStatus> getStatus() {
+  public Optional<String> getStatus() {
     return status;
   }
 
@@ -164,11 +164,10 @@ public final class BatchWriteResult {
 
     private Optional<String> externalId = Optional.empty();
 
-    private Optional<BatchWriteResultStatus> status = Optional.empty();
+    private Optional<String> status = Optional.empty();
 
     private Optional<BatchItemError> error = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -261,18 +260,18 @@ public final class BatchWriteResult {
     }
 
     /**
-     * <p>The outcome for this item. <code>created</code> (a new record was written) and <code>updated</code> (an existing record was matched — overwritten with <code>?upsert=true</code>, or returned unchanged) are successes. <code>conflict</code> is a uniqueness or version conflict; <code>invalid</code> is a validation failure; <code>forbidden</code> means your credential lacks the scope or ownership this item required, so the fix is to your credential rather than to the item; <code>not_committed</code> means this item itself was fine but an <code>all_or_nothing</code> batch was aborted by a different item, so nothing was written and resubmitting the batch with that item fixed will write this one unchanged.</p>
+     * <p>The outcome for this item. <code>created</code> (a new record was written) and <code>updated</code> (an existing record was matched — overwritten with <code>?upsert=true</code>, or returned unchanged) are successes. <code>conflict</code> is a uniqueness or version conflict; <code>invalid</code> is a validation failure; <code>forbidden</code> means your credential lacks the scope or ownership this item required, so the fix is to your credential rather than to the item; <code>not_committed</code> means this item itself was fine but an <code>all_or_nothing</code> batch was aborted by a different item, so nothing was written and resubmitting the batch with that item fixed will write this one unchanged; <code>not_attempted</code> means a <code>best_effort</code> request ran out of time before it started this item, so nothing was written or charged for it: send it again.</p>
      */
     @JsonSetter(
         value = "status",
         nulls = Nulls.SKIP
     )
-    public Builder status(Optional<BatchWriteResultStatus> status) {
+    public Builder status(Optional<String> status) {
       this.status = status;
       return this;
     }
 
-    public Builder status(BatchWriteResultStatus status) {
+    public Builder status(String status) {
       this.status = Optional.ofNullable(status);
       return this;
     }
@@ -306,6 +305,14 @@ public final class BatchWriteResult {
 
     public BatchWriteResult build() {
       return new BatchWriteResult(index, id, externalId, status, error, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("index") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("error")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

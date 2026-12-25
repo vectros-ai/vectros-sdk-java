@@ -81,7 +81,7 @@ public final class FileUploadRequest {
   }
 
   /**
-   * @return When <code>true</code> and a document with the same <code>externalId</code> already exists, apply the submitted <code>payload</code>/<code>title</code> to that existing document (a metadata upsert) before re-issuing the presigned URL. The file body is replaced inherently by the re-upload; it cannot be diffed at upload-init. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.
+   * @return When <code>true</code> and a document with the same <code>externalId</code> already exists, apply the submitted <code>payload</code> and <code>fileName</code> (as the <code>title</code>) to that existing document (a metadata upsert) before re-issuing the presigned URL. The file body is replaced inherently by the re-upload; it cannot be diffed at upload-init. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.
    */
   @JsonIgnore
   public Optional<Boolean> getUpsert() {
@@ -97,7 +97,7 @@ public final class FileUploadRequest {
   }
 
   /**
-   * @return Original file name, including its extension. Used as the document title when no separate title is provided.
+   * @return Original file name, including its extension. Becomes the document's <code>title</code>, which you can change later with an update.
    */
   @JsonProperty("fileName")
   public String getFileName() {
@@ -137,7 +137,7 @@ public final class FileUploadRequest {
   }
 
   /**
-   * @return ID of the folder in which to place this document. Omit to use your account's default root folder.
+   * @return ID of the folder in which to place this document. Omit to use your context's default root folder.
    */
   @JsonProperty("folderId")
   public Optional<String> getFolderId() {
@@ -145,7 +145,7 @@ public final class FileUploadRequest {
   }
 
   /**
-   * @return The document's structured data, as a flat key/value object. When <code>schemaId</code> is set, declared fields are validated against the schema and its lookup fields become directly queryable (matching record and text-ingest behavior); undeclared keys pass through as free-form and are searchable via the <code>filters</code> parameter on <code>POST /v1/search</code>.
+   * @return The document's structured data, as a flat key/value object. When <code>schemaId</code> is set, declared fields are validated against the schema and its lookup fields become directly queryable (matching record and text-ingest behavior); undeclared keys pass through as free-form and are searchable via the <code>filters</code> parameter on <code>POST /v1/search</code>. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.
    */
   @JsonProperty("payload")
   public Optional<Map<String, Object>> getPayload() {
@@ -161,7 +161,7 @@ public final class FileUploadRequest {
   }
 
   /**
-   * @return Owning user ID — the Vectros-assigned UUID of a user in your account. Optional. With an API key, sets the document's owner explicitly. With a scoped token the owning user is attributed by the server from your credential and cannot be set to a different user; supplying one that conflicts is rejected.
+   * @return Owning user ID — the Vectros-assigned UUID of a user in your account. Optional. With an API key, sets the document's owner explicitly. With a scoped token the owning user is attributed by the server from your credential and cannot be set to a different user; supplying one that conflicts is rejected. When the upload names an existing document by <code>externalId</code>, <code>userId</code> must be the document's own user or be omitted: a different value is refused with <code>400</code>.
    */
   @JsonProperty("userId")
   public Optional<String> getUserId() {
@@ -169,7 +169,7 @@ public final class FileUploadRequest {
   }
 
   /**
-   * @return The document's scope ownership, as <code>namespace:value</code> entries (at most 2 namespaces) — for example <code>[&quot;org:6ba7b810-9dad-11d1-80b4-00c04fd430c8&quot;, &quot;group:eng-team&quot;]</code>. <code>org</code> and <code>client</code> are reserved namespace names, registered like any other; others are namespaces you registered yourself (lowercase, 2-32 chars). A <code>value</code> is 1-128 characters: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>. Resolve a namespace's UUID from your own identifier with <code>GET /v1/entities/{namespace}?externalId=</code>. When supplied, this is the document's COMPLETE scope declaration: each entry must fall inside the <code>data_scope</code> of a single clause of your credential that also grants this write — your identity supplies the DEFAULT value when you state none, it does not limit which value you may state. An empty array creates a document owned by the calling user alone (the private tier), and requires a credential whose identity carries a user. Omit the field to inherit the token's full identity — the default. Filter lists by these values with <code>?scope=</code>.
+   * @return The document's scope ownership, as <code>namespace:value</code> entries (at most 2 namespaces) — for example <code>[&quot;org:6ba7b810-9dad-11d1-80b4-00c04fd430c8&quot;, &quot;group:eng-team&quot;]</code>. <code>org</code> and <code>client</code> are reserved namespace names, registered like any other; others are namespaces you registered yourself (lowercase, 2-32 chars). A <code>value</code> is 1-128 characters: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>. Resolve a namespace's UUID from your own identifier with <code>GET /v1/entities/{namespace}?externalId=</code>. When supplied, this is the document's COMPLETE scope declaration: each entry must fall inside the <code>data_scope</code> of a single clause of your credential that also grants this write — your identity supplies the DEFAULT value when you state none, it does not limit which value you may state. An empty array creates a document owned by the calling user alone (the private tier), and requires a credential whose identity carries a user. When the upload names an existing document by <code>externalId</code>, <code>scopes</code> must be the document's own scopes or be omitted: a different value is refused with <code>400</code>, and a new upload never changes a document's scopes. Omit the field to inherit the token's full identity — the default. Filter lists by these values with <code>?scope=</code>.
    */
   @JsonProperty("scopes")
   public Optional<List<String>> getScopes() {
@@ -177,7 +177,7 @@ public final class FileUploadRequest {
   }
 
   /**
-   * @return Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your account and context: initiating an upload again with the same <code>externalId</code> returns the same document plus a fresh presigned URL (idempotent — no duplicate), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.
+   * @return Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your context among documents of the same type (untyped documents share one set of their own): initiating an upload again with the same <code>externalId</code> and type returns the same document plus a fresh presigned URL (idempotent — no duplicate), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.
    */
   @JsonProperty("externalId")
   public Optional<String> getExternalId() {
@@ -215,7 +215,7 @@ public final class FileUploadRequest {
 
   public interface FileNameStage {
     /**
-     * <p>Original file name, including its extension. Used as the document title when no separate title is provided.</p>
+     * <p>Original file name, including its extension. Becomes the document's <code>title</code>, which you can change later with an update.</p>
      */
     SizeStage fileName(@NotNull String fileName);
 
@@ -237,7 +237,7 @@ public final class FileUploadRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>When <code>true</code> and a document with the same <code>externalId</code> already exists, apply the submitted <code>payload</code>/<code>title</code> to that existing document (a metadata upsert) before re-issuing the presigned URL. The file body is replaced inherently by the re-upload; it cannot be diffed at upload-init. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.</p>
+     * <p>When <code>true</code> and a document with the same <code>externalId</code> already exists, apply the submitted <code>payload</code> and <code>fileName</code> (as the <code>title</code>) to that existing document (a metadata upsert) before re-issuing the presigned URL. The file body is replaced inherently by the re-upload; it cannot be diffed at upload-init. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.</p>
      */
     _FinalStage upsert(Optional<Boolean> upsert);
 
@@ -272,14 +272,14 @@ public final class FileUploadRequest {
     _FinalStage storeText(Boolean storeText);
 
     /**
-     * <p>ID of the folder in which to place this document. Omit to use your account's default root folder.</p>
+     * <p>ID of the folder in which to place this document. Omit to use your context's default root folder.</p>
      */
     _FinalStage folderId(Optional<String> folderId);
 
     _FinalStage folderId(String folderId);
 
     /**
-     * <p>The document's structured data, as a flat key/value object. When <code>schemaId</code> is set, declared fields are validated against the schema and its lookup fields become directly queryable (matching record and text-ingest behavior); undeclared keys pass through as free-form and are searchable via the <code>filters</code> parameter on <code>POST /v1/search</code>.</p>
+     * <p>The document's structured data, as a flat key/value object. When <code>schemaId</code> is set, declared fields are validated against the schema and its lookup fields become directly queryable (matching record and text-ingest behavior); undeclared keys pass through as free-form and are searchable via the <code>filters</code> parameter on <code>POST /v1/search</code>. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.</p>
      */
     _FinalStage payload(Optional<Map<String, Object>> payload);
 
@@ -293,21 +293,21 @@ public final class FileUploadRequest {
     _FinalStage schemaId(String schemaId);
 
     /**
-     * <p>Owning user ID — the Vectros-assigned UUID of a user in your account. Optional. With an API key, sets the document's owner explicitly. With a scoped token the owning user is attributed by the server from your credential and cannot be set to a different user; supplying one that conflicts is rejected.</p>
+     * <p>Owning user ID — the Vectros-assigned UUID of a user in your account. Optional. With an API key, sets the document's owner explicitly. With a scoped token the owning user is attributed by the server from your credential and cannot be set to a different user; supplying one that conflicts is rejected. When the upload names an existing document by <code>externalId</code>, <code>userId</code> must be the document's own user or be omitted: a different value is refused with <code>400</code>.</p>
      */
     _FinalStage userId(Optional<String> userId);
 
     _FinalStage userId(String userId);
 
     /**
-     * <p>The document's scope ownership, as <code>namespace:value</code> entries (at most 2 namespaces) — for example <code>[&quot;org:6ba7b810-9dad-11d1-80b4-00c04fd430c8&quot;, &quot;group:eng-team&quot;]</code>. <code>org</code> and <code>client</code> are reserved namespace names, registered like any other; others are namespaces you registered yourself (lowercase, 2-32 chars). A <code>value</code> is 1-128 characters: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>. Resolve a namespace's UUID from your own identifier with <code>GET /v1/entities/{namespace}?externalId=</code>. When supplied, this is the document's COMPLETE scope declaration: each entry must fall inside the <code>data_scope</code> of a single clause of your credential that also grants this write — your identity supplies the DEFAULT value when you state none, it does not limit which value you may state. An empty array creates a document owned by the calling user alone (the private tier), and requires a credential whose identity carries a user. Omit the field to inherit the token's full identity — the default. Filter lists by these values with <code>?scope=</code>.</p>
+     * <p>The document's scope ownership, as <code>namespace:value</code> entries (at most 2 namespaces) — for example <code>[&quot;org:6ba7b810-9dad-11d1-80b4-00c04fd430c8&quot;, &quot;group:eng-team&quot;]</code>. <code>org</code> and <code>client</code> are reserved namespace names, registered like any other; others are namespaces you registered yourself (lowercase, 2-32 chars). A <code>value</code> is 1-128 characters: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>. Resolve a namespace's UUID from your own identifier with <code>GET /v1/entities/{namespace}?externalId=</code>. When supplied, this is the document's COMPLETE scope declaration: each entry must fall inside the <code>data_scope</code> of a single clause of your credential that also grants this write — your identity supplies the DEFAULT value when you state none, it does not limit which value you may state. An empty array creates a document owned by the calling user alone (the private tier), and requires a credential whose identity carries a user. When the upload names an existing document by <code>externalId</code>, <code>scopes</code> must be the document's own scopes or be omitted: a different value is refused with <code>400</code>, and a new upload never changes a document's scopes. Omit the field to inherit the token's full identity — the default. Filter lists by these values with <code>?scope=</code>.</p>
      */
     _FinalStage scopes(Optional<List<String>> scopes);
 
     _FinalStage scopes(List<String> scopes);
 
     /**
-     * <p>Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your account and context: initiating an upload again with the same <code>externalId</code> returns the same document plus a fresh presigned URL (idempotent — no duplicate), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.</p>
+     * <p>Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your context among documents of the same type (untyped documents share one set of their own): initiating an upload again with the same <code>externalId</code> and type returns the same document plus a fresh presigned URL (idempotent — no duplicate), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.</p>
      */
     _FinalStage externalId(Optional<String> externalId);
 
@@ -344,7 +344,6 @@ public final class FileUploadRequest {
 
     private Optional<Boolean> upsert = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -369,8 +368,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>Original file name, including its extension. Used as the document title when no separate title is provided.</p>
-     * <p>Original file name, including its extension. Used as the document title when no separate title is provided.</p>
+     * <p>Original file name, including its extension. Becomes the document's <code>title</code>, which you can change later with an update.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -382,7 +380,6 @@ public final class FileUploadRequest {
 
     /**
      * <p>The exact length of the file in bytes, at least 1. Required: without it the request is refused (<code>400</code>, errorCode <code>SIZE_REQUIRED</code>), so an empty file cannot be uploaded. The upload is bound: the file's media type and this length become part of <code>uploadUrl</code>'s signature, so the storage service refuses a PUT whose <code>Content-Type</code> differs from the one in the response's <code>requiredHeaders</code> or whose length differs from <code>size</code> (<code>403 SignatureDoesNotMatch</code>), before anything is stored. Send the exact number of bytes you will upload (in a browser, <code>File.size</code>); your HTTP client sets <code>Content-Length</code> from the body. A file can be at most 104857600 bytes (100 MiB). Text is extracted only from a file of at most 51000000 bytes (51 MB): above that, the file's type must be one text is never extracted from, such as an image, audio, video or an archive, and the file is stored without its text being extracted. The type is <code>fileType</code>, or, when <code>fileType</code> is omitted or <code>application/octet-stream</code>, the type inferred from the extension of <code>fileName</code>. A document format, or a type still unrecognized after that inference, is refused (<code>400</code>). For a document of a public-media type, at most 10485760 bytes (10 MiB), or less if the type sets a lower <code>maxBytes</code> (<code>400</code> <code>MEDIA_TOO_LARGE</code>).</p>
-     * <p>The exact length of the file in bytes, at least 1. Required: without it the request is refused (<code>400</code>, errorCode <code>SIZE_REQUIRED</code>), so an empty file cannot be uploaded. The upload is bound: the file's media type and this length become part of <code>uploadUrl</code>'s signature, so the storage service refuses a PUT whose <code>Content-Type</code> differs from the one in the response's <code>requiredHeaders</code> or whose length differs from <code>size</code> (<code>403 SignatureDoesNotMatch</code>), before anything is stored. Send the exact number of bytes you will upload (in a browser, <code>File.size</code>); your HTTP client sets <code>Content-Length</code> from the body. A file can be at most 104857600 bytes (100 MiB). Text is extracted only from a file of at most 51000000 bytes (51 MB): above that, the file's type must be one text is never extracted from, such as an image, audio, video or an archive, and the file is stored without its text being extracted. The type is <code>fileType</code>, or, when <code>fileType</code> is omitted or <code>application/octet-stream</code>, the type inferred from the extension of <code>fileName</code>. A document format, or a type still unrecognized after that inference, is refused (<code>400</code>). For a document of a public-media type, at most 10485760 bytes (10 MiB), or less if the type sets a lower <code>maxBytes</code> (<code>400</code> <code>MEDIA_TOO_LARGE</code>).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -393,7 +390,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your account and context: initiating an upload again with the same <code>externalId</code> returns the same document plus a fresh presigned URL (idempotent — no duplicate), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.</p>
+     * <p>Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your context among documents of the same type (untyped documents share one set of their own): initiating an upload again with the same <code>externalId</code> and type returns the same document plus a fresh presigned URL (idempotent — no duplicate), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -403,7 +400,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your account and context: initiating an upload again with the same <code>externalId</code> returns the same document plus a fresh presigned URL (idempotent — no duplicate), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.</p>
+     * <p>Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your context among documents of the same type (untyped documents share one set of their own): initiating an upload again with the same <code>externalId</code> and type returns the same document plus a fresh presigned URL (idempotent — no duplicate), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -416,7 +413,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>The document's scope ownership, as <code>namespace:value</code> entries (at most 2 namespaces) — for example <code>[&quot;org:6ba7b810-9dad-11d1-80b4-00c04fd430c8&quot;, &quot;group:eng-team&quot;]</code>. <code>org</code> and <code>client</code> are reserved namespace names, registered like any other; others are namespaces you registered yourself (lowercase, 2-32 chars). A <code>value</code> is 1-128 characters: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>. Resolve a namespace's UUID from your own identifier with <code>GET /v1/entities/{namespace}?externalId=</code>. When supplied, this is the document's COMPLETE scope declaration: each entry must fall inside the <code>data_scope</code> of a single clause of your credential that also grants this write — your identity supplies the DEFAULT value when you state none, it does not limit which value you may state. An empty array creates a document owned by the calling user alone (the private tier), and requires a credential whose identity carries a user. Omit the field to inherit the token's full identity — the default. Filter lists by these values with <code>?scope=</code>.</p>
+     * <p>The document's scope ownership, as <code>namespace:value</code> entries (at most 2 namespaces) — for example <code>[&quot;org:6ba7b810-9dad-11d1-80b4-00c04fd430c8&quot;, &quot;group:eng-team&quot;]</code>. <code>org</code> and <code>client</code> are reserved namespace names, registered like any other; others are namespaces you registered yourself (lowercase, 2-32 chars). A <code>value</code> is 1-128 characters: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>. Resolve a namespace's UUID from your own identifier with <code>GET /v1/entities/{namespace}?externalId=</code>. When supplied, this is the document's COMPLETE scope declaration: each entry must fall inside the <code>data_scope</code> of a single clause of your credential that also grants this write — your identity supplies the DEFAULT value when you state none, it does not limit which value you may state. An empty array creates a document owned by the calling user alone (the private tier), and requires a credential whose identity carries a user. When the upload names an existing document by <code>externalId</code>, <code>scopes</code> must be the document's own scopes or be omitted: a different value is refused with <code>400</code>, and a new upload never changes a document's scopes. Omit the field to inherit the token's full identity — the default. Filter lists by these values with <code>?scope=</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -426,7 +423,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>The document's scope ownership, as <code>namespace:value</code> entries (at most 2 namespaces) — for example <code>[&quot;org:6ba7b810-9dad-11d1-80b4-00c04fd430c8&quot;, &quot;group:eng-team&quot;]</code>. <code>org</code> and <code>client</code> are reserved namespace names, registered like any other; others are namespaces you registered yourself (lowercase, 2-32 chars). A <code>value</code> is 1-128 characters: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>. Resolve a namespace's UUID from your own identifier with <code>GET /v1/entities/{namespace}?externalId=</code>. When supplied, this is the document's COMPLETE scope declaration: each entry must fall inside the <code>data_scope</code> of a single clause of your credential that also grants this write — your identity supplies the DEFAULT value when you state none, it does not limit which value you may state. An empty array creates a document owned by the calling user alone (the private tier), and requires a credential whose identity carries a user. Omit the field to inherit the token's full identity — the default. Filter lists by these values with <code>?scope=</code>.</p>
+     * <p>The document's scope ownership, as <code>namespace:value</code> entries (at most 2 namespaces) — for example <code>[&quot;org:6ba7b810-9dad-11d1-80b4-00c04fd430c8&quot;, &quot;group:eng-team&quot;]</code>. <code>org</code> and <code>client</code> are reserved namespace names, registered like any other; others are namespaces you registered yourself (lowercase, 2-32 chars). A <code>value</code> is 1-128 characters: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>. Resolve a namespace's UUID from your own identifier with <code>GET /v1/entities/{namespace}?externalId=</code>. When supplied, this is the document's COMPLETE scope declaration: each entry must fall inside the <code>data_scope</code> of a single clause of your credential that also grants this write — your identity supplies the DEFAULT value when you state none, it does not limit which value you may state. An empty array creates a document owned by the calling user alone (the private tier), and requires a credential whose identity carries a user. When the upload names an existing document by <code>externalId</code>, <code>scopes</code> must be the document's own scopes or be omitted: a different value is refused with <code>400</code>, and a new upload never changes a document's scopes. Omit the field to inherit the token's full identity — the default. Filter lists by these values with <code>?scope=</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -439,7 +436,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>Owning user ID — the Vectros-assigned UUID of a user in your account. Optional. With an API key, sets the document's owner explicitly. With a scoped token the owning user is attributed by the server from your credential and cannot be set to a different user; supplying one that conflicts is rejected.</p>
+     * <p>Owning user ID — the Vectros-assigned UUID of a user in your account. Optional. With an API key, sets the document's owner explicitly. With a scoped token the owning user is attributed by the server from your credential and cannot be set to a different user; supplying one that conflicts is rejected. When the upload names an existing document by <code>externalId</code>, <code>userId</code> must be the document's own user or be omitted: a different value is refused with <code>400</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -449,7 +446,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>Owning user ID — the Vectros-assigned UUID of a user in your account. Optional. With an API key, sets the document's owner explicitly. With a scoped token the owning user is attributed by the server from your credential and cannot be set to a different user; supplying one that conflicts is rejected.</p>
+     * <p>Owning user ID — the Vectros-assigned UUID of a user in your account. Optional. With an API key, sets the document's owner explicitly. With a scoped token the owning user is attributed by the server from your credential and cannot be set to a different user; supplying one that conflicts is rejected. When the upload names an existing document by <code>externalId</code>, <code>userId</code> must be the document's own user or be omitted: a different value is refused with <code>400</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -485,7 +482,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>The document's structured data, as a flat key/value object. When <code>schemaId</code> is set, declared fields are validated against the schema and its lookup fields become directly queryable (matching record and text-ingest behavior); undeclared keys pass through as free-form and are searchable via the <code>filters</code> parameter on <code>POST /v1/search</code>.</p>
+     * <p>The document's structured data, as a flat key/value object. When <code>schemaId</code> is set, declared fields are validated against the schema and its lookup fields become directly queryable (matching record and text-ingest behavior); undeclared keys pass through as free-form and are searchable via the <code>filters</code> parameter on <code>POST /v1/search</code>. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -495,7 +492,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>The document's structured data, as a flat key/value object. When <code>schemaId</code> is set, declared fields are validated against the schema and its lookup fields become directly queryable (matching record and text-ingest behavior); undeclared keys pass through as free-form and are searchable via the <code>filters</code> parameter on <code>POST /v1/search</code>.</p>
+     * <p>The document's structured data, as a flat key/value object. When <code>schemaId</code> is set, declared fields are validated against the schema and its lookup fields become directly queryable (matching record and text-ingest behavior); undeclared keys pass through as free-form and are searchable via the <code>filters</code> parameter on <code>POST /v1/search</code>. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -508,7 +505,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>ID of the folder in which to place this document. Omit to use your account's default root folder.</p>
+     * <p>ID of the folder in which to place this document. Omit to use your context's default root folder.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -518,7 +515,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>ID of the folder in which to place this document. Omit to use your account's default root folder.</p>
+     * <p>ID of the folder in which to place this document. Omit to use your context's default root folder.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -623,7 +620,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>When <code>true</code> and a document with the same <code>externalId</code> already exists, apply the submitted <code>payload</code>/<code>title</code> to that existing document (a metadata upsert) before re-issuing the presigned URL. The file body is replaced inherently by the re-upload; it cannot be diffed at upload-init. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.</p>
+     * <p>When <code>true</code> and a document with the same <code>externalId</code> already exists, apply the submitted <code>payload</code> and <code>fileName</code> (as the <code>title</code>) to that existing document (a metadata upsert) before re-issuing the presigned URL. The file body is replaced inherently by the re-upload; it cannot be diffed at upload-init. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -633,7 +630,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>When <code>true</code> and a document with the same <code>externalId</code> already exists, apply the submitted <code>payload</code>/<code>title</code> to that existing document (a metadata upsert) before re-issuing the presigned URL. The file body is replaced inherently by the re-upload; it cannot be diffed at upload-init. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.</p>
+     * <p>When <code>true</code> and a document with the same <code>externalId</code> already exists, apply the submitted <code>payload</code> and <code>fileName</code> (as the <code>title</code>) to that existing document (a metadata upsert) before re-issuing the presigned URL. The file body is replaced inherently by the re-upload; it cannot be diffed at upload-init. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -648,6 +645,14 @@ public final class FileUploadRequest {
     @java.lang.Override
     public FileUploadRequest build() {
       return new FileUploadRequest(upsert, confirmUntyped, fileName, fileType, size, indexMode, storeText, folderId, payload, schemaId, userId, scopes, externalId, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("fileName") || key.equalsIgnoreCase("fileType") || key.equalsIgnoreCase("size") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("storeText") || key.equalsIgnoreCase("folderId") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("externalId")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

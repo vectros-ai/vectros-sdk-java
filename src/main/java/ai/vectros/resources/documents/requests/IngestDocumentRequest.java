@@ -49,7 +49,7 @@ public final class IngestDocumentRequest {
   }
 
   /**
-   * @return When <code>true</code>, if a document with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code>, <code>title</code>, and — when supplied — <code>text</code> are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code>, <code>schemaId</code>, <code>indexMode</code>, and ownership are never changed. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.
+   * @return When <code>true</code>, if a document with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code>, <code>title</code>, and — when supplied — <code>text</code> are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code> and the <code>indexMode</code> are never changed. <code>userId</code>, <code>scopes</code> and <code>folderId</code>, when you send them, are applied under the same rules as <code>PUT /v1/documents/{id}</code>. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.
    */
   @JsonProperty("upsert")
   public Optional<Boolean> getUpsert() {
@@ -120,7 +120,7 @@ public final class IngestDocumentRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>When <code>true</code>, if a document with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code>, <code>title</code>, and — when supplied — <code>text</code> are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code>, <code>schemaId</code>, <code>indexMode</code>, and ownership are never changed. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.</p>
+     * <p>When <code>true</code>, if a document with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code>, <code>title</code>, and — when supplied — <code>text</code> are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code> and the <code>indexMode</code> are never changed. <code>userId</code>, <code>scopes</code> and <code>folderId</code>, when you send them, are applied under the same rules as <code>PUT /v1/documents/{id}</code>. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.</p>
      */
     _FinalStage upsert(Optional<Boolean> upsert);
 
@@ -153,7 +153,6 @@ public final class IngestDocumentRequest {
 
     private Optional<Boolean> upsert = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -222,7 +221,7 @@ public final class IngestDocumentRequest {
     }
 
     /**
-     * <p>When <code>true</code>, if a document with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code>, <code>title</code>, and — when supplied — <code>text</code> are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code>, <code>schemaId</code>, <code>indexMode</code>, and ownership are never changed. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.</p>
+     * <p>When <code>true</code>, if a document with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code>, <code>title</code>, and — when supplied — <code>text</code> are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code> and the <code>indexMode</code> are never changed. <code>userId</code>, <code>scopes</code> and <code>folderId</code>, when you send them, are applied under the same rules as <code>PUT /v1/documents/{id}</code>. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -232,7 +231,7 @@ public final class IngestDocumentRequest {
     }
 
     /**
-     * <p>When <code>true</code>, if a document with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code>, <code>title</code>, and — when supplied — <code>text</code> are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code>, <code>schemaId</code>, <code>indexMode</code>, and ownership are never changed. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.</p>
+     * <p>When <code>true</code>, if a document with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code>, <code>title</code>, and — when supplied — <code>text</code> are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code> and the <code>indexMode</code> are never changed. <code>userId</code>, <code>scopes</code> and <code>folderId</code>, when you send them, are applied under the same rules as <code>PUT /v1/documents/{id}</code>. Defaults to <code>false</code>. Requires the <code>documents:u</code> scope in addition to <code>documents:c</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -247,6 +246,14 @@ public final class IngestDocumentRequest {
     @java.lang.Override
     public IngestDocumentRequest build() {
       return new IngestDocumentRequest(upsert, allowClear, confirmUntyped, body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("upsert") || key.equalsIgnoreCase("allowClear") || key.equalsIgnoreCase("confirmUntyped") || key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

@@ -78,7 +78,6 @@ public final class JwksResponse {
   public static final class Builder {
     private Optional<List<Jwk>> keys = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -108,6 +107,14 @@ public final class JwksResponse {
 
     public JwksResponse build() {
       return new JwksResponse(keys, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("keys")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

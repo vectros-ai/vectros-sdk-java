@@ -42,7 +42,7 @@ public final class CreateAppContextRequest {
   }
 
   /**
-   * @return When <code>true</code>, if an app context with the same <code>contextId</code> already exists, each submitted field (<code>name</code>, <code>description</code>, <code>companyName</code>, <code>readAccessLogDefault</code>, <code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, <code>identityProjectionClaims</code>, <code>allowSelfErasure</code>, and <code>selfErasureGraceDays</code>) is applied to it instead of the context being returned unchanged; an omitted (or null) field keeps its existing value. When no such context exists the context is created as without this parameter. Defaults to <code>false</code>. When the context already exists, requires the <code>app-contexts:u</code> scope in addition to <code>app-contexts:c</code>, and a credential confined to one app context may apply it only to that context.
+   * @return When <code>true</code>, if an app context with the same <code>contextId</code> already exists, each submitted field (<code>name</code>, <code>description</code>, <code>companyName</code>, <code>readAccessLogDefault</code>, <code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, <code>identityProjectionClaims</code>, <code>allowSelfErasure</code>, <code>selfErasureGraceDays</code>, <code>excludeUntypedFromPersonExport</code>, <code>allowSelfExport</code>, <code>selfExportMasksSensitive</code>, <code>selfExportReadyEmail</code>, <code>selfExportReadyEmailOptional</code>, and <code>recoveryWindowDays</code>) is applied to it instead of the context being returned unchanged; an omitted (or null) field keeps its existing value. When no such context exists the context is created as without this parameter. Defaults to <code>false</code>. When the context already exists, requires the <code>app-contexts:u</code> scope in addition to <code>app-contexts:c</code>, and a credential confined to one app context may apply it only to that context.
    */
   @JsonProperty("upsert")
   public Optional<Boolean> getUpsert() {
@@ -97,7 +97,7 @@ public final class CreateAppContextRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>When <code>true</code>, if an app context with the same <code>contextId</code> already exists, each submitted field (<code>name</code>, <code>description</code>, <code>companyName</code>, <code>readAccessLogDefault</code>, <code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, <code>identityProjectionClaims</code>, <code>allowSelfErasure</code>, and <code>selfErasureGraceDays</code>) is applied to it instead of the context being returned unchanged; an omitted (or null) field keeps its existing value. When no such context exists the context is created as without this parameter. Defaults to <code>false</code>. When the context already exists, requires the <code>app-contexts:u</code> scope in addition to <code>app-contexts:c</code>, and a credential confined to one app context may apply it only to that context.</p>
+     * <p>When <code>true</code>, if an app context with the same <code>contextId</code> already exists, each submitted field (<code>name</code>, <code>description</code>, <code>companyName</code>, <code>readAccessLogDefault</code>, <code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, <code>identityProjectionClaims</code>, <code>allowSelfErasure</code>, <code>selfErasureGraceDays</code>, <code>excludeUntypedFromPersonExport</code>, <code>allowSelfExport</code>, <code>selfExportMasksSensitive</code>, <code>selfExportReadyEmail</code>, <code>selfExportReadyEmailOptional</code>, and <code>recoveryWindowDays</code>) is applied to it instead of the context being returned unchanged; an omitted (or null) field keeps its existing value. When no such context exists the context is created as without this parameter. Defaults to <code>false</code>. When the context already exists, requires the <code>app-contexts:u</code> scope in addition to <code>app-contexts:c</code>, and a credential confined to one app context may apply it only to that context.</p>
      */
     _FinalStage upsert(Optional<Boolean> upsert);
 
@@ -112,7 +112,6 @@ public final class CreateAppContextRequest {
 
     private Optional<Boolean> upsert = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -133,7 +132,7 @@ public final class CreateAppContextRequest {
     }
 
     /**
-     * <p>When <code>true</code>, if an app context with the same <code>contextId</code> already exists, each submitted field (<code>name</code>, <code>description</code>, <code>companyName</code>, <code>readAccessLogDefault</code>, <code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, <code>identityProjectionClaims</code>, <code>allowSelfErasure</code>, and <code>selfErasureGraceDays</code>) is applied to it instead of the context being returned unchanged; an omitted (or null) field keeps its existing value. When no such context exists the context is created as without this parameter. Defaults to <code>false</code>. When the context already exists, requires the <code>app-contexts:u</code> scope in addition to <code>app-contexts:c</code>, and a credential confined to one app context may apply it only to that context.</p>
+     * <p>When <code>true</code>, if an app context with the same <code>contextId</code> already exists, each submitted field (<code>name</code>, <code>description</code>, <code>companyName</code>, <code>readAccessLogDefault</code>, <code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, <code>identityProjectionClaims</code>, <code>allowSelfErasure</code>, <code>selfErasureGraceDays</code>, <code>excludeUntypedFromPersonExport</code>, <code>allowSelfExport</code>, <code>selfExportMasksSensitive</code>, <code>selfExportReadyEmail</code>, <code>selfExportReadyEmailOptional</code>, and <code>recoveryWindowDays</code>) is applied to it instead of the context being returned unchanged; an omitted (or null) field keeps its existing value. When no such context exists the context is created as without this parameter. Defaults to <code>false</code>. When the context already exists, requires the <code>app-contexts:u</code> scope in addition to <code>app-contexts:c</code>, and a credential confined to one app context may apply it only to that context.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -143,7 +142,7 @@ public final class CreateAppContextRequest {
     }
 
     /**
-     * <p>When <code>true</code>, if an app context with the same <code>contextId</code> already exists, each submitted field (<code>name</code>, <code>description</code>, <code>companyName</code>, <code>readAccessLogDefault</code>, <code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, <code>identityProjectionClaims</code>, <code>allowSelfErasure</code>, and <code>selfErasureGraceDays</code>) is applied to it instead of the context being returned unchanged; an omitted (or null) field keeps its existing value. When no such context exists the context is created as without this parameter. Defaults to <code>false</code>. When the context already exists, requires the <code>app-contexts:u</code> scope in addition to <code>app-contexts:c</code>, and a credential confined to one app context may apply it only to that context.</p>
+     * <p>When <code>true</code>, if an app context with the same <code>contextId</code> already exists, each submitted field (<code>name</code>, <code>description</code>, <code>companyName</code>, <code>readAccessLogDefault</code>, <code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, <code>identityProjectionClaims</code>, <code>allowSelfErasure</code>, <code>selfErasureGraceDays</code>, <code>excludeUntypedFromPersonExport</code>, <code>allowSelfExport</code>, <code>selfExportMasksSensitive</code>, <code>selfExportReadyEmail</code>, <code>selfExportReadyEmailOptional</code>, and <code>recoveryWindowDays</code>) is applied to it instead of the context being returned unchanged; an omitted (or null) field keeps its existing value. When no such context exists the context is created as without this parameter. Defaults to <code>false</code>. When the context already exists, requires the <code>app-contexts:u</code> scope in addition to <code>app-contexts:c</code>, and a credential confined to one app context may apply it only to that context.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -158,6 +157,14 @@ public final class CreateAppContextRequest {
     @java.lang.Override
     public CreateAppContextRequest build() {
       return new CreateAppContextRequest(upsert, body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("upsert") || key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

@@ -39,11 +39,11 @@ public final class ScopedKeyResponse {
 
   private final Optional<String> userId;
 
-  private final Optional<ScopedKeyResponseUserType> userType;
+  private final Optional<String> userType;
 
-  private final Optional<ScopedKeyResponseStatus> status;
+  private final Optional<String> status;
 
-  private final Optional<ScopedKeyResponseKeyType> keyType;
+  private final Optional<String> keyType;
 
   private final Optional<String> accessProfileRef;
 
@@ -57,9 +57,8 @@ public final class ScopedKeyResponse {
 
   private ScopedKeyResponse(Optional<String> keyId, Optional<String> rawKey,
       Optional<String> keyName, Optional<String> label, Optional<String> tenantId,
-      Optional<String> contextId, Optional<String> userId,
-      Optional<ScopedKeyResponseUserType> userType, Optional<ScopedKeyResponseStatus> status,
-      Optional<ScopedKeyResponseKeyType> keyType, Optional<String> accessProfileRef,
+      Optional<String> contextId, Optional<String> userId, Optional<String> userType,
+      Optional<String> status, Optional<String> keyType, Optional<String> accessProfileRef,
       Optional<String> createdAt, Optional<String> revokedAt, Optional<String> lastUsedAt,
       Map<String, Object> additionalProperties) {
     this.keyId = keyId;
@@ -139,7 +138,7 @@ public final class ScopedKeyResponse {
    * @return The bound user's type: <code>HUMAN</code> or <code>SERVICE</code>. Included as a convenience for filtering in admin interfaces.
    */
   @JsonProperty("userType")
-  public Optional<ScopedKeyResponseUserType> getUserType() {
+  public Optional<String> getUserType() {
     return userType;
   }
 
@@ -147,7 +146,7 @@ public final class ScopedKeyResponse {
    * @return The key's lifecycle status: <code>active</code> or <code>revoked</code>.
    */
   @JsonProperty("status")
-  public Optional<ScopedKeyResponseStatus> getStatus() {
+  public Optional<String> getStatus() {
     return status;
   }
 
@@ -155,7 +154,7 @@ public final class ScopedKeyResponse {
    * @return Always <code>scoped</code> for keys created through this endpoint. The field exists so this response shape can also represent unscoped (<code>sk_*</code>) keys.
    */
   @JsonProperty("keyType")
-  public Optional<ScopedKeyResponseKeyType> getKeyType() {
+  public Optional<String> getKeyType() {
     return keyType;
   }
 
@@ -238,11 +237,11 @@ public final class ScopedKeyResponse {
 
     private Optional<String> userId = Optional.empty();
 
-    private Optional<ScopedKeyResponseUserType> userType = Optional.empty();
+    private Optional<String> userType = Optional.empty();
 
-    private Optional<ScopedKeyResponseStatus> status = Optional.empty();
+    private Optional<String> status = Optional.empty();
 
-    private Optional<ScopedKeyResponseKeyType> keyType = Optional.empty();
+    private Optional<String> keyType = Optional.empty();
 
     private Optional<String> accessProfileRef = Optional.empty();
 
@@ -252,7 +251,6 @@ public final class ScopedKeyResponse {
 
     private Optional<String> lastUsedAt = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -402,12 +400,12 @@ public final class ScopedKeyResponse {
         value = "userType",
         nulls = Nulls.SKIP
     )
-    public Builder userType(Optional<ScopedKeyResponseUserType> userType) {
+    public Builder userType(Optional<String> userType) {
       this.userType = userType;
       return this;
     }
 
-    public Builder userType(ScopedKeyResponseUserType userType) {
+    public Builder userType(String userType) {
       this.userType = Optional.ofNullable(userType);
       return this;
     }
@@ -419,12 +417,12 @@ public final class ScopedKeyResponse {
         value = "status",
         nulls = Nulls.SKIP
     )
-    public Builder status(Optional<ScopedKeyResponseStatus> status) {
+    public Builder status(Optional<String> status) {
       this.status = status;
       return this;
     }
 
-    public Builder status(ScopedKeyResponseStatus status) {
+    public Builder status(String status) {
       this.status = Optional.ofNullable(status);
       return this;
     }
@@ -436,12 +434,12 @@ public final class ScopedKeyResponse {
         value = "keyType",
         nulls = Nulls.SKIP
     )
-    public Builder keyType(Optional<ScopedKeyResponseKeyType> keyType) {
+    public Builder keyType(Optional<String> keyType) {
       this.keyType = keyType;
       return this;
     }
 
-    public Builder keyType(ScopedKeyResponseKeyType keyType) {
+    public Builder keyType(String keyType) {
       this.keyType = Optional.ofNullable(keyType);
       return this;
     }
@@ -516,6 +514,14 @@ public final class ScopedKeyResponse {
 
     public ScopedKeyResponse build() {
       return new ScopedKeyResponse(keyId, rawKey, keyName, label, tenantId, contextId, userId, userType, status, keyType, accessProfileRef, createdAt, revokedAt, lastUsedAt, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("keyId") || key.equalsIgnoreCase("rawKey") || key.equalsIgnoreCase("keyName") || key.equalsIgnoreCase("label") || key.equalsIgnoreCase("tenantId") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("userType") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("keyType") || key.equalsIgnoreCase("accessProfileRef") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("revokedAt") || key.equalsIgnoreCase("lastUsedAt")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

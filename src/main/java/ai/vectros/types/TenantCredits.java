@@ -92,7 +92,6 @@ public final class TenantCredits {
 
     private Optional<Long> usedMilli = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -140,6 +139,14 @@ public final class TenantCredits {
 
     public TenantCredits build() {
       return new TenantCredits(used, usedMilli, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("used") || key.equalsIgnoreCase("usedMilli")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

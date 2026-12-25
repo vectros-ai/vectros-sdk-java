@@ -61,7 +61,7 @@ public final class CreatePublicAppKeyRequest {
   }
 
   /**
-   * @return <code>pub</code> (the default) for a browser key that ships in web pages, or <code>pubs</code> for a server key whose server secret is returned in this response.
+   * @return <code>pub</code> (the default) for a browser key that ships in web pages, or <code>pubs</code> for a server key whose server secret is returned in the create response.
    */
   @JsonProperty("keyClass")
   public Optional<CreatePublicAppKeyRequestKeyClass> getKeyClass() {
@@ -107,7 +107,6 @@ public final class CreatePublicAppKeyRequest {
 
     private Optional<CreatePublicAppKeyRequestKeyClass> keyClass = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -151,7 +150,7 @@ public final class CreatePublicAppKeyRequest {
     }
 
     /**
-     * <p><code>pub</code> (the default) for a browser key that ships in web pages, or <code>pubs</code> for a server key whose server secret is returned in this response.</p>
+     * <p><code>pub</code> (the default) for a browser key that ships in web pages, or <code>pubs</code> for a server key whose server secret is returned in the create response.</p>
      */
     @JsonSetter(
         value = "keyClass",
@@ -169,6 +168,14 @@ public final class CreatePublicAppKeyRequest {
 
     public CreatePublicAppKeyRequest build() {
       return new CreatePublicAppKeyRequest(idempotencyKey, contextId, keyClass, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("keyClass")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

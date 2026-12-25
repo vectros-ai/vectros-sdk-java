@@ -15,31 +15,31 @@ import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.lang.Object;
 import java.lang.String;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 
 @JsonInclude(JsonInclude.Include.NON_ABSENT)
 @JsonDeserialize(
     builder = BatchGetRequest.Builder.class
 )
 public final class BatchGetRequest {
-  private final Optional<List<String>> ids;
+  private final List<String> ids;
 
   private final Map<String, Object> additionalProperties;
 
-  private BatchGetRequest(Optional<List<String>> ids, Map<String, Object> additionalProperties) {
+  private BatchGetRequest(List<String> ids, Map<String, Object> additionalProperties) {
     this.ids = ids;
     this.additionalProperties = additionalProperties;
   }
 
   /**
-   * @return The record ids to fetch (maximum 100). Any id you cannot access — nonexistent or outside your account or token scope — is silently omitted from the response, so a missing id never reveals whether that record exists.
+   * @return The record ids to fetch (required; maximum 100; an empty list returns none). Any id you cannot access — nonexistent or outside your account or token scope — is silently omitted from the response, so a missing id never reveals whether that record exists.
    */
   @JsonProperty("ids")
-  public Optional<List<String>> getIds() {
+  public List<String> getIds() {
     return ids;
   }
 
@@ -76,9 +76,8 @@ public final class BatchGetRequest {
       ignoreUnknown = true
   )
   public static final class Builder {
-    private Optional<List<String>> ids = Optional.empty();
+    private List<String> ids = new ArrayList<>();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -90,24 +89,42 @@ public final class BatchGetRequest {
     }
 
     /**
-     * <p>The record ids to fetch (maximum 100). Any id you cannot access — nonexistent or outside your account or token scope — is silently omitted from the response, so a missing id never reveals whether that record exists.</p>
+     * <p>The record ids to fetch (required; maximum 100; an empty list returns none). Any id you cannot access — nonexistent or outside your account or token scope — is silently omitted from the response, so a missing id never reveals whether that record exists.</p>
      */
     @JsonSetter(
         value = "ids",
         nulls = Nulls.SKIP
     )
-    public Builder ids(Optional<List<String>> ids) {
-      this.ids = ids;
+    public Builder ids(List<String> ids) {
+      this.ids.clear();
+      if (ids != null) {
+        this.ids.addAll(ids);
+      }
       return this;
     }
 
-    public Builder ids(List<String> ids) {
-      this.ids = Optional.ofNullable(ids);
+    public Builder addIds(String ids) {
+      this.ids.add(ids);
+      return this;
+    }
+
+    public Builder addAllIds(List<String> ids) {
+      if (ids != null) {
+        this.ids.addAll(ids);
+      }
       return this;
     }
 
     public BatchGetRequest build() {
       return new BatchGetRequest(ids, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("ids")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -86,7 +86,7 @@ public final class RagSearch {
   }
 
   /**
-   * @return Retrieval mode: <code>HYBRID</code> combines keyword and semantic search, <code>SEMANTIC</code> uses vector similarity only, <code>TEXT</code> uses keyword (BM25) matching only. Defaults to <code>HYBRID</code>.
+   * @return Retrieval mode: <code>HYBRID</code> combines keyword and semantic search, <code>SEMANTIC</code> uses vector similarity only, <code>TEXT</code> uses keyword (BM25) matching only. Defaults to <code>HYBRID</code>. The keyword part uses the beginning of the question, up to 64 different words.
    */
   @JsonProperty("mode")
   public Optional<RagSearchMode> getMode() {
@@ -102,7 +102,7 @@ public final class RagSearch {
   }
 
   /**
-   * @return Field filters to apply to your indexed content, as a map of field name to required value.
+   * @return Field filters to apply to your indexed content, as a map of field name to required value. A filter on <code>context_id</code> or <code>tenant_id</code> is a <code>400</code>: retrieval covers what the credential can read.
    */
   @JsonProperty("filters")
   public Optional<Map<String, FilterValue>> getFilters() {
@@ -268,7 +268,6 @@ public final class RagSearch {
 
     private Optional<Boolean> stemming = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -294,7 +293,7 @@ public final class RagSearch {
     }
 
     /**
-     * <p>Retrieval mode: <code>HYBRID</code> combines keyword and semantic search, <code>SEMANTIC</code> uses vector similarity only, <code>TEXT</code> uses keyword (BM25) matching only. Defaults to <code>HYBRID</code>.</p>
+     * <p>Retrieval mode: <code>HYBRID</code> combines keyword and semantic search, <code>SEMANTIC</code> uses vector similarity only, <code>TEXT</code> uses keyword (BM25) matching only. Defaults to <code>HYBRID</code>. The keyword part uses the beginning of the question, up to 64 different words.</p>
      */
     @JsonSetter(
         value = "mode",
@@ -328,7 +327,7 @@ public final class RagSearch {
     }
 
     /**
-     * <p>Field filters to apply to your indexed content, as a map of field name to required value.</p>
+     * <p>Field filters to apply to your indexed content, as a map of field name to required value. A filter on <code>context_id</code> or <code>tenant_id</code> is a <code>400</code>: retrieval covers what the credential can read.</p>
      */
     @JsonSetter(
         value = "filters",
@@ -550,6 +549,14 @@ public final class RagSearch {
 
     public RagSearch build() {
       return new RagSearch(mode, limit, filters, userId, scope, scopeFilters, contentTypes, folderId, rootFolderId, typeName, createdAfter, createdBefore, requireComplete, stopwords, stemming, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("mode") || key.equalsIgnoreCase("limit") || key.equalsIgnoreCase("filters") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scope") || key.equalsIgnoreCase("scopeFilters") || key.equalsIgnoreCase("contentTypes") || key.equalsIgnoreCase("folderId") || key.equalsIgnoreCase("rootFolderId") || key.equalsIgnoreCase("typeName") || key.equalsIgnoreCase("createdAfter") || key.equalsIgnoreCase("createdBefore") || key.equalsIgnoreCase("requireComplete") || key.equalsIgnoreCase("stopwords") || key.equalsIgnoreCase("stemming")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

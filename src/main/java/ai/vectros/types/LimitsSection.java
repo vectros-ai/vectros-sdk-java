@@ -43,13 +43,16 @@ public final class LimitsSection {
 
   private final Optional<LimitInForce> requestsPerMinute;
 
+  private final Optional<LimitInForce> geocodeLookupsPerDay;
+
   private final Map<String, Object> additionalProperties;
 
   private LimitsSection(Optional<LimitInForce> scriptExecutions, Optional<LimitInForce> triggerRuns,
       Optional<LimitInForce> webhookDeliveries, Optional<LimitInForce> concurrentRuns,
       Optional<LimitInForce> concurrentRunsPerUser, Optional<LimitInForce> exportsPerDay,
       Optional<LimitInForce> exportSizeLimitBytes, Optional<LimitInForce> subjectExportsPerDay,
-      Optional<LimitInForce> requestsPerMinute, Map<String, Object> additionalProperties) {
+      Optional<LimitInForce> requestsPerMinute, Optional<LimitInForce> geocodeLookupsPerDay,
+      Map<String, Object> additionalProperties) {
     this.scriptExecutions = scriptExecutions;
     this.triggerRuns = triggerRuns;
     this.webhookDeliveries = webhookDeliveries;
@@ -59,6 +62,7 @@ public final class LimitsSection {
     this.exportSizeLimitBytes = exportSizeLimitBytes;
     this.subjectExportsPerDay = subjectExportsPerDay;
     this.requestsPerMinute = requestsPerMinute;
+    this.geocodeLookupsPerDay = geocodeLookupsPerDay;
     this.additionalProperties = additionalProperties;
   }
 
@@ -107,6 +111,11 @@ public final class LimitsSection {
     return requestsPerMinute;
   }
 
+  @JsonProperty("geocodeLookupsPerDay")
+  public Optional<LimitInForce> getGeocodeLookupsPerDay() {
+    return geocodeLookupsPerDay;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -119,12 +128,12 @@ public final class LimitsSection {
   }
 
   private boolean equalTo(LimitsSection other) {
-    return scriptExecutions.equals(other.scriptExecutions) && triggerRuns.equals(other.triggerRuns) && webhookDeliveries.equals(other.webhookDeliveries) && concurrentRuns.equals(other.concurrentRuns) && concurrentRunsPerUser.equals(other.concurrentRunsPerUser) && exportsPerDay.equals(other.exportsPerDay) && exportSizeLimitBytes.equals(other.exportSizeLimitBytes) && subjectExportsPerDay.equals(other.subjectExportsPerDay) && requestsPerMinute.equals(other.requestsPerMinute);
+    return scriptExecutions.equals(other.scriptExecutions) && triggerRuns.equals(other.triggerRuns) && webhookDeliveries.equals(other.webhookDeliveries) && concurrentRuns.equals(other.concurrentRuns) && concurrentRunsPerUser.equals(other.concurrentRunsPerUser) && exportsPerDay.equals(other.exportsPerDay) && exportSizeLimitBytes.equals(other.exportSizeLimitBytes) && subjectExportsPerDay.equals(other.subjectExportsPerDay) && requestsPerMinute.equals(other.requestsPerMinute) && geocodeLookupsPerDay.equals(other.geocodeLookupsPerDay);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.scriptExecutions, this.triggerRuns, this.webhookDeliveries, this.concurrentRuns, this.concurrentRunsPerUser, this.exportsPerDay, this.exportSizeLimitBytes, this.subjectExportsPerDay, this.requestsPerMinute);
+    return Objects.hash(this.scriptExecutions, this.triggerRuns, this.webhookDeliveries, this.concurrentRuns, this.concurrentRunsPerUser, this.exportsPerDay, this.exportSizeLimitBytes, this.subjectExportsPerDay, this.requestsPerMinute, this.geocodeLookupsPerDay);
   }
 
   @java.lang.Override
@@ -158,7 +167,8 @@ public final class LimitsSection {
 
     private Optional<LimitInForce> requestsPerMinute = Optional.empty();
 
-    @JsonAnySetter
+    private Optional<LimitInForce> geocodeLookupsPerDay = Optional.empty();
+
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -174,6 +184,7 @@ public final class LimitsSection {
       exportSizeLimitBytes(other.getExportSizeLimitBytes());
       subjectExportsPerDay(other.getSubjectExportsPerDay());
       requestsPerMinute(other.getRequestsPerMinute());
+      geocodeLookupsPerDay(other.getGeocodeLookupsPerDay());
       return this;
     }
 
@@ -303,8 +314,30 @@ public final class LimitsSection {
       return this;
     }
 
+    @JsonSetter(
+        value = "geocodeLookupsPerDay",
+        nulls = Nulls.SKIP
+    )
+    public Builder geocodeLookupsPerDay(Optional<LimitInForce> geocodeLookupsPerDay) {
+      this.geocodeLookupsPerDay = geocodeLookupsPerDay;
+      return this;
+    }
+
+    public Builder geocodeLookupsPerDay(LimitInForce geocodeLookupsPerDay) {
+      this.geocodeLookupsPerDay = Optional.ofNullable(geocodeLookupsPerDay);
+      return this;
+    }
+
     public LimitsSection build() {
-      return new LimitsSection(scriptExecutions, triggerRuns, webhookDeliveries, concurrentRuns, concurrentRunsPerUser, exportsPerDay, exportSizeLimitBytes, subjectExportsPerDay, requestsPerMinute, additionalProperties);
+      return new LimitsSection(scriptExecutions, triggerRuns, webhookDeliveries, concurrentRuns, concurrentRunsPerUser, exportsPerDay, exportSizeLimitBytes, subjectExportsPerDay, requestsPerMinute, geocodeLookupsPerDay, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("scriptExecutions") || key.equalsIgnoreCase("triggerRuns") || key.equalsIgnoreCase("webhookDeliveries") || key.equalsIgnoreCase("concurrentRuns") || key.equalsIgnoreCase("concurrentRunsPerUser") || key.equalsIgnoreCase("exportsPerDay") || key.equalsIgnoreCase("exportSizeLimitBytes") || key.equalsIgnoreCase("subjectExportsPerDay") || key.equalsIgnoreCase("requestsPerMinute") || key.equalsIgnoreCase("geocodeLookupsPerDay")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

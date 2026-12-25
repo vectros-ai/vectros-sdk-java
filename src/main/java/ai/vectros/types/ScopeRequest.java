@@ -30,12 +30,13 @@ public final class ScopeRequest {
 
   private final Optional<Map<String, String>> identity;
 
-  private final Optional<Map<String, List<String>>> dataScope;
+  private final Optional<Map<String, List<Optional<String>>>> dataScope;
 
   private final Map<String, Object> additionalProperties;
 
   private ScopeRequest(Optional<List<String>> allowedActions,
-      Optional<Map<String, String>> identity, Optional<Map<String, List<String>>> dataScope,
+      Optional<Map<String, String>> identity,
+      Optional<Map<String, List<Optional<String>>>> dataScope,
       Map<String, Object> additionalProperties) {
     this.allowedActions = allowedActions;
     this.identity = identity;
@@ -52,7 +53,7 @@ public final class ScopeRequest {
   }
 
   /**
-   * @return Default ownership values stamped onto resources created with this token. Optional. Keys are ownership dimensions: <code>userId</code>, or any scope namespace in canonical <code>scope:&lt;namespace&gt;</code> form (e.g. <code>scope:org</code>, <code>scope:client</code>, <code>scope:group</code>). Entity values must be Vectros UUIDs — look them up with <code>GET /v1/users</code> or <code>GET /v1/entities/{namespace}</code>; custom-scope values are identifiers you define, of 1-128 characters: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>. These are the values used when a create does not state its own, and the values <code>${{ self.* }}</code> resolves to inside <code>data_scope</code>. They may be narrowed per create via the <code>scopes</code> request field. Identity does NOT bound what this token may stamp — <code>data_scope</code> does. To confine a token to its own value in a dimension, name that dimension in <code>data_scope</code> as <code>${{ self.scope.&lt;namespace&gt; }}</code>.
+   * @return Default ownership values stamped onto resources created with this token. Optional. Keys are ownership dimensions: <code>userId</code>, or any scope namespace in canonical <code>scope:&lt;namespace&gt;</code> form (e.g. <code>scope:org</code>, <code>scope:client</code>, <code>scope:group</code>). Entity values must be Vectros UUIDs — look them up with <code>GET /v1/users</code> or <code>GET /v1/entities/{namespace}</code>; custom-scope values are identifiers you define, of 1-128 characters: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>. These are the values used when a create does not state its own, and the values <code>${{ self.* }}</code> resolves to inside <code>dataScope</code>. They may be narrowed per create via the <code>scopes</code> request field. Identity does NOT bound what this token may stamp — <code>dataScope</code> does. To confine a token to its own value in a dimension, name that dimension in <code>dataScope</code> as <code>${{ self.scope.&lt;namespace&gt; }}</code>.
    */
   @JsonProperty("identity")
   public Optional<Map<String, String>> getIdentity() {
@@ -63,7 +64,7 @@ public final class ScopeRequest {
    * @return Restricts which records the token can access, and authorizes where it may place them. Optional. Keys are ownership dimensions: <code>userId</code>, or any scope namespace in canonical <code>scope:&lt;namespace&gt;</code> form (e.g. <code>scope:org</code>, <code>scope:client</code>, <code>scope:group</code>); values are arrays of permitted values — the token can only access records whose dimension matches one of these values. Use <code>*</code> as the key to state a rule for every dimension not named explicitly; a named dimension always takes precedence over it. Every non-null entity UUID must be a real entity in your account, and each dimension may be named only once. Include a JSON <code>null</code> in the array (e.g. <code>[&quot;uuid&quot;, null]</code>) to ALSO match records with no value in THAT dimension — an explicit per-dimension sentinel, NOT a wildcard. <code>${{ any }}</code> matches any value in the dimension but NOT records lacking one, so combine it with null to cover both; <code>${{ self.userId }}</code> / <code>${{ self.scope.&lt;namespace&gt; }}</code> resolve to the credential's own value per request; <code>${{ under.self.userId }}</code> / <code>${{ under.self.scope.&lt;namespace&gt; }}</code> match values whose immediate parent is the credential's own. Reads and writes differ where a dimension is OMITTED: reading is not narrowed by a dimension the data scope says nothing about, but writing a value into that dimension is not authorized by silence — name the dimension (or <code>*</code>) to place data there. An empty object therefore reads tenant-wide and authorizes no placement.
    */
   @JsonProperty("dataScope")
-  public Optional<Map<String, List<String>>> getDataScope() {
+  public Optional<Map<String, List<Optional<String>>>> getDataScope() {
     return dataScope;
   }
 
@@ -104,9 +105,8 @@ public final class ScopeRequest {
 
     private Optional<Map<String, String>> identity = Optional.empty();
 
-    private Optional<Map<String, List<String>>> dataScope = Optional.empty();
+    private Optional<Map<String, List<Optional<String>>>> dataScope = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -137,7 +137,7 @@ public final class ScopeRequest {
     }
 
     /**
-     * <p>Default ownership values stamped onto resources created with this token. Optional. Keys are ownership dimensions: <code>userId</code>, or any scope namespace in canonical <code>scope:&lt;namespace&gt;</code> form (e.g. <code>scope:org</code>, <code>scope:client</code>, <code>scope:group</code>). Entity values must be Vectros UUIDs — look them up with <code>GET /v1/users</code> or <code>GET /v1/entities/{namespace}</code>; custom-scope values are identifiers you define, of 1-128 characters: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>. These are the values used when a create does not state its own, and the values <code>${{ self.* }}</code> resolves to inside <code>data_scope</code>. They may be narrowed per create via the <code>scopes</code> request field. Identity does NOT bound what this token may stamp — <code>data_scope</code> does. To confine a token to its own value in a dimension, name that dimension in <code>data_scope</code> as <code>${{ self.scope.&lt;namespace&gt; }}</code>.</p>
+     * <p>Default ownership values stamped onto resources created with this token. Optional. Keys are ownership dimensions: <code>userId</code>, or any scope namespace in canonical <code>scope:&lt;namespace&gt;</code> form (e.g. <code>scope:org</code>, <code>scope:client</code>, <code>scope:group</code>). Entity values must be Vectros UUIDs — look them up with <code>GET /v1/users</code> or <code>GET /v1/entities/{namespace}</code>; custom-scope values are identifiers you define, of 1-128 characters: a letter or digit first, then letters, digits, <code>_</code> or <code>-</code>. These are the values used when a create does not state its own, and the values <code>${{ self.* }}</code> resolves to inside <code>dataScope</code>. They may be narrowed per create via the <code>scopes</code> request field. Identity does NOT bound what this token may stamp — <code>dataScope</code> does. To confine a token to its own value in a dimension, name that dimension in <code>dataScope</code> as <code>${{ self.scope.&lt;namespace&gt; }}</code>.</p>
      */
     @JsonSetter(
         value = "identity",
@@ -160,18 +160,26 @@ public final class ScopeRequest {
         value = "dataScope",
         nulls = Nulls.SKIP
     )
-    public Builder dataScope(Optional<Map<String, List<String>>> dataScope) {
+    public Builder dataScope(Optional<Map<String, List<Optional<String>>>> dataScope) {
       this.dataScope = dataScope;
       return this;
     }
 
-    public Builder dataScope(Map<String, List<String>> dataScope) {
+    public Builder dataScope(Map<String, List<Optional<String>>> dataScope) {
       this.dataScope = Optional.ofNullable(dataScope);
       return this;
     }
 
     public ScopeRequest build() {
       return new ScopeRequest(allowedActions, identity, dataScope, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("allowedActions") || key.equalsIgnoreCase("identity") || key.equalsIgnoreCase("dataScope")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

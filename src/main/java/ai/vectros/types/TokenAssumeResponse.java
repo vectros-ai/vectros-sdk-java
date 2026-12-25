@@ -47,7 +47,7 @@ public final class TokenAssumeResponse {
   }
 
   /**
-   * @return The re-minted Vectros scoped token — every claim identical to the presented token except <code>identity.&lt;namespace&gt;</code>, including <code>exp</code> (see <code>expires_in</code>).
+   * @return The re-minted Vectros scoped token. It carries the values you named and expires when the presented token does (see <code>expires_in</code>). Its scope clauses can be narrower than the presented token's; see the operation description.
    */
   @JsonProperty("access_token")
   public Optional<String> getAccessToken() {
@@ -116,7 +116,6 @@ public final class TokenAssumeResponse {
 
     private Optional<ResolvedScope> resolvedScope = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -131,7 +130,7 @@ public final class TokenAssumeResponse {
     }
 
     /**
-     * <p>The re-minted Vectros scoped token — every claim identical to the presented token except <code>identity.&lt;namespace&gt;</code>, including <code>exp</code> (see <code>expires_in</code>).</p>
+     * <p>The re-minted Vectros scoped token. It carries the values you named and expires when the presented token does (see <code>expires_in</code>). Its scope clauses can be narrower than the presented token's; see the operation description.</p>
      */
     @JsonSetter(
         value = "access_token",
@@ -197,6 +196,14 @@ public final class TokenAssumeResponse {
 
     public TokenAssumeResponse build() {
       return new TokenAssumeResponse(accessToken, tokenType, expiresIn, resolvedScope, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("access_token") || key.equalsIgnoreCase("token_type") || key.equalsIgnoreCase("expires_in") || key.equalsIgnoreCase("resolvedScope")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

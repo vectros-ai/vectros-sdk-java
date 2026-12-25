@@ -172,7 +172,6 @@ public final class SearchResponse {
 
     private Optional<ResolvedNear> resolvedNear = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -325,6 +324,14 @@ public final class SearchResponse {
 
     public SearchResponse build() {
       return new SearchResponse(results, totalResults, searchTimeMs, degraded, degradedLegs, hasMore, incompleteResults, resolvedNear, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("results") || key.equalsIgnoreCase("totalResults") || key.equalsIgnoreCase("searchTimeMs") || key.equalsIgnoreCase("degraded") || key.equalsIgnoreCase("degradedLegs") || key.equalsIgnoreCase("hasMore") || key.equalsIgnoreCase("incompleteResults") || key.equalsIgnoreCase("resolvedNear")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

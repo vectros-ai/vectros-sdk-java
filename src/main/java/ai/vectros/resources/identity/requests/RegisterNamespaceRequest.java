@@ -41,7 +41,7 @@ public final class RegisterNamespaceRequest {
   }
 
   /**
-   * @return The app context to own this registration. Omit for a TENANT-WIDE registration visible to every context.
+   * @return The app context to own this registration. Omit for a TENANT-WIDE registration visible to every context. A context that does not exist answers <code>404</code>.
    */
   @JsonProperty("contextId")
   public Optional<String> getContextId() {
@@ -96,7 +96,7 @@ public final class RegisterNamespaceRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>The app context to own this registration. Omit for a TENANT-WIDE registration visible to every context.</p>
+     * <p>The app context to own this registration. Omit for a TENANT-WIDE registration visible to every context. A context that does not exist answers <code>404</code>.</p>
      */
     _FinalStage contextId(Optional<String> contextId);
 
@@ -111,7 +111,6 @@ public final class RegisterNamespaceRequest {
 
     private Optional<String> contextId = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -132,7 +131,7 @@ public final class RegisterNamespaceRequest {
     }
 
     /**
-     * <p>The app context to own this registration. Omit for a TENANT-WIDE registration visible to every context.</p>
+     * <p>The app context to own this registration. Omit for a TENANT-WIDE registration visible to every context. A context that does not exist answers <code>404</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -142,7 +141,7 @@ public final class RegisterNamespaceRequest {
     }
 
     /**
-     * <p>The app context to own this registration. Omit for a TENANT-WIDE registration visible to every context.</p>
+     * <p>The app context to own this registration. Omit for a TENANT-WIDE registration visible to every context. A context that does not exist answers <code>404</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -157,6 +156,14 @@ public final class RegisterNamespaceRequest {
     @java.lang.Override
     public RegisterNamespaceRequest build() {
       return new RegisterNamespaceRequest(contextId, body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

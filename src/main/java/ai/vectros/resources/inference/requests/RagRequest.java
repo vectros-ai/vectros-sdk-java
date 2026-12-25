@@ -97,7 +97,7 @@ public final class RagRequest {
   }
 
   /**
-   * @return Maximum number of tokens to generate. Defaults to 1024; the maximum is 4096.
+   * @return Maximum number of tokens to generate. Defaults to 1024; a value below 1 is refused with a 400, and one above the maximum of 4096 is lowered to it.
    */
   @JsonProperty("maxTokens")
   public Optional<Integer> getMaxTokens() {
@@ -105,7 +105,7 @@ public final class RagRequest {
   }
 
   /**
-   * @return Sampling temperature. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.
+   * @return Sampling temperature, between 0.0 and 1.0. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code>, <code>claude-opus-5-5</code> and <code>amazon-ergo-1</code>), which then samples at its own default.
    */
   @JsonProperty("temperature")
   public Optional<Float> getTemperature() {
@@ -121,7 +121,7 @@ public final class RagRequest {
   }
 
   /**
-   * @return Route this request through a BYO (bring-your-own) model provider config instead of the platform — the alias of a provider config your account has activated (a customer-supplied Anthropic key or OpenAI-compatible endpoint). Requires the corresponding risk waiver on your account and, if the account has accepted the Business Associate Agreement in the developer portal (or Vectros cannot establish whether it has), a current attestation on that provider config; otherwise, or if the alias is unknown or inactive, the request is rejected with 403. The request is sent to the endpoint on that config: <code>allowGlobalRegion</code> and your residency settings do not apply, and the provider determines where it is processed. If neither <code>model</code> nor the config's default model is set, the request is rejected with 400. When omitted, the request is served by the platform — this field is entirely additive.
+   * @return Route this request through a BYO (bring-your-own) model provider config instead of the platform — the alias of a provider config your account has activated (a customer-supplied Anthropic key or OpenAI-compatible endpoint). Requires the corresponding risk waiver on your account and, if the account has accepted the Business Associate Agreement in the developer portal (or Vectros cannot establish whether it has), a current attestation on that provider config; otherwise, or if the alias is unknown or inactive, the request is rejected with 403. The request is sent to the endpoint on that config: <code>allowGlobalRegion</code> and your residency settings do not apply, and the provider determines where it is processed. If neither <code>model</code> nor the config's default model is set, the request is rejected with 400. When omitted, the request is served by the platform.
    */
   @JsonProperty("providerAlias")
   public Optional<String> getProviderAlias() {
@@ -129,7 +129,7 @@ public final class RagRequest {
   }
 
   /**
-   * @return Whether to receive the model's reasoning. <code>omit</code> (the default) leaves the stream exactly as it was: reasoning is not sent. <code>stream</code> sends it as <code>reasoning_delta</code> events ahead of the <code>content_delta</code> events of the answer, for a model that reasons; a model that does not reason sends none. Reasoning counts against <code>maxTokens</code> and is billed as output whether or not you receive it, and <code>done</code> is unchanged. Vectros does not log or store the reasoning. The reasoning can quote your documents or messages, so treat it as you treat the answer. Applies to platform-hosted models; a request routed through <code>providerAlias</code> ignores it.
+   * @return Whether to receive the model's reasoning. <code>omit</code> (the default) sends no reasoning. <code>stream</code> sends it as <code>reasoning_delta</code> events ahead of the <code>content_delta</code> events of the answer, for a model that reasons; a model that does not reason sends none. Reasoning counts against <code>maxTokens</code> and is billed as output whether or not you receive it, and <code>done</code> is unchanged. Vectros does not log or store the reasoning. The reasoning can quote your documents or messages, so treat it as you treat the answer. Applies to platform-hosted models; a request routed through <code>providerAlias</code> ignores it.
    */
   @JsonProperty("reasoning")
   public Optional<RagRequestReasoning> getReasoning() {
@@ -200,14 +200,14 @@ public final class RagRequest {
     _FinalStage search(RagSearch search);
 
     /**
-     * <p>Maximum number of tokens to generate. Defaults to 1024; the maximum is 4096.</p>
+     * <p>Maximum number of tokens to generate. Defaults to 1024; a value below 1 is refused with a 400, and one above the maximum of 4096 is lowered to it.</p>
      */
     _FinalStage maxTokens(Optional<Integer> maxTokens);
 
     _FinalStage maxTokens(Integer maxTokens);
 
     /**
-     * <p>Sampling temperature. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.</p>
+     * <p>Sampling temperature, between 0.0 and 1.0. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code>, <code>claude-opus-5-5</code> and <code>amazon-ergo-1</code>), which then samples at its own default.</p>
      */
     _FinalStage temperature(Optional<Float> temperature);
 
@@ -221,14 +221,14 @@ public final class RagRequest {
     _FinalStage allowGlobalRegion(Boolean allowGlobalRegion);
 
     /**
-     * <p>Route this request through a BYO (bring-your-own) model provider config instead of the platform — the alias of a provider config your account has activated (a customer-supplied Anthropic key or OpenAI-compatible endpoint). Requires the corresponding risk waiver on your account and, if the account has accepted the Business Associate Agreement in the developer portal (or Vectros cannot establish whether it has), a current attestation on that provider config; otherwise, or if the alias is unknown or inactive, the request is rejected with 403. The request is sent to the endpoint on that config: <code>allowGlobalRegion</code> and your residency settings do not apply, and the provider determines where it is processed. If neither <code>model</code> nor the config's default model is set, the request is rejected with 400. When omitted, the request is served by the platform — this field is entirely additive.</p>
+     * <p>Route this request through a BYO (bring-your-own) model provider config instead of the platform — the alias of a provider config your account has activated (a customer-supplied Anthropic key or OpenAI-compatible endpoint). Requires the corresponding risk waiver on your account and, if the account has accepted the Business Associate Agreement in the developer portal (or Vectros cannot establish whether it has), a current attestation on that provider config; otherwise, or if the alias is unknown or inactive, the request is rejected with 403. The request is sent to the endpoint on that config: <code>allowGlobalRegion</code> and your residency settings do not apply, and the provider determines where it is processed. If neither <code>model</code> nor the config's default model is set, the request is rejected with 400. When omitted, the request is served by the platform.</p>
      */
     _FinalStage providerAlias(Optional<String> providerAlias);
 
     _FinalStage providerAlias(String providerAlias);
 
     /**
-     * <p>Whether to receive the model's reasoning. <code>omit</code> (the default) leaves the stream exactly as it was: reasoning is not sent. <code>stream</code> sends it as <code>reasoning_delta</code> events ahead of the <code>content_delta</code> events of the answer, for a model that reasons; a model that does not reason sends none. Reasoning counts against <code>maxTokens</code> and is billed as output whether or not you receive it, and <code>done</code> is unchanged. Vectros does not log or store the reasoning. The reasoning can quote your documents or messages, so treat it as you treat the answer. Applies to platform-hosted models; a request routed through <code>providerAlias</code> ignores it.</p>
+     * <p>Whether to receive the model's reasoning. <code>omit</code> (the default) sends no reasoning. <code>stream</code> sends it as <code>reasoning_delta</code> events ahead of the <code>content_delta</code> events of the answer, for a model that reasons; a model that does not reason sends none. Reasoning counts against <code>maxTokens</code> and is billed as output whether or not you receive it, and <code>done</code> is unchanged. Vectros does not log or store the reasoning. The reasoning can quote your documents or messages, so treat it as you treat the answer. Applies to platform-hosted models; a request routed through <code>providerAlias</code> ignores it.</p>
      */
     _FinalStage reasoning(Optional<RagRequestReasoning> reasoning);
 
@@ -257,7 +257,6 @@ public final class RagRequest {
 
     private Optional<String> instructions = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -279,7 +278,6 @@ public final class RagRequest {
 
     /**
      * <p>The natural-language question to answer over your indexed content. The request body is limited to 8 KB (8,192 bytes); a larger body is refused with a 413. This field is a question, not a place for bulk context; large context belongs in your indexed content, retrieved via search.</p>
-     * <p>The natural-language question to answer over your indexed content. The request body is limited to 8 KB (8,192 bytes); a larger body is refused with a 413. This field is a question, not a place for bulk context; large context belongs in your indexed content, retrieved via search.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -290,7 +288,7 @@ public final class RagRequest {
     }
 
     /**
-     * <p>Whether to receive the model's reasoning. <code>omit</code> (the default) leaves the stream exactly as it was: reasoning is not sent. <code>stream</code> sends it as <code>reasoning_delta</code> events ahead of the <code>content_delta</code> events of the answer, for a model that reasons; a model that does not reason sends none. Reasoning counts against <code>maxTokens</code> and is billed as output whether or not you receive it, and <code>done</code> is unchanged. Vectros does not log or store the reasoning. The reasoning can quote your documents or messages, so treat it as you treat the answer. Applies to platform-hosted models; a request routed through <code>providerAlias</code> ignores it.</p>
+     * <p>Whether to receive the model's reasoning. <code>omit</code> (the default) sends no reasoning. <code>stream</code> sends it as <code>reasoning_delta</code> events ahead of the <code>content_delta</code> events of the answer, for a model that reasons; a model that does not reason sends none. Reasoning counts against <code>maxTokens</code> and is billed as output whether or not you receive it, and <code>done</code> is unchanged. Vectros does not log or store the reasoning. The reasoning can quote your documents or messages, so treat it as you treat the answer. Applies to platform-hosted models; a request routed through <code>providerAlias</code> ignores it.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -300,7 +298,7 @@ public final class RagRequest {
     }
 
     /**
-     * <p>Whether to receive the model's reasoning. <code>omit</code> (the default) leaves the stream exactly as it was: reasoning is not sent. <code>stream</code> sends it as <code>reasoning_delta</code> events ahead of the <code>content_delta</code> events of the answer, for a model that reasons; a model that does not reason sends none. Reasoning counts against <code>maxTokens</code> and is billed as output whether or not you receive it, and <code>done</code> is unchanged. Vectros does not log or store the reasoning. The reasoning can quote your documents or messages, so treat it as you treat the answer. Applies to platform-hosted models; a request routed through <code>providerAlias</code> ignores it.</p>
+     * <p>Whether to receive the model's reasoning. <code>omit</code> (the default) sends no reasoning. <code>stream</code> sends it as <code>reasoning_delta</code> events ahead of the <code>content_delta</code> events of the answer, for a model that reasons; a model that does not reason sends none. Reasoning counts against <code>maxTokens</code> and is billed as output whether or not you receive it, and <code>done</code> is unchanged. Vectros does not log or store the reasoning. The reasoning can quote your documents or messages, so treat it as you treat the answer. Applies to platform-hosted models; a request routed through <code>providerAlias</code> ignores it.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -313,7 +311,7 @@ public final class RagRequest {
     }
 
     /**
-     * <p>Route this request through a BYO (bring-your-own) model provider config instead of the platform — the alias of a provider config your account has activated (a customer-supplied Anthropic key or OpenAI-compatible endpoint). Requires the corresponding risk waiver on your account and, if the account has accepted the Business Associate Agreement in the developer portal (or Vectros cannot establish whether it has), a current attestation on that provider config; otherwise, or if the alias is unknown or inactive, the request is rejected with 403. The request is sent to the endpoint on that config: <code>allowGlobalRegion</code> and your residency settings do not apply, and the provider determines where it is processed. If neither <code>model</code> nor the config's default model is set, the request is rejected with 400. When omitted, the request is served by the platform — this field is entirely additive.</p>
+     * <p>Route this request through a BYO (bring-your-own) model provider config instead of the platform — the alias of a provider config your account has activated (a customer-supplied Anthropic key or OpenAI-compatible endpoint). Requires the corresponding risk waiver on your account and, if the account has accepted the Business Associate Agreement in the developer portal (or Vectros cannot establish whether it has), a current attestation on that provider config; otherwise, or if the alias is unknown or inactive, the request is rejected with 403. The request is sent to the endpoint on that config: <code>allowGlobalRegion</code> and your residency settings do not apply, and the provider determines where it is processed. If neither <code>model</code> nor the config's default model is set, the request is rejected with 400. When omitted, the request is served by the platform.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -323,7 +321,7 @@ public final class RagRequest {
     }
 
     /**
-     * <p>Route this request through a BYO (bring-your-own) model provider config instead of the platform — the alias of a provider config your account has activated (a customer-supplied Anthropic key or OpenAI-compatible endpoint). Requires the corresponding risk waiver on your account and, if the account has accepted the Business Associate Agreement in the developer portal (or Vectros cannot establish whether it has), a current attestation on that provider config; otherwise, or if the alias is unknown or inactive, the request is rejected with 403. The request is sent to the endpoint on that config: <code>allowGlobalRegion</code> and your residency settings do not apply, and the provider determines where it is processed. If neither <code>model</code> nor the config's default model is set, the request is rejected with 400. When omitted, the request is served by the platform — this field is entirely additive.</p>
+     * <p>Route this request through a BYO (bring-your-own) model provider config instead of the platform — the alias of a provider config your account has activated (a customer-supplied Anthropic key or OpenAI-compatible endpoint). Requires the corresponding risk waiver on your account and, if the account has accepted the Business Associate Agreement in the developer portal (or Vectros cannot establish whether it has), a current attestation on that provider config; otherwise, or if the alias is unknown or inactive, the request is rejected with 403. The request is sent to the endpoint on that config: <code>allowGlobalRegion</code> and your residency settings do not apply, and the provider determines where it is processed. If neither <code>model</code> nor the config's default model is set, the request is rejected with 400. When omitted, the request is served by the platform.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -359,7 +357,7 @@ public final class RagRequest {
     }
 
     /**
-     * <p>Sampling temperature. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.</p>
+     * <p>Sampling temperature, between 0.0 and 1.0. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code>, <code>claude-opus-5-5</code> and <code>amazon-ergo-1</code>), which then samples at its own default.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -369,7 +367,7 @@ public final class RagRequest {
     }
 
     /**
-     * <p>Sampling temperature. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code> and <code>claude-opus-5-5</code>), which then samples at its own default.</p>
+     * <p>Sampling temperature, between 0.0 and 1.0. Defaults to 0.3, favoring more deterministic, retrieval-grounded answers. Ignored for a model that does not accept sampling settings (<code>claude-haiku-5-5</code>, <code>claude-sonnet-5</code>, <code>claude-sonnet-5-5</code>, <code>claude-opus-5-5</code> and <code>amazon-ergo-1</code>), which then samples at its own default.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -382,7 +380,7 @@ public final class RagRequest {
     }
 
     /**
-     * <p>Maximum number of tokens to generate. Defaults to 1024; the maximum is 4096.</p>
+     * <p>Maximum number of tokens to generate. Defaults to 1024; a value below 1 is refused with a 400, and one above the maximum of 4096 is lowered to it.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -392,7 +390,7 @@ public final class RagRequest {
     }
 
     /**
-     * <p>Maximum number of tokens to generate. Defaults to 1024; the maximum is 4096.</p>
+     * <p>Maximum number of tokens to generate. Defaults to 1024; a value below 1 is refused with a 400, and one above the maximum of 4096 is lowered to it.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -469,6 +467,14 @@ public final class RagRequest {
     @java.lang.Override
     public RagRequest build() {
       return new RagRequest(query, instructions, model, search, maxTokens, temperature, allowGlobalRegion, providerAlias, reasoning, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("query") || key.equalsIgnoreCase("instructions") || key.equalsIgnoreCase("model") || key.equalsIgnoreCase("search") || key.equalsIgnoreCase("maxTokens") || key.equalsIgnoreCase("temperature") || key.equalsIgnoreCase("allowGlobalRegion") || key.equalsIgnoreCase("providerAlias") || key.equalsIgnoreCase("reasoning")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

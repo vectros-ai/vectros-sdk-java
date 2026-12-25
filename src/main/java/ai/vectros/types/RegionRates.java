@@ -112,7 +112,6 @@ public final class RegionRates {
 
     private double output;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -127,7 +126,6 @@ public final class RegionRates {
 
     /**
      * <p>Credits charged per 1K input tokens.</p>
-     * <p>Credits charged per 1K input tokens.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -138,7 +136,6 @@ public final class RegionRates {
     }
 
     /**
-     * <p>Credits charged per 1K output tokens.</p>
      * <p>Credits charged per 1K output tokens.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -152,6 +149,14 @@ public final class RegionRates {
     @java.lang.Override
     public RegionRates build() {
       return new RegionRates(input, output, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("input") || key.equalsIgnoreCase("output")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

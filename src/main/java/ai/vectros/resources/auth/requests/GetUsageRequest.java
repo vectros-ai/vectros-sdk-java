@@ -105,7 +105,6 @@ public final class GetUsageRequest {
 
     private Optional<String> contextId = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -171,6 +170,14 @@ public final class GetUsageRequest {
 
     public GetUsageRequest build() {
       return new GetUsageRequest(year, month, contextId, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("year") || key.equalsIgnoreCase("month") || key.equalsIgnoreCase("contextId")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

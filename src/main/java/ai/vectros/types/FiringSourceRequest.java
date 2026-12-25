@@ -26,11 +26,11 @@ import org.jetbrains.annotations.NotNull;
 public final class FiringSourceRequest {
   private final String schemaId;
 
-  private final String event;
+  private final FiringSourceRequestEvent event;
 
   private final Map<String, Object> additionalProperties;
 
-  private FiringSourceRequest(String schemaId, String event,
+  private FiringSourceRequest(String schemaId, FiringSourceRequestEvent event,
       Map<String, Object> additionalProperties) {
     this.schemaId = schemaId;
     this.event = event;
@@ -49,7 +49,7 @@ public final class FiringSourceRequest {
    * @return Which record lifecycle event fires this rule. The script reads it as <code>input.event</code> (<code>CREATE</code>, <code>UPDATE</code> or <code>DELETE</code>), alongside <code>input.schemaId</code>, <code>input.recordId</code> (the id <code>vectros.records.get</code> accepts), <code>input.userId</code> and <code>input.scope.&lt;namespace&gt;</code> (the record's stamped ownership), <code>input.record</code> (the rule's declared <code>fields</code>, from the written row — or the deleted row on DELETE) and, on UPDATE only, <code>input.previous</code> (the same fields from the row before the write).
    */
   @JsonProperty("event")
-  public String getEvent() {
+  public FiringSourceRequestEvent getEvent() {
     return event;
   }
 
@@ -95,7 +95,7 @@ public final class FiringSourceRequest {
     /**
      * <p>Which record lifecycle event fires this rule. The script reads it as <code>input.event</code> (<code>CREATE</code>, <code>UPDATE</code> or <code>DELETE</code>), alongside <code>input.schemaId</code>, <code>input.recordId</code> (the id <code>vectros.records.get</code> accepts), <code>input.userId</code> and <code>input.scope.&lt;namespace&gt;</code> (the record's stamped ownership), <code>input.record</code> (the rule's declared <code>fields</code>, from the written row — or the deleted row on DELETE) and, on UPDATE only, <code>input.previous</code> (the same fields from the row before the write).</p>
      */
-    _FinalStage event(@NotNull String event);
+    _FinalStage event(@NotNull FiringSourceRequestEvent event);
   }
 
   public interface _FinalStage {
@@ -112,9 +112,8 @@ public final class FiringSourceRequest {
   public static final class Builder implements SchemaIdStage, EventStage, _FinalStage {
     private String schemaId;
 
-    private String event;
+    private FiringSourceRequestEvent event;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -129,7 +128,6 @@ public final class FiringSourceRequest {
 
     /**
      * <p>The platform-assigned schema id this rule watches.</p>
-     * <p>The platform-assigned schema id this rule watches.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -141,12 +139,11 @@ public final class FiringSourceRequest {
 
     /**
      * <p>Which record lifecycle event fires this rule. The script reads it as <code>input.event</code> (<code>CREATE</code>, <code>UPDATE</code> or <code>DELETE</code>), alongside <code>input.schemaId</code>, <code>input.recordId</code> (the id <code>vectros.records.get</code> accepts), <code>input.userId</code> and <code>input.scope.&lt;namespace&gt;</code> (the record's stamped ownership), <code>input.record</code> (the rule's declared <code>fields</code>, from the written row — or the deleted row on DELETE) and, on UPDATE only, <code>input.previous</code> (the same fields from the row before the write).</p>
-     * <p>Which record lifecycle event fires this rule. The script reads it as <code>input.event</code> (<code>CREATE</code>, <code>UPDATE</code> or <code>DELETE</code>), alongside <code>input.schemaId</code>, <code>input.recordId</code> (the id <code>vectros.records.get</code> accepts), <code>input.userId</code> and <code>input.scope.&lt;namespace&gt;</code> (the record's stamped ownership), <code>input.record</code> (the rule's declared <code>fields</code>, from the written row — or the deleted row on DELETE) and, on UPDATE only, <code>input.previous</code> (the same fields from the row before the write).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
     @JsonSetter("event")
-    public _FinalStage event(@NotNull String event) {
+    public _FinalStage event(@NotNull FiringSourceRequestEvent event) {
       this.event = Objects.requireNonNull(event, "event must not be null");
       return this;
     }
@@ -154,6 +151,14 @@ public final class FiringSourceRequest {
     @java.lang.Override
     public FiringSourceRequest build() {
       return new FiringSourceRequest(schemaId, event, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("event")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

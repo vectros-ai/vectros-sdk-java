@@ -39,7 +39,7 @@ public final class ErasureCertificate {
 
   private final Optional<Long> sharedRowsSkipped;
 
-  private final Optional<ErasureCertificateAuditDisposition> auditDisposition;
+  private final Optional<String> auditDisposition;
 
   private final Optional<Boolean> identityRetained;
 
@@ -47,8 +47,7 @@ public final class ErasureCertificate {
 
   private ErasureCertificate(Optional<List<String>> contextsSwept,
       Optional<List<ErasureContextResult>> perContext, Optional<Long> danglingReferences,
-      Optional<Long> sharedRowsSkipped,
-      Optional<ErasureCertificateAuditDisposition> auditDisposition,
+      Optional<Long> sharedRowsSkipped, Optional<String> auditDisposition,
       Optional<Boolean> identityRetained, Map<String, Object> additionalProperties) {
     this.contextsSwept = contextsSwept;
     this.perContext = perContext;
@@ -60,7 +59,7 @@ public final class ErasureCertificate {
   }
 
   /**
-   * @return The contexts that were actually swept. When you omit or leave the request's context scope empty, this lists every context of your account, whether or not the subject held data in it. Any context not listed here was not erased.
+   * @return The contexts that were actually swept. When you omit the request's <code>contextScope</code>, this lists every context of your account, whether or not the subject held data in it. Any context not listed here was not erased.
    */
   @JsonProperty("contextsSwept")
   public Optional<List<String>> getContextsSwept() {
@@ -76,7 +75,7 @@ public final class ErasureCertificate {
   }
 
   /**
-   * @return Number of rows that referenced the erased subject through a reverse-indexed <code>reference</code> field, counted before the erasure ran (including any such rows that the same request then deleted); it can include a row that references another subject of a different type holding the same value. Reverse indexing is a schema setting the public API does not offer, so this is 0 for schemas created through it; a plain <code>reference</code> field, or an id copied into a text field, is not counted. This is a report for your own diagnosis: erasure does not change records it does not solely own, so nothing is repaired for you.
+   * @return Number of rows that referenced the erased subject through a reverse-indexed <code>reference</code> field, counted before the erasure ran (including any such rows that the same request then deleted); it can include a row that references another subject of a different type holding the same value. Reverse indexing is a schema setting the public API does not offer, so this is 0 for schemas created through it; a plain <code>reference</code> field, or an id copied into a text field, is not counted. This is a report for your own diagnosis: erasure does not change the rows it keeps, so nothing is repaired for you.
    */
   @JsonProperty("danglingReferences")
   public Optional<Long> getDanglingReferences() {
@@ -84,7 +83,7 @@ public final class ErasureCertificate {
   }
 
   /**
-   * @return Number of rows the subject owned together with another owner scope or principal. These are kept and counted here, not erased: erasure removes only rows the subject solely owns.
+   * @return Number of rows the subject owned together with another owner scope or principal. These are kept and counted here, not erased. A co-owned record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>) is erased, and is counted as deleted instead.
    */
   @JsonProperty("sharedRowsSkipped")
   public Optional<Long> getSharedRowsSkipped() {
@@ -92,10 +91,10 @@ public final class ErasureCertificate {
   }
 
   /**
-   * @return The audit-trail disposition that was applied, echoing the request. <code>purge</code> means the audit records of the erased rows were removed; stored audit payloads are deleted asynchronously and follow shortly after the request completes, and a delete that cannot complete is retried and raised to Vectros operations, so a completed request does not by itself prove every payload is already gone.
+   * @return The audit-trail disposition that was applied, echoing the request: <code>retain-redacted</code> or <code>purge</code>. <code>purge</code> means the audit records of the erased rows and their stored audit payloads were removed before the request completed.
    */
   @JsonProperty("auditDisposition")
-  public Optional<ErasureCertificateAuditDisposition> getAuditDisposition() {
+  public Optional<String> getAuditDisposition() {
     return auditDisposition;
   }
 
@@ -160,11 +159,10 @@ public final class ErasureCertificate {
 
     private Optional<Long> sharedRowsSkipped = Optional.empty();
 
-    private Optional<ErasureCertificateAuditDisposition> auditDisposition = Optional.empty();
+    private Optional<String> auditDisposition = Optional.empty();
 
     private Optional<Boolean> identityRetained = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -181,7 +179,7 @@ public final class ErasureCertificate {
     }
 
     /**
-     * <p>The contexts that were actually swept. When you omit or leave the request's context scope empty, this lists every context of your account, whether or not the subject held data in it. Any context not listed here was not erased.</p>
+     * <p>The contexts that were actually swept. When you omit the request's <code>contextScope</code>, this lists every context of your account, whether or not the subject held data in it. Any context not listed here was not erased.</p>
      */
     @JsonSetter(
         value = "contextsSwept",
@@ -215,7 +213,7 @@ public final class ErasureCertificate {
     }
 
     /**
-     * <p>Number of rows that referenced the erased subject through a reverse-indexed <code>reference</code> field, counted before the erasure ran (including any such rows that the same request then deleted); it can include a row that references another subject of a different type holding the same value. Reverse indexing is a schema setting the public API does not offer, so this is 0 for schemas created through it; a plain <code>reference</code> field, or an id copied into a text field, is not counted. This is a report for your own diagnosis: erasure does not change records it does not solely own, so nothing is repaired for you.</p>
+     * <p>Number of rows that referenced the erased subject through a reverse-indexed <code>reference</code> field, counted before the erasure ran (including any such rows that the same request then deleted); it can include a row that references another subject of a different type holding the same value. Reverse indexing is a schema setting the public API does not offer, so this is 0 for schemas created through it; a plain <code>reference</code> field, or an id copied into a text field, is not counted. This is a report for your own diagnosis: erasure does not change the rows it keeps, so nothing is repaired for you.</p>
      */
     @JsonSetter(
         value = "danglingReferences",
@@ -232,7 +230,7 @@ public final class ErasureCertificate {
     }
 
     /**
-     * <p>Number of rows the subject owned together with another owner scope or principal. These are kept and counted here, not erased: erasure removes only rows the subject solely owns.</p>
+     * <p>Number of rows the subject owned together with another owner scope or principal. These are kept and counted here, not erased. A co-owned record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>) is erased, and is counted as deleted instead.</p>
      */
     @JsonSetter(
         value = "sharedRowsSkipped",
@@ -249,18 +247,18 @@ public final class ErasureCertificate {
     }
 
     /**
-     * <p>The audit-trail disposition that was applied, echoing the request. <code>purge</code> means the audit records of the erased rows were removed; stored audit payloads are deleted asynchronously and follow shortly after the request completes, and a delete that cannot complete is retried and raised to Vectros operations, so a completed request does not by itself prove every payload is already gone.</p>
+     * <p>The audit-trail disposition that was applied, echoing the request: <code>retain-redacted</code> or <code>purge</code>. <code>purge</code> means the audit records of the erased rows and their stored audit payloads were removed before the request completed.</p>
      */
     @JsonSetter(
         value = "auditDisposition",
         nulls = Nulls.SKIP
     )
-    public Builder auditDisposition(Optional<ErasureCertificateAuditDisposition> auditDisposition) {
+    public Builder auditDisposition(Optional<String> auditDisposition) {
       this.auditDisposition = auditDisposition;
       return this;
     }
 
-    public Builder auditDisposition(ErasureCertificateAuditDisposition auditDisposition) {
+    public Builder auditDisposition(String auditDisposition) {
       this.auditDisposition = Optional.ofNullable(auditDisposition);
       return this;
     }
@@ -297,6 +295,14 @@ public final class ErasureCertificate {
 
     public ErasureCertificate build() {
       return new ErasureCertificate(contextsSwept, perContext, danglingReferences, sharedRowsSkipped, auditDisposition, identityRetained, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("contextsSwept") || key.equalsIgnoreCase("perContext") || key.equalsIgnoreCase("danglingReferences") || key.equalsIgnoreCase("sharedRowsSkipped") || key.equalsIgnoreCase("auditDisposition") || key.equalsIgnoreCase("identityRetained")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

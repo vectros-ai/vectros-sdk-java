@@ -6,6 +6,7 @@ package ai.vectros.resources.agents;
 
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.VectrosApiHttpResponse;
 import ai.vectros.resources.agents.requests.CancelRunRequest;
 import ai.vectros.resources.agents.requests.CreateAgentRequest;
 import ai.vectros.resources.agents.requests.CreateRunRequest;
@@ -47,21 +48,42 @@ public class AsyncAgentsClient {
    * Returns a page of the agents in the app context, newest first, each at its latest version. A caller holding <code>runs:c</code> but not <code>agents:r</code> gets only each agent's <code>id</code>, <code>name</code>, <code>description</code>, <code>latestVersion</code> and <code>status</code>, and only for the agents its <code>runs:c</code> grant covers: a grant naming agents (<code>runs:c:&lt;agent&gt;</code>) lists those agents alone, in one page with no <code>nextCursor</code>. Retired and purged agents are left out unless <code>includeRetired=true</code>. Requires <code>agents:r</code> or <code>runs:c</code>.
    */
   public CompletableFuture<AgentPage> listAgents() {
-    return this.rawClient.listAgents().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentPage>> rawFuture = this.rawClient.listAgents();
+    CompletableFuture<AgentPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a page of the agents in the app context, newest first, each at its latest version. A caller holding <code>runs:c</code> but not <code>agents:r</code> gets only each agent's <code>id</code>, <code>name</code>, <code>description</code>, <code>latestVersion</code> and <code>status</code>, and only for the agents its <code>runs:c</code> grant covers: a grant naming agents (<code>runs:c:&lt;agent&gt;</code>) lists those agents alone, in one page with no <code>nextCursor</code>. Retired and purged agents are left out unless <code>includeRetired=true</code>. Requires <code>agents:r</code> or <code>runs:c</code>.
    */
   public CompletableFuture<AgentPage> listAgents(RequestOptions requestOptions) {
-    return this.rawClient.listAgents(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentPage>> rawFuture = this.rawClient.listAgents(requestOptions);
+    CompletableFuture<AgentPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a page of the agents in the app context, newest first, each at its latest version. A caller holding <code>runs:c</code> but not <code>agents:r</code> gets only each agent's <code>id</code>, <code>name</code>, <code>description</code>, <code>latestVersion</code> and <code>status</code>, and only for the agents its <code>runs:c</code> grant covers: a grant naming agents (<code>runs:c:&lt;agent&gt;</code>) lists those agents alone, in one page with no <code>nextCursor</code>. Retired and purged agents are left out unless <code>includeRetired=true</code>. Requires <code>agents:r</code> or <code>runs:c</code>.
    */
   public CompletableFuture<AgentPage> listAgents(ListAgentsRequest request) {
-    return this.rawClient.listAgents(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentPage>> rawFuture = this.rawClient.listAgents(request);
+    CompletableFuture<AgentPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -69,14 +91,28 @@ public class AsyncAgentsClient {
    */
   public CompletableFuture<AgentPage> listAgents(ListAgentsRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.listAgents(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentPage>> rawFuture = this.rawClient.listAgents(request, requestOptions);
+    CompletableFuture<AgentPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Stores a new agent at version 1, or returns the existing agent of this name unchanged. With <code>?upsert=true</code> an existing agent whose definition differs gets a new version instead. Requires the <code>agents:c</code> scope; with <code>?upsert=true</code> and an existing agent of that name it also requires <code>agents:u</code>.
    */
   public CompletableFuture<AgentResponse> createAgent(AgentDefinitionRequest body) {
-    return this.rawClient.createAgent(body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.createAgent(body);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -84,14 +120,28 @@ public class AsyncAgentsClient {
    */
   public CompletableFuture<AgentResponse> createAgent(AgentDefinitionRequest body,
       RequestOptions requestOptions) {
-    return this.rawClient.createAgent(body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.createAgent(body, requestOptions);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Stores a new agent at version 1, or returns the existing agent of this name unchanged. With <code>?upsert=true</code> an existing agent whose definition differs gets a new version instead. Requires the <code>agents:c</code> scope; with <code>?upsert=true</code> and an existing agent of that name it also requires <code>agents:u</code>.
    */
   public CompletableFuture<AgentResponse> createAgent(CreateAgentRequest request) {
-    return this.rawClient.createAgent(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.createAgent(request);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -99,28 +149,56 @@ public class AsyncAgentsClient {
    */
   public CompletableFuture<AgentResponse> createAgent(CreateAgentRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.createAgent(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.createAgent(request, requestOptions);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the agent at its latest version, or at <code>version</code>, with <code>periodUsage</code>: what its runs have spent and hold in the current instance of each period it counts. Requires the <code>agents:r</code> scope.
    */
   public CompletableFuture<AgentResponse> getAgent(String id) {
-    return this.rawClient.getAgent(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.getAgent(id);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the agent at its latest version, or at <code>version</code>, with <code>periodUsage</code>: what its runs have spent and hold in the current instance of each period it counts. Requires the <code>agents:r</code> scope.
    */
   public CompletableFuture<AgentResponse> getAgent(String id, RequestOptions requestOptions) {
-    return this.rawClient.getAgent(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.getAgent(id, requestOptions);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the agent at its latest version, or at <code>version</code>, with <code>periodUsage</code>: what its runs have spent and hold in the current instance of each period it counts. Requires the <code>agents:r</code> scope.
    */
   public CompletableFuture<AgentResponse> getAgent(String id, GetAgentRequest request) {
-    return this.rawClient.getAgent(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.getAgent(id, request);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -128,14 +206,28 @@ public class AsyncAgentsClient {
    */
   public CompletableFuture<AgentResponse> getAgent(String id, GetAgentRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.getAgent(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.getAgent(id, request, requestOptions);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Stores the body as the agent's next version. Earlier versions never change. Every optional field you leave out takes its default; <code>model</code> is required. With <code>?restore=true</code> a retired agent becomes active again with this version. Requires the <code>agents:u</code> scope.
    */
   public CompletableFuture<AgentResponse> updateAgent(String id, AgentDefinitionRequest body) {
-    return this.rawClient.updateAgent(id, body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.updateAgent(id, body);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -143,14 +235,28 @@ public class AsyncAgentsClient {
    */
   public CompletableFuture<AgentResponse> updateAgent(String id, AgentDefinitionRequest body,
       RequestOptions requestOptions) {
-    return this.rawClient.updateAgent(id, body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.updateAgent(id, body, requestOptions);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Stores the body as the agent's next version. Earlier versions never change. Every optional field you leave out takes its default; <code>model</code> is required. With <code>?restore=true</code> a retired agent becomes active again with this version. Requires the <code>agents:u</code> scope.
    */
   public CompletableFuture<AgentResponse> updateAgent(String id, UpdateAgentRequest request) {
-    return this.rawClient.updateAgent(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.updateAgent(id, request);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -158,28 +264,56 @@ public class AsyncAgentsClient {
    */
   public CompletableFuture<AgentResponse> updateAgent(String id, UpdateAgentRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.updateAgent(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.updateAgent(id, request, requestOptions);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retires the agent: its versions stay readable, it leaves the default listing, and it can be restored. With <code>?purge=true</code> a retired agent's content (every version's prompt, description, tools, model, limits and budget) is erased, leaving its id, name, version numbers and timestamps; its change history keeps only a one-way hash of the prompt, description and tools. If the agent is restored while a purge is running, the purge stops (409) and versions it already erased stay erased; purge it again after retiring it. With <code>?purge=true&amp;version=N</code> one version that is not the latest is erased. The name of a purged agent stays reserved. Requires the <code>agents:d</code> scope.
    */
   public CompletableFuture<AgentResponse> deleteAgent(String id) {
-    return this.rawClient.deleteAgent(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.deleteAgent(id);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retires the agent: its versions stay readable, it leaves the default listing, and it can be restored. With <code>?purge=true</code> a retired agent's content (every version's prompt, description, tools, model, limits and budget) is erased, leaving its id, name, version numbers and timestamps; its change history keeps only a one-way hash of the prompt, description and tools. If the agent is restored while a purge is running, the purge stops (409) and versions it already erased stay erased; purge it again after retiring it. With <code>?purge=true&amp;version=N</code> one version that is not the latest is erased. The name of a purged agent stays reserved. Requires the <code>agents:d</code> scope.
    */
   public CompletableFuture<AgentResponse> deleteAgent(String id, RequestOptions requestOptions) {
-    return this.rawClient.deleteAgent(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.deleteAgent(id, requestOptions);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retires the agent: its versions stay readable, it leaves the default listing, and it can be restored. With <code>?purge=true</code> a retired agent's content (every version's prompt, description, tools, model, limits and budget) is erased, leaving its id, name, version numbers and timestamps; its change history keeps only a one-way hash of the prompt, description and tools. If the agent is restored while a purge is running, the purge stops (409) and versions it already erased stay erased; purge it again after retiring it. With <code>?purge=true&amp;version=N</code> one version that is not the latest is erased. The name of a purged agent stays reserved. Requires the <code>agents:d</code> scope.
    */
   public CompletableFuture<AgentResponse> deleteAgent(String id, DeleteAgentRequest request) {
-    return this.rawClient.deleteAgent(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.deleteAgent(id, request);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -187,21 +321,42 @@ public class AsyncAgentsClient {
    */
   public CompletableFuture<AgentResponse> deleteAgent(String id, DeleteAgentRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.deleteAgent(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentResponse>> rawFuture = this.rawClient.deleteAgent(id, request, requestOptions);
+    CompletableFuture<AgentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a page of the agent's versions, newest first: who wrote each and when, and whether it was purged. With <code>includeContent=true</code> each entry carries its full definition. Requires the <code>agents:r</code> scope.
    */
   public CompletableFuture<AgentPage> listAgentVersions(String id) {
-    return this.rawClient.listAgentVersions(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentPage>> rawFuture = this.rawClient.listAgentVersions(id);
+    CompletableFuture<AgentPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a page of the agent's versions, newest first: who wrote each and when, and whether it was purged. With <code>includeContent=true</code> each entry carries its full definition. Requires the <code>agents:r</code> scope.
    */
   public CompletableFuture<AgentPage> listAgentVersions(String id, RequestOptions requestOptions) {
-    return this.rawClient.listAgentVersions(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentPage>> rawFuture = this.rawClient.listAgentVersions(id, requestOptions);
+    CompletableFuture<AgentPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -209,7 +364,14 @@ public class AsyncAgentsClient {
    */
   public CompletableFuture<AgentPage> listAgentVersions(String id,
       ListAgentVersionsRequest request) {
-    return this.rawClient.listAgentVersions(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentPage>> rawFuture = this.rawClient.listAgentVersions(id, request);
+    CompletableFuture<AgentPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -217,28 +379,56 @@ public class AsyncAgentsClient {
    */
   public CompletableFuture<AgentPage> listAgentVersions(String id, ListAgentVersionsRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.listAgentVersions(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<AgentPage>> rawFuture = this.rawClient.listAgentVersions(id, request, requestOptions);
+    CompletableFuture<AgentPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Stops a run. The answer is <code>202</code> with the run still <code>RUNNING</code>: read it with <code>GET /v1/runs/{id}</code> to see it end. A model call in progress is cut within a few seconds; a tool call in progress is first allowed to finish, for up to about 45 seconds, so its change is recorded and billed, and the run stops as soon as it has. The run then ends <code>CANCELLED</code> with <code>errorCode</code> <code>CANCELLED_BY_CALLER</code>, unless it had already completed, in which case it stays <code>COMPLETED</code>. Its reservation is settled once, like any run's: a model call in progress when it stopped is charged up to its maximum. A run that has ended (or that had not started, which this cancel ends) answers <code>200</code> with its final state, so a cancel can always be retried. A run can be cancelled by the credential that started it (for a token bound to a user, by that user) and by your root key. Requires the <code>runs:c</code> scope; with <code>runs:r</code> as well the answer is the whole run, otherwise only its <code>id</code>, <code>status</code>, <code>terminal</code>, <code>reason</code> and <code>errorCode</code>. A grant naming an agent (<code>runs:c:&lt;agent&gt;</code>, <code>runs:r:&lt;agent&gt;</code>) reaches only runs of that agent: any other run answers <code>404</code> to the cancel, and the whole run is returned only when <code>runs:r</code> names its agent too. Takes no body.
    */
   public CompletableFuture<Run> cancelRun(String id) {
-    return this.rawClient.cancelRun(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Run>> rawFuture = this.rawClient.cancelRun(id);
+    CompletableFuture<Run> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Stops a run. The answer is <code>202</code> with the run still <code>RUNNING</code>: read it with <code>GET /v1/runs/{id}</code> to see it end. A model call in progress is cut within a few seconds; a tool call in progress is first allowed to finish, for up to about 45 seconds, so its change is recorded and billed, and the run stops as soon as it has. The run then ends <code>CANCELLED</code> with <code>errorCode</code> <code>CANCELLED_BY_CALLER</code>, unless it had already completed, in which case it stays <code>COMPLETED</code>. Its reservation is settled once, like any run's: a model call in progress when it stopped is charged up to its maximum. A run that has ended (or that had not started, which this cancel ends) answers <code>200</code> with its final state, so a cancel can always be retried. A run can be cancelled by the credential that started it (for a token bound to a user, by that user) and by your root key. Requires the <code>runs:c</code> scope; with <code>runs:r</code> as well the answer is the whole run, otherwise only its <code>id</code>, <code>status</code>, <code>terminal</code>, <code>reason</code> and <code>errorCode</code>. A grant naming an agent (<code>runs:c:&lt;agent&gt;</code>, <code>runs:r:&lt;agent&gt;</code>) reaches only runs of that agent: any other run answers <code>404</code> to the cancel, and the whole run is returned only when <code>runs:r</code> names its agent too. Takes no body.
    */
   public CompletableFuture<Run> cancelRun(String id, RequestOptions requestOptions) {
-    return this.rawClient.cancelRun(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Run>> rawFuture = this.rawClient.cancelRun(id, requestOptions);
+    CompletableFuture<Run> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Stops a run. The answer is <code>202</code> with the run still <code>RUNNING</code>: read it with <code>GET /v1/runs/{id}</code> to see it end. A model call in progress is cut within a few seconds; a tool call in progress is first allowed to finish, for up to about 45 seconds, so its change is recorded and billed, and the run stops as soon as it has. The run then ends <code>CANCELLED</code> with <code>errorCode</code> <code>CANCELLED_BY_CALLER</code>, unless it had already completed, in which case it stays <code>COMPLETED</code>. Its reservation is settled once, like any run's: a model call in progress when it stopped is charged up to its maximum. A run that has ended (or that had not started, which this cancel ends) answers <code>200</code> with its final state, so a cancel can always be retried. A run can be cancelled by the credential that started it (for a token bound to a user, by that user) and by your root key. Requires the <code>runs:c</code> scope; with <code>runs:r</code> as well the answer is the whole run, otherwise only its <code>id</code>, <code>status</code>, <code>terminal</code>, <code>reason</code> and <code>errorCode</code>. A grant naming an agent (<code>runs:c:&lt;agent&gt;</code>, <code>runs:r:&lt;agent&gt;</code>) reaches only runs of that agent: any other run answers <code>404</code> to the cancel, and the whole run is returned only when <code>runs:r</code> names its agent too. Takes no body.
    */
   public CompletableFuture<Run> cancelRun(String id, CancelRunRequest request) {
-    return this.rawClient.cancelRun(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Run>> rawFuture = this.rawClient.cancelRun(id, request);
+    CompletableFuture<Run> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -246,28 +436,56 @@ public class AsyncAgentsClient {
    */
   public CompletableFuture<Run> cancelRun(String id, CancelRunRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.cancelRun(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Run>> rawFuture = this.rawClient.cancelRun(id, request, requestOptions);
+    CompletableFuture<Run> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the status and metadata of one run: the agent version that ran, how it ended, its tool calls (never their arguments or results) and what it was charged. It never returns text: the answer is delivered only in the run's stream. A run is visible to the credential that started it (for a token bound to a user, to that user) and to your root key, and is kept for at least 30 days after it ends. Requires the <code>runs:r</code> scope. A grant naming an agent (<code>runs:r:&lt;agent&gt;</code>) reads only runs of that agent; any other run answers <code>404</code>.
    */
   public CompletableFuture<Run> getRun(String id) {
-    return this.rawClient.getRun(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Run>> rawFuture = this.rawClient.getRun(id);
+    CompletableFuture<Run> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the status and metadata of one run: the agent version that ran, how it ended, its tool calls (never their arguments or results) and what it was charged. It never returns text: the answer is delivered only in the run's stream. A run is visible to the credential that started it (for a token bound to a user, to that user) and to your root key, and is kept for at least 30 days after it ends. Requires the <code>runs:r</code> scope. A grant naming an agent (<code>runs:r:&lt;agent&gt;</code>) reads only runs of that agent; any other run answers <code>404</code>.
    */
   public CompletableFuture<Run> getRun(String id, RequestOptions requestOptions) {
-    return this.rawClient.getRun(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Run>> rawFuture = this.rawClient.getRun(id, requestOptions);
+    CompletableFuture<Run> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the status and metadata of one run: the agent version that ran, how it ended, its tool calls (never their arguments or results) and what it was charged. It never returns text: the answer is delivered only in the run's stream. A run is visible to the credential that started it (for a token bound to a user, to that user) and to your root key, and is kept for at least 30 days after it ends. Requires the <code>runs:r</code> scope. A grant naming an agent (<code>runs:r:&lt;agent&gt;</code>) reads only runs of that agent; any other run answers <code>404</code>.
    */
   public CompletableFuture<Run> getRun(String id, GetRunRequest request) {
-    return this.rawClient.getRun(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Run>> rawFuture = this.rawClient.getRun(id, request);
+    CompletableFuture<Run> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -275,43 +493,85 @@ public class AsyncAgentsClient {
    */
   public CompletableFuture<Run> getRun(String id, GetRunRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.getRun(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Run>> rawFuture = this.rawClient.getRun(id, request, requestOptions);
+    CompletableFuture<Run> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A run started before this list existed appears only in your root key's list of its context until it expires; it can always be read by its id. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
+   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
    */
   public CompletableFuture<RunPage> listRuns() {
-    return this.rawClient.listRuns().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RunPage>> rawFuture = this.rawClient.listRuns();
+    CompletableFuture<RunPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A run started before this list existed appears only in your root key's list of its context until it expires; it can always be read by its id. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
+   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
    */
   public CompletableFuture<RunPage> listRuns(RequestOptions requestOptions) {
-    return this.rawClient.listRuns(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RunPage>> rawFuture = this.rawClient.listRuns(requestOptions);
+    CompletableFuture<RunPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A run started before this list existed appears only in your root key's list of its context until it expires; it can always be read by its id. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
+   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
    */
   public CompletableFuture<RunPage> listRuns(ListRunsRequest request) {
-    return this.rawClient.listRuns(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RunPage>> rawFuture = this.rawClient.listRuns(request);
+    CompletableFuture<RunPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A run started before this list existed appears only in your root key's list of its context until it expires; it can always be read by its id. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
+   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
    */
   public CompletableFuture<RunPage> listRuns(ListRunsRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.listRuns(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RunPage>> rawFuture = this.rawClient.listRuns(request, requestOptions);
+    CompletableFuture<RunPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Starts a run of a stored agent and streams what it does as Server-Sent Events. The response is always <code>text/event-stream</code> once the run has started, whatever <code>Accept</code> you send (a request refused before the run starts is answered with JSON); its <code>X-Vectros-Run-Id</code> header names the run. The run's tool calls act as you, with your own permissions, and only through the tools the agent lists. On a prepaid account the run reserves its budget from your inference balance when it starts and returns what its model calls did not use when it ends; a fixed fee per run, tool calls and run time are billed separately, against your plan. Read each event's <code>type</code>; ignore types and fields you do not know; stop at the event with <code>terminal: true</code>. A stream that ends without one: read the run with <code>GET /v1/runs/{id}</code>. Closing the stream stops the run only on a best-effort basis. Requires the <code>runs:c</code> scope (a grant naming an agent, <code>runs:c:&lt;agent&gt;</code>, starts only that agent), and agent runs switched on for your tenant by an account owner.
    */
   public CompletableFuture<Iterable<RunStreamEvent>> createRun(CreateRunRequest request) {
-    return this.rawClient.createRun(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Iterable<RunStreamEvent>>> rawFuture = this.rawClient.createRun(request);
+    CompletableFuture<Iterable<RunStreamEvent>> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -319,6 +579,13 @@ public class AsyncAgentsClient {
    */
   public CompletableFuture<Iterable<RunStreamEvent>> createRun(CreateRunRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.createRun(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Iterable<RunStreamEvent>>> rawFuture = this.rawClient.createRun(request, requestOptions);
+    CompletableFuture<Iterable<RunStreamEvent>> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 }

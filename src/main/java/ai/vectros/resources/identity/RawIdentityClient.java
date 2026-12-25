@@ -4,11 +4,14 @@
 
 package ai.vectros.resources.identity;
 
+import ai.vectros.core.BodyProperties;
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.MediaTypes;
 import ai.vectros.core.ObjectMappers;
+import ai.vectros.core.PathSegments;
 import ai.vectros.core.QueryStringMapper;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.RetryInterceptor;
 import ai.vectros.core.VectrosApiApiException;
 import ai.vectros.core.VectrosApiException;
 import ai.vectros.core.VectrosApiHttpResponse;
@@ -103,7 +106,7 @@ public class RawIdentityClient {
     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
       .addPathSegments("v1/entities")
-      .addPathSegment(namespace);if (request.getContextId().isPresent()) {
+      .addPathSegment(PathSegments.validate(namespace));if (request.getContextId().isPresent()) {
         QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
       }
       if (request.getUserId().isPresent()) {
@@ -157,6 +160,9 @@ public class RawIdentityClient {
       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
         client = clientOptions.httpClientWithTimeout(requestOptions);
       }
+      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+      }
       try (Response response = client.newCall(okhttpRequest).execute()) {
         ResponseBody responseBody = response.body();
         String responseBodyString = responseBody != null ? responseBody.string() : "{}";
@@ -174,6 +180,9 @@ public class RawIdentityClient {
         }
         Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
         throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+      }
+      catch (JsonProcessingException e) {
+        throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
       }
       catch (IOException e) {
         throw new VectrosApiException("Network error executing HTTP request", e);
@@ -212,7 +221,7 @@ public class RawIdentityClient {
       HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
         .addPathSegments("v1/entities")
-        .addPathSegment(namespace);if (request.getUpsert().isPresent()) {
+        .addPathSegment(PathSegments.validate(namespace));if (request.getUpsert().isPresent()) {
           QueryStringMapper.addQueryParameter(httpUrl, "upsert", request.getUpsert().get(), false);
         }
         if (request.getContextId().isPresent()) {
@@ -225,7 +234,7 @@ public class RawIdentityClient {
         }
         RequestBody body;
         try {
-          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
         }
         catch(Exception e) {
           throw new RuntimeException(e);
@@ -240,6 +249,9 @@ public class RawIdentityClient {
         OkHttpClient client = clientOptions.httpClient();
         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
           client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
         }
         try (Response response = client.newCall(okhttpRequest).execute()) {
           ResponseBody responseBody = response.body();
@@ -263,6 +275,9 @@ public class RawIdentityClient {
           }
           Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
           throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+        }
+        catch (JsonProcessingException e) {
+          throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
         }
         catch (IOException e) {
           throw new VectrosApiException("Network error executing HTTP request", e);
@@ -300,8 +315,8 @@ public class RawIdentityClient {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
           .addPathSegments("v1/entities")
-          .addPathSegment(namespace)
-          .addPathSegment(id);if (request.getContextId().isPresent()) {
+          .addPathSegment(PathSegments.validate(namespace))
+          .addPathSegment(PathSegments.validate(id));if (request.getContextId().isPresent()) {
             QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
           }
           if (requestOptions != null) {
@@ -318,6 +333,9 @@ public class RawIdentityClient {
           OkHttpClient client = clientOptions.httpClient();
           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
             client = clientOptions.httpClientWithTimeout(requestOptions);
+          }
+          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
           }
           try (Response response = client.newCall(okhttpRequest).execute()) {
             ResponseBody responseBody = response.body();
@@ -337,6 +355,9 @@ public class RawIdentityClient {
             }
             Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
             throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+          }
+          catch (JsonProcessingException e) {
+            throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
           }
           catch (IOException e) {
             throw new VectrosApiException("Network error executing HTTP request", e);
@@ -375,8 +396,8 @@ public class RawIdentityClient {
           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
             .addPathSegments("v1/entities")
-            .addPathSegment(namespace)
-            .addPathSegment(id);if (request.getContextId().isPresent()) {
+            .addPathSegment(PathSegments.validate(namespace))
+            .addPathSegment(PathSegments.validate(id));if (request.getContextId().isPresent()) {
               QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
             }
             if (requestOptions != null) {
@@ -386,7 +407,7 @@ public class RawIdentityClient {
             }
             RequestBody body;
             try {
-              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
             }
             catch(Exception e) {
               throw new RuntimeException(e);
@@ -401,6 +422,9 @@ public class RawIdentityClient {
             OkHttpClient client = clientOptions.httpClient();
             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
               client = clientOptions.httpClientWithTimeout(requestOptions);
+            }
+            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
             }
             try (Response response = client.newCall(okhttpRequest).execute()) {
               ResponseBody responseBody = response.body();
@@ -424,6 +448,9 @@ public class RawIdentityClient {
               }
               Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
               throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+            }
+            catch (JsonProcessingException e) {
+              throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
             }
             catch (IOException e) {
               throw new VectrosApiException("Network error executing HTTP request", e);
@@ -461,8 +488,8 @@ public class RawIdentityClient {
             HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
               .addPathSegments("v1/entities")
-              .addPathSegment(namespace)
-              .addPathSegment(id);if (request.getContextId().isPresent()) {
+              .addPathSegment(PathSegments.validate(namespace))
+              .addPathSegment(PathSegments.validate(id));if (request.getContextId().isPresent()) {
                 QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
               }
               if (requestOptions != null) {
@@ -472,13 +499,16 @@ public class RawIdentityClient {
               }
               Request.Builder _requestBuilder = new Request.Builder()
                 .url(httpUrl.build())
-                .method("DELETE", null)
+                .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
                 .headers(Headers.of(clientOptions.headers(requestOptions)))
                 .addHeader("Accept", "application/json");
               Request okhttpRequest = _requestBuilder.build();
               OkHttpClient client = clientOptions.httpClient();
               if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                 client = clientOptions.httpClientWithTimeout(requestOptions);
+              }
+              if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
               }
               try (Response response = client.newCall(okhttpRequest).execute()) {
                 ResponseBody responseBody = response.body();
@@ -500,6 +530,9 @@ public class RawIdentityClient {
                 }
                 Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                 throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+              }
+              catch (JsonProcessingException e) {
+                throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
               }
               catch (IOException e) {
                 throw new VectrosApiException("Network error executing HTTP request", e);
@@ -538,7 +571,7 @@ public class RawIdentityClient {
               HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                 .addPathSegments("v1/entities")
-                .addPathSegment(namespace)
+                .addPathSegment(PathSegments.validate(namespace))
                 .addPathSegments("lookup");if (request.getContextId().isPresent()) {
                   QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
                 }
@@ -549,7 +582,7 @@ public class RawIdentityClient {
                 }
                 RequestBody body;
                 try {
-                  body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                  body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                 }
                 catch(Exception e) {
                   throw new RuntimeException(e);
@@ -564,6 +597,9 @@ public class RawIdentityClient {
                 OkHttpClient client = clientOptions.httpClient();
                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                   client = clientOptions.httpClientWithTimeout(requestOptions);
+                }
+                if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                  okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                 }
                 try (Response response = client.newCall(okhttpRequest).execute()) {
                   ResponseBody responseBody = response.body();
@@ -585,13 +621,16 @@ public class RawIdentityClient {
                   Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                   throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
                 }
+                catch (JsonProcessingException e) {
+                  throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                }
                 catch (IOException e) {
                   throw new VectrosApiException("Network error executing HTTP request", e);
                 }
               }
 
               /**
-               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
+               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
                */
               public VectrosApiHttpResponse<ModelDataVersionPage> getEntityVersions(
                   String namespace, String id) {
@@ -599,7 +638,7 @@ public class RawIdentityClient {
               }
 
               /**
-               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
+               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
                */
               public VectrosApiHttpResponse<ModelDataVersionPage> getEntityVersions(
                   String namespace, String id, RequestOptions requestOptions) {
@@ -607,7 +646,7 @@ public class RawIdentityClient {
               }
 
               /**
-               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
+               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
                */
               public VectrosApiHttpResponse<ModelDataVersionPage> getEntityVersions(
                   String namespace, String id, GetEntityVersionsRequest request) {
@@ -615,7 +654,7 @@ public class RawIdentityClient {
               }
 
               /**
-               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
+               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
                */
               public VectrosApiHttpResponse<ModelDataVersionPage> getEntityVersions(
                   String namespace, String id, GetEntityVersionsRequest request,
@@ -623,8 +662,8 @@ public class RawIdentityClient {
                 HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                   .addPathSegments("v1/entities")
-                  .addPathSegment(namespace)
-                  .addPathSegment(id)
+                  .addPathSegment(PathSegments.validate(namespace))
+                  .addPathSegment(PathSegments.validate(id))
                   .addPathSegments("versions");if (request.getContextId().isPresent()) {
                     QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
                   }
@@ -646,6 +685,9 @@ public class RawIdentityClient {
                   if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                     client = clientOptions.httpClientWithTimeout(requestOptions);
                   }
+                  if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                    okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                  }
                   try (Response response = client.newCall(okhttpRequest).execute()) {
                     ResponseBody responseBody = response.body();
                     String responseBodyString = responseBody != null ? responseBody.string() : "{}";
@@ -664,6 +706,9 @@ public class RawIdentityClient {
                     }
                     Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                     throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                  }
+                  catch (JsonProcessingException e) {
+                    throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                   }
                   catch (IOException e) {
                     throw new VectrosApiException("Network error executing HTTP request", e);
@@ -701,7 +746,7 @@ public class RawIdentityClient {
                   HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                     .addPathSegments("v1/namespaces")
-                    .addPathSegment(namespace);if (request.getContextId().isPresent()) {
+                    .addPathSegment(PathSegments.validate(namespace));if (request.getContextId().isPresent()) {
                       QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
                     }
                     if (requestOptions != null) {
@@ -718,6 +763,9 @@ public class RawIdentityClient {
                     OkHttpClient client = clientOptions.httpClient();
                     if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                       client = clientOptions.httpClientWithTimeout(requestOptions);
+                    }
+                    if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                      okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                     }
                     try (Response response = client.newCall(okhttpRequest).execute()) {
                       ResponseBody responseBody = response.body();
@@ -738,13 +786,16 @@ public class RawIdentityClient {
                       Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                       throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
                     }
+                    catch (JsonProcessingException e) {
+                      throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                    }
                     catch (IOException e) {
                       throw new VectrosApiException("Network error executing HTTP request", e);
                     }
                   }
 
                   /**
-                   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace — there is no reserved-built-in exception.
+                   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key, with one exception: a CLI bootstrap credential may add membership levels. Besides <code>namespace</code>, it may send only <code>membershipLevels</code>, on a namespace that already declares levels, keeping every existing level spelled exactly as it is; a list that adds nothing changes nothing. It cannot add back a level that a root API key removed. On a tenant-wide namespace this is allowed only when its membership records are kept in the credential's own app context. Removing or renaming a level, or changing any other field, needs a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace, with no reserved-built-in exception.
                    */
                   public VectrosApiHttpResponse<NamespaceResponse> updateNamespace(String namespace,
                       NamespaceRequest body) {
@@ -752,7 +803,7 @@ public class RawIdentityClient {
                   }
 
                   /**
-                   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace — there is no reserved-built-in exception.
+                   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key, with one exception: a CLI bootstrap credential may add membership levels. Besides <code>namespace</code>, it may send only <code>membershipLevels</code>, on a namespace that already declares levels, keeping every existing level spelled exactly as it is; a list that adds nothing changes nothing. It cannot add back a level that a root API key removed. On a tenant-wide namespace this is allowed only when its membership records are kept in the credential's own app context. Removing or renaming a level, or changing any other field, needs a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace, with no reserved-built-in exception.
                    */
                   public VectrosApiHttpResponse<NamespaceResponse> updateNamespace(String namespace,
                       NamespaceRequest body, RequestOptions requestOptions) {
@@ -760,7 +811,7 @@ public class RawIdentityClient {
                   }
 
                   /**
-                   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace — there is no reserved-built-in exception.
+                   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key, with one exception: a CLI bootstrap credential may add membership levels. Besides <code>namespace</code>, it may send only <code>membershipLevels</code>, on a namespace that already declares levels, keeping every existing level spelled exactly as it is; a list that adds nothing changes nothing. It cannot add back a level that a root API key removed. On a tenant-wide namespace this is allowed only when its membership records are kept in the credential's own app context. Removing or renaming a level, or changing any other field, needs a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace, with no reserved-built-in exception.
                    */
                   public VectrosApiHttpResponse<NamespaceResponse> updateNamespace(String namespace,
                       UpdateNamespaceRequest request) {
@@ -768,14 +819,14 @@ public class RawIdentityClient {
                   }
 
                   /**
-                   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace — there is no reserved-built-in exception.
+                   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key, with one exception: a CLI bootstrap credential may add membership levels. Besides <code>namespace</code>, it may send only <code>membershipLevels</code>, on a namespace that already declares levels, keeping every existing level spelled exactly as it is; a list that adds nothing changes nothing. It cannot add back a level that a root API key removed. On a tenant-wide namespace this is allowed only when its membership records are kept in the credential's own app context. Removing or renaming a level, or changing any other field, needs a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace, with no reserved-built-in exception.
                    */
                   public VectrosApiHttpResponse<NamespaceResponse> updateNamespace(String namespace,
                       UpdateNamespaceRequest request, RequestOptions requestOptions) {
                     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                       .addPathSegments("v1/namespaces")
-                      .addPathSegment(namespace);if (request.getContextId().isPresent()) {
+                      .addPathSegment(PathSegments.validate(namespace));if (request.getContextId().isPresent()) {
                         QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
                       }
                       if (requestOptions != null) {
@@ -785,7 +836,7 @@ public class RawIdentityClient {
                       }
                       RequestBody body;
                       try {
-                        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                       }
                       catch(Exception e) {
                         throw new RuntimeException(e);
@@ -800,6 +851,9 @@ public class RawIdentityClient {
                       OkHttpClient client = clientOptions.httpClient();
                       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                         client = clientOptions.httpClientWithTimeout(requestOptions);
+                      }
+                      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                       }
                       try (Response response = client.newCall(okhttpRequest).execute()) {
                         ResponseBody responseBody = response.body();
@@ -824,20 +878,23 @@ public class RawIdentityClient {
                         Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                         throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
                       }
+                      catch (JsonProcessingException e) {
+                        throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                      }
                       catch (IOException e) {
                         throw new VectrosApiException("Network error executing HTTP request", e);
                       }
                     }
 
                     /**
-                     * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first; this keeps them reachable by the account-teardown and erasure sweeps.
+                     * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first.
                      */
                     public VectrosApiHttpResponse<Void> deleteNamespace(String namespace) {
                       return deleteNamespace(namespace,DeleteNamespaceRequest.builder().build());
                     }
 
                     /**
-                     * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first; this keeps them reachable by the account-teardown and erasure sweeps.
+                     * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first.
                      */
                     public VectrosApiHttpResponse<Void> deleteNamespace(String namespace,
                         RequestOptions requestOptions) {
@@ -845,7 +902,7 @@ public class RawIdentityClient {
                     }
 
                     /**
-                     * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first; this keeps them reachable by the account-teardown and erasure sweeps.
+                     * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first.
                      */
                     public VectrosApiHttpResponse<Void> deleteNamespace(String namespace,
                         DeleteNamespaceRequest request) {
@@ -853,14 +910,14 @@ public class RawIdentityClient {
                     }
 
                     /**
-                     * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first; this keeps them reachable by the account-teardown and erasure sweeps.
+                     * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first.
                      */
                     public VectrosApiHttpResponse<Void> deleteNamespace(String namespace,
                         DeleteNamespaceRequest request, RequestOptions requestOptions) {
                       HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                         .addPathSegments("v1/namespaces")
-                        .addPathSegment(namespace);if (request.getContextId().isPresent()) {
+                        .addPathSegment(PathSegments.validate(namespace));if (request.getContextId().isPresent()) {
                           QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
                         }
                         if (requestOptions != null) {
@@ -870,13 +927,16 @@ public class RawIdentityClient {
                         }
                         Request.Builder _requestBuilder = new Request.Builder()
                           .url(httpUrl.build())
-                          .method("DELETE", null)
+                          .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
                           .headers(Headers.of(clientOptions.headers(requestOptions)))
                           .addHeader("Accept", "application/json");
                         Request okhttpRequest = _requestBuilder.build();
                         OkHttpClient client = clientOptions.httpClient();
                         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                           client = clientOptions.httpClientWithTimeout(requestOptions);
+                        }
+                        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                         }
                         try (Response response = client.newCall(okhttpRequest).execute()) {
                           ResponseBody responseBody = response.body();
@@ -899,6 +959,9 @@ public class RawIdentityClient {
                           }
                           Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                           throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                        }
+                        catch (JsonProcessingException e) {
+                          throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                         }
                         catch (IOException e) {
                           throw new VectrosApiException("Network error executing HTTP request", e);
@@ -959,6 +1022,9 @@ public class RawIdentityClient {
                           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                             client = clientOptions.httpClientWithTimeout(requestOptions);
                           }
+                          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                          }
                           try (Response response = client.newCall(okhttpRequest).execute()) {
                             ResponseBody responseBody = response.body();
                             String responseBodyString = responseBody != null ? responseBody.string() : "{}";
@@ -976,6 +1042,9 @@ public class RawIdentityClient {
                             }
                             Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                             throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                          }
+                          catch (JsonProcessingException e) {
+                            throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                           }
                           catch (IOException e) {
                             throw new VectrosApiException("Network error executing HTTP request", e);
@@ -1023,7 +1092,7 @@ public class RawIdentityClient {
                             }
                             RequestBody body;
                             try {
-                              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                             }
                             catch(Exception e) {
                               throw new RuntimeException(e);
@@ -1038,6 +1107,9 @@ public class RawIdentityClient {
                             OkHttpClient client = clientOptions.httpClient();
                             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                               client = clientOptions.httpClientWithTimeout(requestOptions);
+                            }
+                            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                             }
                             try (Response response = client.newCall(okhttpRequest).execute()) {
                               ResponseBody responseBody = response.body();
@@ -1059,6 +1131,9 @@ public class RawIdentityClient {
                               }
                               Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                               throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                            }
+                            catch (JsonProcessingException e) {
+                              throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                             }
                             catch (IOException e) {
                               throw new VectrosApiException("Network error executing HTTP request", e);
@@ -1140,6 +1215,9 @@ public class RawIdentityClient {
                               if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                 client = clientOptions.httpClientWithTimeout(requestOptions);
                               }
+                              if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                              }
                               try (Response response = client.newCall(okhttpRequest).execute()) {
                                 ResponseBody responseBody = response.body();
                                 String responseBodyString = responseBody != null ? responseBody.string() : "{}";
@@ -1157,6 +1235,9 @@ public class RawIdentityClient {
                                 }
                                 Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                                 throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                              }
+                              catch (JsonProcessingException e) {
+                                throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                               }
                               catch (IOException e) {
                                 throw new VectrosApiException("Network error executing HTTP request", e);
@@ -1204,7 +1285,7 @@ public class RawIdentityClient {
                                 }
                                 RequestBody body;
                                 try {
-                                  body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                                  body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                 }
                                 catch(Exception e) {
                                   throw new RuntimeException(e);
@@ -1219,6 +1300,9 @@ public class RawIdentityClient {
                                 OkHttpClient client = clientOptions.httpClient();
                                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                   client = clientOptions.httpClientWithTimeout(requestOptions);
+                                }
+                                if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                  okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                                 }
                                 try (Response response = client.newCall(okhttpRequest).execute()) {
                                   ResponseBody responseBody = response.body();
@@ -1241,6 +1325,9 @@ public class RawIdentityClient {
                                   }
                                   Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                                   throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                                }
+                                catch (JsonProcessingException e) {
+                                  throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                                 }
                                 catch (IOException e) {
                                   throw new VectrosApiException("Network error executing HTTP request", e);
@@ -1278,7 +1365,7 @@ public class RawIdentityClient {
                                 HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                   .addPathSegments("v1/users")
-                                  .addPathSegment(id);if (requestOptions != null) {
+                                  .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
                                     requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                       httpUrl.addQueryParameter(_key, _value);
                                     } );
@@ -1292,6 +1379,9 @@ public class RawIdentityClient {
                                   OkHttpClient client = clientOptions.httpClient();
                                   if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                     client = clientOptions.httpClientWithTimeout(requestOptions);
+                                  }
+                                  if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                    okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                                   }
                                   try (Response response = client.newCall(okhttpRequest).execute()) {
                                     ResponseBody responseBody = response.body();
@@ -1312,13 +1402,16 @@ public class RawIdentityClient {
                                     Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                                     throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
                                   }
+                                  catch (JsonProcessingException e) {
+                                    throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                                  }
                                   catch (IOException e) {
                                     throw new VectrosApiException("Network error executing HTTP request", e);
                                   }
                                 }
 
                                 /**
-                                 * Updates mutable fields on an existing user (such as email, status, payload, or schema binding). The <code>type</code> field is immutable after creation, and <code>email</code> cannot be changed while an invitation to that user is still outstanding — revoke the invitation, or invite the new address instead. This endpoint also activates an invited user: a PUT that moves a PENDING user to ACTIVE and carries <code>inviteToken</code>, <code>externalSubject</code>, and <code>emailVerifiedAttestation=true</code> completes the invitation. <strong><code>externalSubject</code> set this way is NOT an authentication binding and does not enable sign-in anywhere</strong> — not the Vectros DevPortal/Admin App/web apps, and not <code>/v1/auth/token/exchange</code> either; both are granted only by the invitee authenticating themselves. A subject stored through <code>PUT /v1/users/{id}</code> does not make the person a member of your account: it is ignored for the tenant claims in sign-in tokens, the developer portal's memberships list and tenant switching, and an ownership transfer. To give such a person access, delete the user and invite them again; accepting the invitation binds the subject and counts it. If the invitee needs dev-portal/web-app access, send them the invitation link and let them accept it directly. If the invitee needs to sign in via token exchange, have them redeem <code>inviteToken</code> themselves at <code>/v1/auth/token/exchange</code> with their own credential — Vectros verifies it there and computes its own value for this field from the verified credential. The value you send here is stored exactly as-is, with no normalization, and does NOT automatically match or deduplicate against what a later token-exchange sign-in computes for the same real-world identity. Call this endpoint directly only if you run your own backend and want Vectros to record which of your own users a given account corresponds to — treat this field as informational for that purpose, not as a way to pre-authorize sign-in. Requires the <code>users:u</code> scope.
+                                 * Updates mutable fields on an existing user (such as email, status, payload, or schema binding). The <code>type</code> field is immutable after creation, and <code>email</code> cannot be changed while an invitation to that user is still outstanding — revoke the invitation, or invite the new address instead. This endpoint also activates an invited user: a PUT that moves a PENDING user to ACTIVE and carries <code>inviteToken</code>, <code>externalSubject</code>, and <code>emailVerifiedAttestation=true</code> completes the invitation. <strong><code>externalSubject</code> set this way is NOT an authentication binding and does not enable sign-in anywhere</strong> — not the Vectros developer portal, not any other Vectros app, and not <code>/v1/auth/token/exchange</code> either; both are granted only by the invitee authenticating themselves. A subject stored through <code>PUT /v1/users/{id}</code> does not make the person a member of your account: it is ignored for the tenant claims in sign-in tokens, the developer portal's memberships list and tenant switching, and an ownership transfer. To give such a person access, delete the user and invite them again; accepting the invitation binds the subject and counts it. If the invitee needs access to the developer portal or another Vectros app, send them the invitation link and let them accept it directly. If the invitee needs to sign in via token exchange, have them redeem <code>inviteToken</code> themselves at <code>/v1/auth/token/exchange</code> with their own credential — Vectros verifies it there and computes its own value for this field from the verified credential. The value you send here is stored exactly as-is, with no normalization, and does NOT automatically match or deduplicate against what a later token-exchange sign-in computes for the same real-world identity. Call this endpoint directly only if you run your own backend and want Vectros to record which of your own users a given account corresponds to — treat this field as informational for that purpose, not as a way to pre-authorize sign-in. Requires the <code>users:u</code> scope.
                                  */
                                 public VectrosApiHttpResponse<UserResponse> updateUser(String id,
                                     UpdateUserRequest request) {
@@ -1326,21 +1419,21 @@ public class RawIdentityClient {
                                 }
 
                                 /**
-                                 * Updates mutable fields on an existing user (such as email, status, payload, or schema binding). The <code>type</code> field is immutable after creation, and <code>email</code> cannot be changed while an invitation to that user is still outstanding — revoke the invitation, or invite the new address instead. This endpoint also activates an invited user: a PUT that moves a PENDING user to ACTIVE and carries <code>inviteToken</code>, <code>externalSubject</code>, and <code>emailVerifiedAttestation=true</code> completes the invitation. <strong><code>externalSubject</code> set this way is NOT an authentication binding and does not enable sign-in anywhere</strong> — not the Vectros DevPortal/Admin App/web apps, and not <code>/v1/auth/token/exchange</code> either; both are granted only by the invitee authenticating themselves. A subject stored through <code>PUT /v1/users/{id}</code> does not make the person a member of your account: it is ignored for the tenant claims in sign-in tokens, the developer portal's memberships list and tenant switching, and an ownership transfer. To give such a person access, delete the user and invite them again; accepting the invitation binds the subject and counts it. If the invitee needs dev-portal/web-app access, send them the invitation link and let them accept it directly. If the invitee needs to sign in via token exchange, have them redeem <code>inviteToken</code> themselves at <code>/v1/auth/token/exchange</code> with their own credential — Vectros verifies it there and computes its own value for this field from the verified credential. The value you send here is stored exactly as-is, with no normalization, and does NOT automatically match or deduplicate against what a later token-exchange sign-in computes for the same real-world identity. Call this endpoint directly only if you run your own backend and want Vectros to record which of your own users a given account corresponds to — treat this field as informational for that purpose, not as a way to pre-authorize sign-in. Requires the <code>users:u</code> scope.
+                                 * Updates mutable fields on an existing user (such as email, status, payload, or schema binding). The <code>type</code> field is immutable after creation, and <code>email</code> cannot be changed while an invitation to that user is still outstanding — revoke the invitation, or invite the new address instead. This endpoint also activates an invited user: a PUT that moves a PENDING user to ACTIVE and carries <code>inviteToken</code>, <code>externalSubject</code>, and <code>emailVerifiedAttestation=true</code> completes the invitation. <strong><code>externalSubject</code> set this way is NOT an authentication binding and does not enable sign-in anywhere</strong> — not the Vectros developer portal, not any other Vectros app, and not <code>/v1/auth/token/exchange</code> either; both are granted only by the invitee authenticating themselves. A subject stored through <code>PUT /v1/users/{id}</code> does not make the person a member of your account: it is ignored for the tenant claims in sign-in tokens, the developer portal's memberships list and tenant switching, and an ownership transfer. To give such a person access, delete the user and invite them again; accepting the invitation binds the subject and counts it. If the invitee needs access to the developer portal or another Vectros app, send them the invitation link and let them accept it directly. If the invitee needs to sign in via token exchange, have them redeem <code>inviteToken</code> themselves at <code>/v1/auth/token/exchange</code> with their own credential — Vectros verifies it there and computes its own value for this field from the verified credential. The value you send here is stored exactly as-is, with no normalization, and does NOT automatically match or deduplicate against what a later token-exchange sign-in computes for the same real-world identity. Call this endpoint directly only if you run your own backend and want Vectros to record which of your own users a given account corresponds to — treat this field as informational for that purpose, not as a way to pre-authorize sign-in. Requires the <code>users:u</code> scope.
                                  */
                                 public VectrosApiHttpResponse<UserResponse> updateUser(String id,
                                     UpdateUserRequest request, RequestOptions requestOptions) {
                                   HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                     .addPathSegments("v1/users")
-                                    .addPathSegment(id);if (requestOptions != null) {
+                                    .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
                                       requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                         httpUrl.addQueryParameter(_key, _value);
                                       } );
                                     }
                                     RequestBody body;
                                     try {
-                                      body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                                      body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                     }
                                     catch(JsonProcessingException e) {
                                       throw new VectrosApiException("Failed to serialize request", e);
@@ -1355,6 +1448,9 @@ public class RawIdentityClient {
                                     OkHttpClient client = clientOptions.httpClient();
                                     if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                       client = clientOptions.httpClientWithTimeout(requestOptions);
+                                    }
+                                    if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                      okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                                     }
                                     try (Response response = client.newCall(okhttpRequest).execute()) {
                                       ResponseBody responseBody = response.body();
@@ -1378,6 +1474,9 @@ public class RawIdentityClient {
                                       }
                                       Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                                       throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                                    }
+                                    catch (JsonProcessingException e) {
+                                      throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                                     }
                                     catch (IOException e) {
                                       throw new VectrosApiException("Network error executing HTTP request", e);
@@ -1415,20 +1514,23 @@ public class RawIdentityClient {
                                     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                       .addPathSegments("v1/users")
-                                      .addPathSegment(id);if (requestOptions != null) {
+                                      .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
                                         requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                           httpUrl.addQueryParameter(_key, _value);
                                         } );
                                       }
                                       Request.Builder _requestBuilder = new Request.Builder()
                                         .url(httpUrl.build())
-                                        .method("DELETE", null)
+                                        .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
                                         .headers(Headers.of(clientOptions.headers(requestOptions)))
                                         .addHeader("Accept", "application/json");
                                       Request okhttpRequest = _requestBuilder.build();
                                       OkHttpClient client = clientOptions.httpClient();
                                       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                         client = clientOptions.httpClientWithTimeout(requestOptions);
+                                      }
+                                      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                                       }
                                       try (Response response = client.newCall(okhttpRequest).execute()) {
                                         ResponseBody responseBody = response.body();
@@ -1451,6 +1553,9 @@ public class RawIdentityClient {
                                         }
                                         Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                                         throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                                      }
+                                      catch (JsonProcessingException e) {
+                                        throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                                       }
                                       catch (IOException e) {
                                         throw new VectrosApiException("Network error executing HTTP request", e);
@@ -1480,7 +1585,7 @@ public class RawIdentityClient {
                                         }
                                         RequestBody body;
                                         try {
-                                          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                         }
                                         catch(JsonProcessingException e) {
                                           throw new VectrosApiException("Failed to serialize request", e);
@@ -1495,6 +1600,9 @@ public class RawIdentityClient {
                                         OkHttpClient client = clientOptions.httpClient();
                                         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                           client = clientOptions.httpClientWithTimeout(requestOptions);
+                                        }
+                                        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                                         }
                                         try (Response response = client.newCall(okhttpRequest).execute()) {
                                           ResponseBody responseBody = response.body();
@@ -1516,25 +1624,12 @@ public class RawIdentityClient {
                                           Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                                           throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
                                         }
+                                        catch (JsonProcessingException e) {
+                                          throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                                        }
                                         catch (IOException e) {
                                           throw new VectrosApiException("Network error executing HTTP request", e);
                                         }
-                                      }
-
-                                      /**
-                                       * Answers &quot;does a user with this email hold an ACTIVE access profile in this app context&quot; — a narrow existence check, not a general lookup. <code>exists</code> is false for a member whose access to this context has been suspended, not only for a member who was never granted it. The answer is scoped to the <code>contextId</code> you supply: it does not reveal whether the email exists elsewhere in your tenant or account, only whether it belongs to an active member of the named context. Returns <code>{exists, userId, status}</code> — never the full user record — so a caller asking &quot;does X exist&quot; cannot receive that user's payload/schema binding/etc. as a side effect. Useful for resolving an email you were handed (for example, by an org-admin adding an existing member to another org) to a <code>userId</code>, without paging through the full context membership. Requires the <code>users:r</code> scope.
-                                       */
-                                      public VectrosApiHttpResponse<UserExistsResponse> userExistsByEmail(
-                                          ) {
-                                        return userExistsByEmail(UserExistsByEmailRequest.builder().build());
-                                      }
-
-                                      /**
-                                       * Answers &quot;does a user with this email hold an ACTIVE access profile in this app context&quot; — a narrow existence check, not a general lookup. <code>exists</code> is false for a member whose access to this context has been suspended, not only for a member who was never granted it. The answer is scoped to the <code>contextId</code> you supply: it does not reveal whether the email exists elsewhere in your tenant or account, only whether it belongs to an active member of the named context. Returns <code>{exists, userId, status}</code> — never the full user record — so a caller asking &quot;does X exist&quot; cannot receive that user's payload/schema binding/etc. as a side effect. Useful for resolving an email you were handed (for example, by an org-admin adding an existing member to another org) to a <code>userId</code>, without paging through the full context membership. Requires the <code>users:r</code> scope.
-                                       */
-                                      public VectrosApiHttpResponse<UserExistsResponse> userExistsByEmail(
-                                          RequestOptions requestOptions) {
-                                        return userExistsByEmail(UserExistsByEmailRequest.builder().build(),requestOptions);
                                       }
 
                                       /**
@@ -1553,12 +1648,8 @@ public class RawIdentityClient {
                                           RequestOptions requestOptions) {
                                         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                                          .addPathSegments("v1/users/exists-by-email");if (request.getEmail().isPresent()) {
-                                            QueryStringMapper.addQueryParameter(httpUrl, "email", request.getEmail().get(), false);
-                                          }
-                                          if (request.getContextId().isPresent()) {
-                                            QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
-                                          }
+                                          .addPathSegments("v1/users/exists-by-email");QueryStringMapper.addQueryParameter(httpUrl, "email", request.getEmail(), false);
+                                          QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId(), false);
                                           if (requestOptions != null) {
                                             requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                               httpUrl.addQueryParameter(_key, _value);
@@ -1573,6 +1664,9 @@ public class RawIdentityClient {
                                           OkHttpClient client = clientOptions.httpClient();
                                           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                             client = clientOptions.httpClientWithTimeout(requestOptions);
+                                          }
+                                          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                                           }
                                           try (Response response = client.newCall(okhttpRequest).execute()) {
                                             ResponseBody responseBody = response.body();
@@ -1594,13 +1688,16 @@ public class RawIdentityClient {
                                             Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                                             throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
                                           }
+                                          catch (JsonProcessingException e) {
+                                            throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                                          }
                                           catch (IOException e) {
                                             throw new VectrosApiException("Network error executing HTTP request", e);
                                           }
                                         }
 
                                         /**
-                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
                                          */
                                         public VectrosApiHttpResponse<ModelDataVersionPage> getUserVersions(
                                             String id) {
@@ -1608,7 +1705,7 @@ public class RawIdentityClient {
                                         }
 
                                         /**
-                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
                                          */
                                         public VectrosApiHttpResponse<ModelDataVersionPage> getUserVersions(
                                             String id, RequestOptions requestOptions) {
@@ -1616,7 +1713,7 @@ public class RawIdentityClient {
                                         }
 
                                         /**
-                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
                                          */
                                         public VectrosApiHttpResponse<ModelDataVersionPage> getUserVersions(
                                             String id, GetUserVersionsRequest request) {
@@ -1624,7 +1721,7 @@ public class RawIdentityClient {
                                         }
 
                                         /**
-                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
                                          */
                                         public VectrosApiHttpResponse<ModelDataVersionPage> getUserVersions(
                                             String id, GetUserVersionsRequest request,
@@ -1632,7 +1729,7 @@ public class RawIdentityClient {
                                           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                             .addPathSegments("v1/users")
-                                            .addPathSegment(id)
+                                            .addPathSegment(PathSegments.validate(id))
                                             .addPathSegments("versions");if (request.getStartFrom().isPresent()) {
                                               QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
                                             }
@@ -1650,6 +1747,9 @@ public class RawIdentityClient {
                                             OkHttpClient client = clientOptions.httpClient();
                                             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                               client = clientOptions.httpClientWithTimeout(requestOptions);
+                                            }
+                                            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                                             }
                                             try (Response response = client.newCall(okhttpRequest).execute()) {
                                               ResponseBody responseBody = response.body();
@@ -1669,6 +1769,9 @@ public class RawIdentityClient {
                                               }
                                               Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                                               throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                                            }
+                                            catch (JsonProcessingException e) {
+                                              throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                                             }
                                             catch (IOException e) {
                                               throw new VectrosApiException("Network error executing HTTP request", e);

@@ -6,6 +6,7 @@ package ai.vectros.resources.folders;
 
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.VectrosApiHttpResponse;
 import ai.vectros.resources.folders.requests.CreateFolderRequest;
 import ai.vectros.resources.folders.requests.DeleteFolderRequest;
 import ai.vectros.resources.folders.requests.GetFolderRequest;
@@ -42,21 +43,42 @@ public class AsyncFoldersClient {
    * Returns a paginated list of your folders. Pass <code>parentFolderId</code> to list the direct children of a specific folder (tree navigation); omit it for a flat list across your account. You can also filter by owner using <code>userId</code> or <code>scope</code>. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>folders:r</code> scope.
    */
   public CompletableFuture<FolderPage> listFolders() {
-    return this.rawClient.listFolders().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderPage>> rawFuture = this.rawClient.listFolders();
+    CompletableFuture<FolderPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of your folders. Pass <code>parentFolderId</code> to list the direct children of a specific folder (tree navigation); omit it for a flat list across your account. You can also filter by owner using <code>userId</code> or <code>scope</code>. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>folders:r</code> scope.
    */
   public CompletableFuture<FolderPage> listFolders(RequestOptions requestOptions) {
-    return this.rawClient.listFolders(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderPage>> rawFuture = this.rawClient.listFolders(requestOptions);
+    CompletableFuture<FolderPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of your folders. Pass <code>parentFolderId</code> to list the direct children of a specific folder (tree navigation); omit it for a flat list across your account. You can also filter by owner using <code>userId</code> or <code>scope</code>. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>folders:r</code> scope.
    */
   public CompletableFuture<FolderPage> listFolders(ListFoldersRequest request) {
-    return this.rawClient.listFolders(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderPage>> rawFuture = this.rawClient.listFolders(request);
+    CompletableFuture<FolderPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -64,14 +86,28 @@ public class AsyncFoldersClient {
    */
   public CompletableFuture<FolderPage> listFolders(ListFoldersRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.listFolders(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderPage>> rawFuture = this.rawClient.listFolders(request, requestOptions);
+    CompletableFuture<FolderPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Creates a folder to organize your documents and records. If <code>parentFolderId</code> is omitted, the folder is created under your context's default root folder. Folder creation is idempotent by (slug + parent): if a folder with the same slug already exists under the same parent, that existing folder is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing folder was returned) tells the two apart. To overwrite an existing folder's mutable fields instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>folders:u</code> scope). Requires the <code>folders:c</code> scope to create. Being returned the existing folder on a collision is a read of that folder's data and additionally requires the <code>folders:r</code> scope — a credential holding <code>folders:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the folder.
    */
   public CompletableFuture<FolderResponse> createFolder(FolderRequest body) {
-    return this.rawClient.createFolder(body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderResponse>> rawFuture = this.rawClient.createFolder(body);
+    CompletableFuture<FolderResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -79,14 +115,28 @@ public class AsyncFoldersClient {
    */
   public CompletableFuture<FolderResponse> createFolder(FolderRequest body,
       RequestOptions requestOptions) {
-    return this.rawClient.createFolder(body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderResponse>> rawFuture = this.rawClient.createFolder(body, requestOptions);
+    CompletableFuture<FolderResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Creates a folder to organize your documents and records. If <code>parentFolderId</code> is omitted, the folder is created under your context's default root folder. Folder creation is idempotent by (slug + parent): if a folder with the same slug already exists under the same parent, that existing folder is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing folder was returned) tells the two apart. To overwrite an existing folder's mutable fields instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>folders:u</code> scope). Requires the <code>folders:c</code> scope to create. Being returned the existing folder on a collision is a read of that folder's data and additionally requires the <code>folders:r</code> scope — a credential holding <code>folders:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the folder.
    */
   public CompletableFuture<FolderResponse> createFolder(CreateFolderRequest request) {
-    return this.rawClient.createFolder(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderResponse>> rawFuture = this.rawClient.createFolder(request);
+    CompletableFuture<FolderResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -94,28 +144,56 @@ public class AsyncFoldersClient {
    */
   public CompletableFuture<FolderResponse> createFolder(CreateFolderRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.createFolder(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderResponse>> rawFuture = this.rawClient.createFolder(request, requestOptions);
+    CompletableFuture<FolderResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single folder by its ID. Requires the <code>folders:r</code> scope.
    */
   public CompletableFuture<FolderResponse> getFolder(String id) {
-    return this.rawClient.getFolder(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderResponse>> rawFuture = this.rawClient.getFolder(id);
+    CompletableFuture<FolderResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single folder by its ID. Requires the <code>folders:r</code> scope.
    */
   public CompletableFuture<FolderResponse> getFolder(String id, RequestOptions requestOptions) {
-    return this.rawClient.getFolder(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderResponse>> rawFuture = this.rawClient.getFolder(id, requestOptions);
+    CompletableFuture<FolderResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single folder by its ID. Requires the <code>folders:r</code> scope.
    */
   public CompletableFuture<FolderResponse> getFolder(String id, GetFolderRequest request) {
-    return this.rawClient.getFolder(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderResponse>> rawFuture = this.rawClient.getFolder(id, request);
+    CompletableFuture<FolderResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -123,14 +201,28 @@ public class AsyncFoldersClient {
    */
   public CompletableFuture<FolderResponse> getFolder(String id, GetFolderRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.getFolder(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderResponse>> rawFuture = this.rawClient.getFolder(id, request, requestOptions);
+    CompletableFuture<FolderResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Replaces a folder's name and description. Omitted fields are preserved (a null does not clear a field). The slug and parent folder are immutable and cannot be changed here. Requires the <code>folders:u</code> scope.
    */
   public CompletableFuture<FolderResponse> updateFolder(String id, UpdateFolderRequest request) {
-    return this.rawClient.updateFolder(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderResponse>> rawFuture = this.rawClient.updateFolder(id, request);
+    CompletableFuture<FolderResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -138,28 +230,56 @@ public class AsyncFoldersClient {
    */
   public CompletableFuture<FolderResponse> updateFolder(String id, UpdateFolderRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.updateFolder(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderResponse>> rawFuture = this.rawClient.updateFolder(id, request, requestOptions);
+    CompletableFuture<FolderResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Permanently deletes a folder. The folder must be empty — it must contain no documents, no records, and no sub-folders — and must not be protected. Your context's root folder is protected and cannot be deleted. Requires the <code>folders:d</code> scope.
    */
   public CompletableFuture<Void> deleteFolder(String id) {
-    return this.rawClient.deleteFolder(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteFolder(id);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Permanently deletes a folder. The folder must be empty — it must contain no documents, no records, and no sub-folders — and must not be protected. Your context's root folder is protected and cannot be deleted. Requires the <code>folders:d</code> scope.
    */
   public CompletableFuture<Void> deleteFolder(String id, RequestOptions requestOptions) {
-    return this.rawClient.deleteFolder(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteFolder(id, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Permanently deletes a folder. The folder must be empty — it must contain no documents, no records, and no sub-folders — and must not be protected. Your context's root folder is protected and cannot be deleted. Requires the <code>folders:d</code> scope.
    */
   public CompletableFuture<Void> deleteFolder(String id, DeleteFolderRequest request) {
-    return this.rawClient.deleteFolder(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteFolder(id, request);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -167,52 +287,101 @@ public class AsyncFoldersClient {
    */
   public CompletableFuture<Void> deleteFolder(String id, DeleteFolderRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.deleteFolder(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteFolder(id, request, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Partially updates a folder using an RFC 7386 JSON Merge Patch. The <code>name</code>, <code>description</code>, and ownership fields (<code>userId</code>, <code>scopes</code>) are applied when present and left unchanged when omitted; sending any of these as null is rejected, because clearing a field is not supported (omit it instead). <code>slug</code> and <code>parentFolderId</code> are immutable — a folder cannot be re-slugged or moved via the API — and the request is rejected if either is present. Pass <code>expectedVersion</code> for optimistic concurrency (you get a 409 if the folder changed since you last read it). Requires the <code>folders:u</code> scope.
+   * Partially updates a folder using an RFC 7386 JSON Merge Patch. The <code>name</code>, <code>description</code>, and ownership fields (<code>userId</code>, <code>scopes</code>) are applied when present and left unchanged when omitted; sending any of these as null is rejected, because clearing a field is not supported (omit it instead). Any other field except <code>expectedVersion</code> is rejected: <code>slug</code> and <code>parentFolderId</code>, which are immutable (a folder cannot be re-slugged or moved via the API), and the fields only a response carries, such as <code>id</code> and <code>version</code>. Pass <code>expectedVersion</code> for optimistic concurrency (you get a 409 if the folder changed since you last read it). Requires the <code>folders:u</code> scope.
    */
   public CompletableFuture<FolderResponse> patchFolder(String id, PatchFolderRequest request) {
-    return this.rawClient.patchFolder(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderResponse>> rawFuture = this.rawClient.patchFolder(id, request);
+    CompletableFuture<FolderResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Partially updates a folder using an RFC 7386 JSON Merge Patch. The <code>name</code>, <code>description</code>, and ownership fields (<code>userId</code>, <code>scopes</code>) are applied when present and left unchanged when omitted; sending any of these as null is rejected, because clearing a field is not supported (omit it instead). <code>slug</code> and <code>parentFolderId</code> are immutable — a folder cannot be re-slugged or moved via the API — and the request is rejected if either is present. Pass <code>expectedVersion</code> for optimistic concurrency (you get a 409 if the folder changed since you last read it). Requires the <code>folders:u</code> scope.
+   * Partially updates a folder using an RFC 7386 JSON Merge Patch. The <code>name</code>, <code>description</code>, and ownership fields (<code>userId</code>, <code>scopes</code>) are applied when present and left unchanged when omitted; sending any of these as null is rejected, because clearing a field is not supported (omit it instead). Any other field except <code>expectedVersion</code> is rejected: <code>slug</code> and <code>parentFolderId</code>, which are immutable (a folder cannot be re-slugged or moved via the API), and the fields only a response carries, such as <code>id</code> and <code>version</code>. Pass <code>expectedVersion</code> for optimistic concurrency (you get a 409 if the folder changed since you last read it). Requires the <code>folders:u</code> scope.
    */
   public CompletableFuture<FolderResponse> patchFolder(String id, PatchFolderRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.patchFolder(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FolderResponse>> rawFuture = this.rawClient.patchFolder(id, request, requestOptions);
+    CompletableFuture<FolderResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes (create, update, and delete events) for a folder, newest first. Folder version history is always recorded; there is no setting to turn it off. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>folders:r</code> scope.
+   * Returns the audit trail of changes (create, update, and delete events) for a folder, newest first. Folder version history is always recorded; there is no setting to turn it off. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>folders:r</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type.
    */
   public CompletableFuture<ModelDataVersionPage> getFolderVersions(String id) {
-    return this.rawClient.getFolderVersions(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getFolderVersions(id);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes (create, update, and delete events) for a folder, newest first. Folder version history is always recorded; there is no setting to turn it off. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>folders:r</code> scope.
+   * Returns the audit trail of changes (create, update, and delete events) for a folder, newest first. Folder version history is always recorded; there is no setting to turn it off. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>folders:r</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type.
    */
   public CompletableFuture<ModelDataVersionPage> getFolderVersions(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getFolderVersions(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getFolderVersions(id, requestOptions);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes (create, update, and delete events) for a folder, newest first. Folder version history is always recorded; there is no setting to turn it off. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>folders:r</code> scope.
+   * Returns the audit trail of changes (create, update, and delete events) for a folder, newest first. Folder version history is always recorded; there is no setting to turn it off. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>folders:r</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type.
    */
   public CompletableFuture<ModelDataVersionPage> getFolderVersions(String id,
       GetFolderVersionsRequest request) {
-    return this.rawClient.getFolderVersions(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getFolderVersions(id, request);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes (create, update, and delete events) for a folder, newest first. Folder version history is always recorded; there is no setting to turn it off. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>folders:r</code> scope.
+   * Returns the audit trail of changes (create, update, and delete events) for a folder, newest first. Folder version history is always recorded; there is no setting to turn it off. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>folders:r</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type.
    */
   public CompletableFuture<ModelDataVersionPage> getFolderVersions(String id,
       GetFolderVersionsRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getFolderVersions(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getFolderVersions(id, request, requestOptions);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 }

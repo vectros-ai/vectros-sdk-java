@@ -146,7 +146,6 @@ public final class RenderHintDef {
 
     private Optional<Boolean> displayField = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -266,6 +265,14 @@ public final class RenderHintDef {
 
     public RenderHintDef build() {
       return new RenderHintDef(label, widget, order, section, helpText, displayField, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("label") || key.equalsIgnoreCase("widget") || key.equalsIgnoreCase("order") || key.equalsIgnoreCase("section") || key.equalsIgnoreCase("helpText") || key.equalsIgnoreCase("displayField")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

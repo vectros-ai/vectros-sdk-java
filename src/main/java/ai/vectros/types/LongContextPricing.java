@@ -142,7 +142,6 @@ public final class LongContextPricing {
 
     private RegionRates us;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -159,7 +158,6 @@ public final class LongContextPricing {
 
     /**
      * <p>A request whose prompt is longer than this many tokens is charged these rates.</p>
-     * <p>A request whose prompt is longer than this many tokens is charged these rates.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -170,7 +168,6 @@ public final class LongContextPricing {
     }
 
     /**
-     * <p>How many times the standard rates these rates are (applied to input and output alike).</p>
      * <p>How many times the standard rates these rates are (applied to input and output alike).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -198,6 +195,14 @@ public final class LongContextPricing {
     @java.lang.Override
     public LongContextPricing build() {
       return new LongContextPricing(promptTokensOver, multiplier, base, us, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("promptTokensOver") || key.equalsIgnoreCase("multiplier") || key.equalsIgnoreCase("base") || key.equalsIgnoreCase("us")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

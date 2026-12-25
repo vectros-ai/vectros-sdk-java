@@ -259,7 +259,6 @@ public final class IdentityLookupRequest {
 
     private Optional<String> value = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -281,7 +280,6 @@ public final class IdentityLookupRequest {
 
     /**
      * <p>The identity schema type whose lookup fields you are querying (for example, <code>person_v1</code>).</p>
-     * <p>The identity schema type whose lookup fields you are querying (for example, <code>person_v1</code>).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -292,7 +290,6 @@ public final class IdentityLookupRequest {
     }
 
     /**
-     * <p>Name of the lookup field declared on the schema. For a field marked sensitive, this body variant is required (the GET variant rejects looking up by a sensitive value).</p>
      * <p>Name of the lookup field declared on the schema. For a field marked sensitive, this body variant is required (the GET variant rejects looking up by a sensitive value).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -467,6 +464,14 @@ public final class IdentityLookupRequest {
     @java.lang.Override
     public IdentityLookupRequest build() {
       return new IdentityLookupRequest(type, field, value, from, to, prefix, startFrom, limit, order, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("type") || key.equalsIgnoreCase("field") || key.equalsIgnoreCase("value") || key.equalsIgnoreCase("from") || key.equalsIgnoreCase("to") || key.equalsIgnoreCase("prefix") || key.equalsIgnoreCase("startFrom") || key.equalsIgnoreCase("limit") || key.equalsIgnoreCase("order")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

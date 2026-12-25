@@ -158,7 +158,6 @@ public final class DocumentMedia {
 
     private Optional<String> takenDown = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -296,6 +295,14 @@ public final class DocumentMedia {
 
     public DocumentMedia build() {
       return new DocumentMedia(state, desired, width, height, url, rejectReason, takenDown, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("state") || key.equalsIgnoreCase("desired") || key.equalsIgnoreCase("width") || key.equalsIgnoreCase("height") || key.equalsIgnoreCase("url") || key.equalsIgnoreCase("rejectReason") || key.equalsIgnoreCase("takenDown")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

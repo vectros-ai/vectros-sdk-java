@@ -93,7 +93,7 @@ public final class AccessProfileResponse {
   }
 
   /**
-   * @return Opaque identifier for this profile. Also serves as the pagination cursor.
+   * @return Opaque identifier for this profile. To page through the list, pass a page's <code>nextCursor</code> as <code>startFrom</code>, not this value.
    */
   @JsonProperty("id")
   public Optional<String> getId() {
@@ -149,7 +149,7 @@ public final class AccessProfileResponse {
   }
 
   /**
-   * @return Which values, per <code>scope:&lt;namespace&gt;</code>, a holder of this profile may assume via <code>POST /v1/auth/token/assume</code>. Only meaningful when <code>scopes</code> (not <code>roleId</code>) is set — see <code>assumable</code>'s own request-field doc. Absent when the profile grants no assumption of anything (the common case, and always the case for a role-referencing profile — the grant lives on the Role instead).
+   * @return Which values, per <code>scope:&lt;namespace&gt;</code>, a holder of this profile may assume via <code>POST /v1/auth/token/assume</code>. Only meaningful when <code>scopes</code> (not <code>roleIds</code>) is set — see <code>AccessProfileRequest.assumable</code>. Absent when the profile grants no assumption of anything (the common case, and always the case for a role-referencing profile — the grant lives on the Role instead).
    */
   @JsonProperty("assumable")
   public Optional<Map<String, Object>> getAssumable() {
@@ -189,7 +189,7 @@ public final class AccessProfileResponse {
   }
 
   /**
-   * @return Read-only IdP-asserted identity fields projected onto this profile, for the subset of golden identity claim names your app context declares via <code>identityProjectionClaims</code>. Updated each time this principal signs in to this app context through its identity provider, to the declared names the provider asserts at that sign-in: a changed value is updated, and a name no longer asserted is removed. A name your context stops declaring is left out of every read of the profile at once, for every principal, whether or not they sign in again (its version history, which records past states with every value redacted, is not narrowed). A declared name's value changes only at a sign-in: a principal who never signs in to this app context again keeps the values the profile was given for the names still declared. An invited member has none until they accept and sign in. It cannot be modified via PUT/PATCH on this endpoint (platform-write-only). Absent when your context declares no projection, when none of the declared names have a captured value for this principal, or before this principal's first successful sign-in. <strong>Returned to any caller who can read this profile at all (the same <code>profiles:r</code> grant this whole response is already gated behind) — it is NOT additionally gated the way <code>email</code> on this same response is.</strong> Declaring <code>identityProjectionClaims</code> is itself the opt-in control (requires your platform provisioning credential to set), so declare only names you intend every <code>profiles:r</code> holder in this context to see.
+   * @return Read-only IdP-asserted identity fields projected onto this profile, for the subset of identity claim names your app context declares via <code>identityProjectionClaims</code>. Updated each time this principal signs in to this app context through its identity provider, to the declared names the provider asserts at that sign-in: a changed value is updated, and a name no longer asserted is removed. A name your context stops declaring is left out of every read of the profile at once, for every principal, whether or not they sign in again (its version history, which records past states with every value redacted, is not narrowed). A declared name's value changes only at a sign-in: a principal who never signs in to this app context again keeps the values the profile was given for the names still declared. An invited member has none until they accept and sign in. It cannot be set or changed through this API. Absent when your context declares no projection, when none of the declared names have a captured value for this principal, or before this principal's first successful sign-in. <strong>Returned to any caller who can read this profile at all (the same <code>profiles:r</code> grant this whole response is already gated behind) — it is NOT additionally gated the way <code>email</code> on this same response is.</strong> Declaring <code>identityProjectionClaims</code> is itself the opt-in control (it takes a root API key or the provisioning capability to set), so declare only names you intend every <code>profiles:r</code> holder in this context to see.
    */
   @JsonProperty("identityProjection")
   public Optional<Map<String, Object>> getIdentityProjection() {
@@ -264,7 +264,6 @@ public final class AccessProfileResponse {
 
     private Optional<ScopeSizeResponse> scopeSize = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -307,7 +306,7 @@ public final class AccessProfileResponse {
     }
 
     /**
-     * <p>Opaque identifier for this profile. Also serves as the pagination cursor.</p>
+     * <p>Opaque identifier for this profile. To page through the list, pass a page's <code>nextCursor</code> as <code>startFrom</code>, not this value.</p>
      */
     @JsonSetter(
         value = "id",
@@ -426,7 +425,7 @@ public final class AccessProfileResponse {
     }
 
     /**
-     * <p>Which values, per <code>scope:&lt;namespace&gt;</code>, a holder of this profile may assume via <code>POST /v1/auth/token/assume</code>. Only meaningful when <code>scopes</code> (not <code>roleId</code>) is set — see <code>assumable</code>'s own request-field doc. Absent when the profile grants no assumption of anything (the common case, and always the case for a role-referencing profile — the grant lives on the Role instead).</p>
+     * <p>Which values, per <code>scope:&lt;namespace&gt;</code>, a holder of this profile may assume via <code>POST /v1/auth/token/assume</code>. Only meaningful when <code>scopes</code> (not <code>roleIds</code>) is set — see <code>AccessProfileRequest.assumable</code>. Absent when the profile grants no assumption of anything (the common case, and always the case for a role-referencing profile — the grant lives on the Role instead).</p>
      */
     @JsonSetter(
         value = "assumable",
@@ -511,7 +510,7 @@ public final class AccessProfileResponse {
     }
 
     /**
-     * <p>Read-only IdP-asserted identity fields projected onto this profile, for the subset of golden identity claim names your app context declares via <code>identityProjectionClaims</code>. Updated each time this principal signs in to this app context through its identity provider, to the declared names the provider asserts at that sign-in: a changed value is updated, and a name no longer asserted is removed. A name your context stops declaring is left out of every read of the profile at once, for every principal, whether or not they sign in again (its version history, which records past states with every value redacted, is not narrowed). A declared name's value changes only at a sign-in: a principal who never signs in to this app context again keeps the values the profile was given for the names still declared. An invited member has none until they accept and sign in. It cannot be modified via PUT/PATCH on this endpoint (platform-write-only). Absent when your context declares no projection, when none of the declared names have a captured value for this principal, or before this principal's first successful sign-in. <strong>Returned to any caller who can read this profile at all (the same <code>profiles:r</code> grant this whole response is already gated behind) — it is NOT additionally gated the way <code>email</code> on this same response is.</strong> Declaring <code>identityProjectionClaims</code> is itself the opt-in control (requires your platform provisioning credential to set), so declare only names you intend every <code>profiles:r</code> holder in this context to see.</p>
+     * <p>Read-only IdP-asserted identity fields projected onto this profile, for the subset of identity claim names your app context declares via <code>identityProjectionClaims</code>. Updated each time this principal signs in to this app context through its identity provider, to the declared names the provider asserts at that sign-in: a changed value is updated, and a name no longer asserted is removed. A name your context stops declaring is left out of every read of the profile at once, for every principal, whether or not they sign in again (its version history, which records past states with every value redacted, is not narrowed). A declared name's value changes only at a sign-in: a principal who never signs in to this app context again keeps the values the profile was given for the names still declared. An invited member has none until they accept and sign in. It cannot be set or changed through this API. Absent when your context declares no projection, when none of the declared names have a captured value for this principal, or before this principal's first successful sign-in. <strong>Returned to any caller who can read this profile at all (the same <code>profiles:r</code> grant this whole response is already gated behind) — it is NOT additionally gated the way <code>email</code> on this same response is.</strong> Declaring <code>identityProjectionClaims</code> is itself the opt-in control (it takes a root API key or the provisioning capability to set), so declare only names you intend every <code>profiles:r</code> holder in this context to see.</p>
      */
     @JsonSetter(
         value = "identityProjection",
@@ -543,6 +542,14 @@ public final class AccessProfileResponse {
 
     public AccessProfileResponse build() {
       return new AccessProfileResponse(created, id, contextId, principalId, scopes, roleIds, roleId, identityOverrides, assumable, status, createdAt, lastModified, email, identityProjection, scopeSize, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("principalId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("roleIds") || key.equalsIgnoreCase("roleId") || key.equalsIgnoreCase("identityOverrides") || key.equalsIgnoreCase("assumable") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("lastModified") || key.equalsIgnoreCase("email") || key.equalsIgnoreCase("identityProjection") || key.equalsIgnoreCase("scopeSize")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

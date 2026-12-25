@@ -133,7 +133,6 @@ public final class CacheRates {
 
     private double write1H;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -149,7 +148,6 @@ public final class CacheRates {
 
     /**
      * <p>Credits charged per 1K input tokens read from the prompt cache.</p>
-     * <p>Credits charged per 1K input tokens read from the prompt cache.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -161,7 +159,6 @@ public final class CacheRates {
 
     /**
      * <p>Credits charged per 1K input tokens written to the prompt cache with a 5-minute lifetime.</p>
-     * <p>Credits charged per 1K input tokens written to the prompt cache with a 5-minute lifetime.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -172,7 +169,6 @@ public final class CacheRates {
     }
 
     /**
-     * <p>Credits charged per 1K input tokens written to the prompt cache with a 1-hour lifetime.</p>
      * <p>Credits charged per 1K input tokens written to the prompt cache with a 1-hour lifetime.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -186,6 +182,14 @@ public final class CacheRates {
     @java.lang.Override
     public CacheRates build() {
       return new CacheRates(read, write5M, write1H, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("read") || key.equalsIgnoreCase("write5m") || key.equalsIgnoreCase("write1h")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

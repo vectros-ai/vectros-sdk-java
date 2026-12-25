@@ -6,6 +6,7 @@ package ai.vectros.resources.search;
 
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.VectrosApiHttpResponse;
 import ai.vectros.resources.search.requests.SearchRequest;
 import ai.vectros.types.SearchResponse;
 import java.util.concurrent.CompletableFuture;
@@ -31,21 +32,42 @@ public class AsyncSearchClient {
    * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>Document</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
    */
   public CompletableFuture<SearchResponse> content() {
-    return this.rawClient.content().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SearchResponse>> rawFuture = this.rawClient.content();
+    CompletableFuture<SearchResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>Document</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
    */
   public CompletableFuture<SearchResponse> content(RequestOptions requestOptions) {
-    return this.rawClient.content(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SearchResponse>> rawFuture = this.rawClient.content(requestOptions);
+    CompletableFuture<SearchResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Runs a hybrid, semantic, or text search across the content you have indexed. By default it returns both documents and records in a single unified result set; pass <code>contentTypes</code> to narrow the results (for example <code>[&quot;documents&quot;]</code>). Each result carries a <code>sourceType</code> discriminator (<code>Document</code> or <code>GenericRecord</code>) so you can branch on the type. Requires the <code>search:r</code> scope.
    */
   public CompletableFuture<SearchResponse> content(SearchRequest request) {
-    return this.rawClient.content(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SearchResponse>> rawFuture = this.rawClient.content(request);
+    CompletableFuture<SearchResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -53,6 +75,13 @@ public class AsyncSearchClient {
    */
   public CompletableFuture<SearchResponse> content(SearchRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.content(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SearchResponse>> rawFuture = this.rawClient.content(request, requestOptions);
+    CompletableFuture<SearchResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 }

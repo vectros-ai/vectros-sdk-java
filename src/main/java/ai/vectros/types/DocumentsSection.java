@@ -117,7 +117,6 @@ public final class DocumentsSection {
 
     private Optional<StorageEntry> primaryStorageBytes = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -204,6 +203,14 @@ public final class DocumentsSection {
 
     public DocumentsSection build() {
       return new DocumentsSection(ingest, secondaryStorageBytes, downloads, writes, primaryStorageBytes, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("ingest") || key.equalsIgnoreCase("secondaryStorageBytes") || key.equalsIgnoreCase("downloads") || key.equalsIgnoreCase("writes") || key.equalsIgnoreCase("primaryStorageBytes")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

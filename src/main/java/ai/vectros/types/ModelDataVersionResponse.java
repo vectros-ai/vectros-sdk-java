@@ -28,7 +28,7 @@ import java.util.Optional;
 public final class ModelDataVersionResponse {
   private final Optional<String> id;
 
-  private final Optional<ModelDataVersionResponseChangeType> changeType;
+  private final Optional<String> changeType;
 
   private final Optional<String> previousContent;
 
@@ -46,9 +46,9 @@ public final class ModelDataVersionResponse {
 
   private final Map<String, Object> additionalProperties;
 
-  private ModelDataVersionResponse(Optional<String> id,
-      Optional<ModelDataVersionResponseChangeType> changeType, Optional<String> previousContent,
-      Optional<Long> previousVersion, Optional<String> changeReason, Optional<String> changedBy,
+  private ModelDataVersionResponse(Optional<String> id, Optional<String> changeType,
+      Optional<String> previousContent, Optional<Long> previousVersion,
+      Optional<String> changeReason, Optional<String> changedBy,
       Optional<ActingViaResponse> actingVia, Optional<String> createdAt,
       Optional<ModelChanges> changedFields, Map<String, Object> additionalProperties) {
     this.id = id;
@@ -75,7 +75,7 @@ public final class ModelDataVersionResponse {
    * @return The kind of change this entry records: CREATE for the initial creation, UPDATE for a mutation, DELETE for a deletion.
    */
   @JsonProperty("changeType")
-  public Optional<ModelDataVersionResponseChangeType> getChangeType() {
+  public Optional<String> getChangeType() {
     return changeType;
   }
 
@@ -164,7 +164,7 @@ public final class ModelDataVersionResponse {
   public static final class Builder {
     private Optional<String> id = Optional.empty();
 
-    private Optional<ModelDataVersionResponseChangeType> changeType = Optional.empty();
+    private Optional<String> changeType = Optional.empty();
 
     private Optional<String> previousContent = Optional.empty();
 
@@ -180,7 +180,6 @@ public final class ModelDataVersionResponse {
 
     private Optional<ModelChanges> changedFields = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -223,12 +222,12 @@ public final class ModelDataVersionResponse {
         value = "changeType",
         nulls = Nulls.SKIP
     )
-    public Builder changeType(Optional<ModelDataVersionResponseChangeType> changeType) {
+    public Builder changeType(Optional<String> changeType) {
       this.changeType = changeType;
       return this;
     }
 
-    public Builder changeType(ModelDataVersionResponseChangeType changeType) {
+    public Builder changeType(String changeType) {
       this.changeType = Optional.ofNullable(changeType);
       return this;
     }
@@ -348,6 +347,14 @@ public final class ModelDataVersionResponse {
 
     public ModelDataVersionResponse build() {
       return new ModelDataVersionResponse(id, changeType, previousContent, previousVersion, changeReason, changedBy, actingVia, createdAt, changedFields, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("changeType") || key.equalsIgnoreCase("previousContent") || key.equalsIgnoreCase("previousVersion") || key.equalsIgnoreCase("changeReason") || key.equalsIgnoreCase("changedBy") || key.equalsIgnoreCase("actingVia") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("changedFields")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

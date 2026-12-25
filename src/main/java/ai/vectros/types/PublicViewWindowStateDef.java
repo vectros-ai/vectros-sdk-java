@@ -26,14 +26,14 @@ import java.util.Optional;
     builder = PublicViewWindowStateDef.Builder.class
 )
 public final class PublicViewWindowStateDef {
-  private final Optional<PublicViewWindowStateDefStatus> status;
+  private final Optional<String> status;
 
   private final Optional<Boolean> stoppedAtLimit;
 
   private final Map<String, Object> additionalProperties;
 
-  private PublicViewWindowStateDef(Optional<PublicViewWindowStateDefStatus> status,
-      Optional<Boolean> stoppedAtLimit, Map<String, Object> additionalProperties) {
+  private PublicViewWindowStateDef(Optional<String> status, Optional<Boolean> stoppedAtLimit,
+      Map<String, Object> additionalProperties) {
     this.status = status;
     this.stoppedAtLimit = stoppedAtLimit;
     this.additionalProperties = additionalProperties;
@@ -43,7 +43,7 @@ public final class PublicViewWindowStateDef {
    * @return <code>ready</code>: a public search can take <code>publishedAfter</code> and <code>publishedBefore</code>. <code>preparing</code>: the type's existing records are being re-indexed with their publish time in the background; until it finishes such a search answers <code>400</code> <code>PUBLIC_SEARCH_WINDOW_NOT_READY</code>. <code>unavailable</code>: it is not being prepared now; saving the schema starts the preparation again, and one stopped at the account's monthly credit limit (<code>stoppedAtLimit</code>) also continues when the next billing period starts.
    */
   @JsonProperty("status")
-  public Optional<PublicViewWindowStateDefStatus> getStatus() {
+  public Optional<String> getStatus() {
     return status;
   }
 
@@ -88,11 +88,10 @@ public final class PublicViewWindowStateDef {
       ignoreUnknown = true
   )
   public static final class Builder {
-    private Optional<PublicViewWindowStateDefStatus> status = Optional.empty();
+    private Optional<String> status = Optional.empty();
 
     private Optional<Boolean> stoppedAtLimit = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -111,12 +110,12 @@ public final class PublicViewWindowStateDef {
         value = "status",
         nulls = Nulls.SKIP
     )
-    public Builder status(Optional<PublicViewWindowStateDefStatus> status) {
+    public Builder status(Optional<String> status) {
       this.status = status;
       return this;
     }
 
-    public Builder status(PublicViewWindowStateDefStatus status) {
+    public Builder status(String status) {
       this.status = Optional.ofNullable(status);
       return this;
     }
@@ -140,6 +139,14 @@ public final class PublicViewWindowStateDef {
 
     public PublicViewWindowStateDef build() {
       return new PublicViewWindowStateDef(status, stoppedAtLimit, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("status") || key.equalsIgnoreCase("stoppedAtLimit")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

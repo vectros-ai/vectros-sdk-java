@@ -60,7 +60,7 @@ public final class BatchWriteResponse {
   }
 
   /**
-   * @return The number of items that failed (status <code>conflict</code>, <code>invalid</code>, <code>forbidden</code>, or <code>not_committed</code>). Together with <code>succeeded</code> this always accounts for every item you submitted.
+   * @return The number of items that failed (status <code>conflict</code>, <code>invalid</code>, <code>forbidden</code>, <code>not_committed</code>, or <code>not_attempted</code>). Together with <code>succeeded</code> this always accounts for every item you submitted.
    */
   @JsonProperty("failed")
   public Optional<Integer> getFailed() {
@@ -106,7 +106,6 @@ public final class BatchWriteResponse {
 
     private Optional<Integer> failed = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -154,7 +153,7 @@ public final class BatchWriteResponse {
     }
 
     /**
-     * <p>The number of items that failed (status <code>conflict</code>, <code>invalid</code>, <code>forbidden</code>, or <code>not_committed</code>). Together with <code>succeeded</code> this always accounts for every item you submitted.</p>
+     * <p>The number of items that failed (status <code>conflict</code>, <code>invalid</code>, <code>forbidden</code>, <code>not_committed</code>, or <code>not_attempted</code>). Together with <code>succeeded</code> this always accounts for every item you submitted.</p>
      */
     @JsonSetter(
         value = "failed",
@@ -172,6 +171,14 @@ public final class BatchWriteResponse {
 
     public BatchWriteResponse build() {
       return new BatchWriteResponse(results, succeeded, failed, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("results") || key.equalsIgnoreCase("succeeded") || key.equalsIgnoreCase("failed")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

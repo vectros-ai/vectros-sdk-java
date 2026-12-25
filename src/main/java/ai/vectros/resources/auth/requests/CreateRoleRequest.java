@@ -42,7 +42,7 @@ public final class CreateRoleRequest {
   }
 
   /**
-   * @return When <code>true</code>, if a role with the same <code>roleId</code> already exists its <code>name</code>, <code>description</code>, and <code>scopes</code> are updated to the submitted values instead of being returned unchanged. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.
+   * @return When <code>true</code>, if a role with the same <code>roleId</code> already exists its <code>name</code>, <code>description</code>, <code>scopes</code>, and <code>assumable</code> are updated to the submitted values instead of being returned unchanged; an omitted field keeps its existing value. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.
    */
   @JsonProperty("upsert")
   public Optional<Boolean> getUpsert() {
@@ -97,7 +97,7 @@ public final class CreateRoleRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>When <code>true</code>, if a role with the same <code>roleId</code> already exists its <code>name</code>, <code>description</code>, and <code>scopes</code> are updated to the submitted values instead of being returned unchanged. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.</p>
+     * <p>When <code>true</code>, if a role with the same <code>roleId</code> already exists its <code>name</code>, <code>description</code>, <code>scopes</code>, and <code>assumable</code> are updated to the submitted values instead of being returned unchanged; an omitted field keeps its existing value. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.</p>
      */
     _FinalStage upsert(Optional<Boolean> upsert);
 
@@ -112,7 +112,6 @@ public final class CreateRoleRequest {
 
     private Optional<Boolean> upsert = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -133,7 +132,7 @@ public final class CreateRoleRequest {
     }
 
     /**
-     * <p>When <code>true</code>, if a role with the same <code>roleId</code> already exists its <code>name</code>, <code>description</code>, and <code>scopes</code> are updated to the submitted values instead of being returned unchanged. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.</p>
+     * <p>When <code>true</code>, if a role with the same <code>roleId</code> already exists its <code>name</code>, <code>description</code>, <code>scopes</code>, and <code>assumable</code> are updated to the submitted values instead of being returned unchanged; an omitted field keeps its existing value. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -143,7 +142,7 @@ public final class CreateRoleRequest {
     }
 
     /**
-     * <p>When <code>true</code>, if a role with the same <code>roleId</code> already exists its <code>name</code>, <code>description</code>, and <code>scopes</code> are updated to the submitted values instead of being returned unchanged. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.</p>
+     * <p>When <code>true</code>, if a role with the same <code>roleId</code> already exists its <code>name</code>, <code>description</code>, <code>scopes</code>, and <code>assumable</code> are updated to the submitted values instead of being returned unchanged; an omitted field keeps its existing value. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -158,6 +157,14 @@ public final class CreateRoleRequest {
     @java.lang.Override
     public CreateRoleRequest build() {
       return new CreateRoleRequest(upsert, body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("upsert") || key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

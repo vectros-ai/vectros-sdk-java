@@ -4,10 +4,13 @@
 
 package ai.vectros.resources.compliance;
 
+import ai.vectros.core.BodyProperties;
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.MediaTypes;
 import ai.vectros.core.ObjectMappers;
+import ai.vectros.core.PathSegments;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.RetryInterceptor;
 import ai.vectros.core.VectrosApiApiException;
 import ai.vectros.core.VectrosApiException;
 import ai.vectros.core.VectrosApiHttpResponse;
@@ -19,15 +22,19 @@ import ai.vectros.errors.PaymentRequiredError;
 import ai.vectros.errors.ServiceUnavailableError;
 import ai.vectros.errors.TooManyRequestsError;
 import ai.vectros.resources.compliance.requests.CancelSelfErasureRequest;
+import ai.vectros.resources.compliance.requests.DownloadSelfExportRequest;
 import ai.vectros.resources.compliance.requests.ErasureRequest;
 import ai.vectros.resources.compliance.requests.ExportRequest;
 import ai.vectros.resources.compliance.requests.GetErasureRequestRequest;
 import ai.vectros.resources.compliance.requests.GetExportRequest;
 import ai.vectros.resources.compliance.requests.GetSelfErasureRequest;
+import ai.vectros.resources.compliance.requests.GetSelfExportRequest;
 import ai.vectros.types.ErasureRequestResponse;
 import ai.vectros.types.ExportRequestResponse;
 import ai.vectros.types.SelfErasureRequest;
 import ai.vectros.types.SelfErasureResponse;
+import ai.vectros.types.SelfExportRequest;
+import ai.vectros.types.SelfExportResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import java.io.IOException;
 import java.lang.Object;
@@ -53,7 +60,7 @@ public class AsyncRawComplianceClient {
   }
 
   /**
-   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. Rows co-owned with another owner scope or principal are kept; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
+   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
    */
   public CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> createErasureRequest(
       ErasureRequest request) {
@@ -61,7 +68,7 @@ public class AsyncRawComplianceClient {
   }
 
   /**
-   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. Rows co-owned with another owner scope or principal are kept; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
+   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
    */
   public CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> createErasureRequest(
       ErasureRequest request, RequestOptions requestOptions) {
@@ -74,7 +81,7 @@ public class AsyncRawComplianceClient {
       }
       RequestBody body;
       try {
-        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
       }
       catch(JsonProcessingException e) {
         throw new VectrosApiException("Failed to serialize request", e);
@@ -90,8 +97,10 @@ public class AsyncRawComplianceClient {
       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
         client = clientOptions.httpClientWithTimeout(requestOptions);
       }
+      okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
       CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> future = new CompletableFuture<>();
-      client.newCall(okhttpRequest).enqueue(new Callback() {
+      RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+      okhttpCall.enqueue(new Callback() {
         @Override
         public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
           try (ResponseBody responseBody = response.body()) {
@@ -108,6 +117,8 @@ public class AsyncRawComplianceClient {
                 return;
                 case 403:future.completeExceptionally(new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
                 return;
+                case 409:future.completeExceptionally(new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                return;
                 case 429:future.completeExceptionally(new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
                 return;
                 case 503:future.completeExceptionally(new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
@@ -121,6 +132,9 @@ public class AsyncRawComplianceClient {
             future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
             return;
           }
+          catch (JsonProcessingException e) {
+            future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+          }
           catch (IOException e) {
             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
           }
@@ -129,6 +143,11 @@ public class AsyncRawComplianceClient {
         @Override
         public void onFailure(@NotNull Call call, @NotNull IOException e) {
           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+        }
+      });
+      future.whenComplete((result_, throwable_) -> {
+        if (future.isCancelled()) {
+          okhttpCall.cancel();
         }
       });
       return future;
@@ -166,7 +185,7 @@ public class AsyncRawComplianceClient {
       HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
         .addPathSegments("v1/erasure-requests")
-        .addPathSegment(id);if (requestOptions != null) {
+        .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
           requestOptions.getQueryParameters().forEach((_key, _value) -> {
             httpUrl.addQueryParameter(_key, _value);
           } );
@@ -181,8 +200,12 @@ public class AsyncRawComplianceClient {
         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
           client = clientOptions.httpClientWithTimeout(requestOptions);
         }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+        }
         CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> future = new CompletableFuture<>();
-        client.newCall(okhttpRequest).enqueue(new Callback() {
+        RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+        okhttpCall.enqueue(new Callback() {
           @Override
           public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
             try (ResponseBody responseBody = response.body()) {
@@ -210,6 +233,9 @@ public class AsyncRawComplianceClient {
               future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
               return;
             }
+            catch (JsonProcessingException e) {
+              future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+            }
             catch (IOException e) {
               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
             }
@@ -220,18 +246,23 @@ public class AsyncRawComplianceClient {
             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
           }
         });
+        future.whenComplete((result_, throwable_) -> {
+          if (future.isCancelled()) {
+            okhttpCall.cancel();
+          }
+        });
         return future;
       }
 
       /**
-       * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Requires a root API key; a scoped credential is rejected with 403.
+       * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files and the text of documents created from text, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Optionally, <code>includeTypes</code> limits an export to the records and documents of the named record types; leave it out to export every type. Requires a root API key; a scoped credential is rejected with 403.
        */
       public CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> createExport() {
         return createExport(ExportRequest.builder().build());
       }
 
       /**
-       * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Requires a root API key; a scoped credential is rejected with 403.
+       * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files and the text of documents created from text, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Optionally, <code>includeTypes</code> limits an export to the records and documents of the named record types; leave it out to export every type. Requires a root API key; a scoped credential is rejected with 403.
        */
       public CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> createExport(
           RequestOptions requestOptions) {
@@ -239,7 +270,7 @@ public class AsyncRawComplianceClient {
       }
 
       /**
-       * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Requires a root API key; a scoped credential is rejected with 403.
+       * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files and the text of documents created from text, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Optionally, <code>includeTypes</code> limits an export to the records and documents of the named record types; leave it out to export every type. Requires a root API key; a scoped credential is rejected with 403.
        */
       public CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> createExport(
           ExportRequest request) {
@@ -247,7 +278,7 @@ public class AsyncRawComplianceClient {
       }
 
       /**
-       * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Requires a root API key; a scoped credential is rejected with 403.
+       * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files and the text of documents created from text, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Optionally, <code>includeTypes</code> limits an export to the records and documents of the named record types; leave it out to export every type. Requires a root API key; a scoped credential is rejected with 403.
        */
       public CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> createExport(
           ExportRequest request, RequestOptions requestOptions) {
@@ -260,7 +291,7 @@ public class AsyncRawComplianceClient {
           }
           RequestBody body;
           try {
-            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
           }
           catch(JsonProcessingException e) {
             throw new VectrosApiException("Failed to serialize request", e);
@@ -276,8 +307,12 @@ public class AsyncRawComplianceClient {
           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
             client = clientOptions.httpClientWithTimeout(requestOptions);
           }
+          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+          }
           CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> future = new CompletableFuture<>();
-          client.newCall(okhttpRequest).enqueue(new Callback() {
+          RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+          okhttpCall.enqueue(new Callback() {
             @Override
             public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
               try (ResponseBody responseBody = response.body()) {
@@ -309,6 +344,9 @@ public class AsyncRawComplianceClient {
                 future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                 return;
               }
+              catch (JsonProcessingException e) {
+                future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+              }
               catch (IOException e) {
                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
               }
@@ -317,6 +355,11 @@ public class AsyncRawComplianceClient {
             @Override
             public void onFailure(@NotNull Call call, @NotNull IOException e) {
               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+            }
+          });
+          future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+              okhttpCall.cancel();
             }
           });
           return future;
@@ -354,7 +397,7 @@ public class AsyncRawComplianceClient {
           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
             .addPathSegments("v1/admin/export")
-            .addPathSegment(id);if (requestOptions != null) {
+            .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
               requestOptions.getQueryParameters().forEach((_key, _value) -> {
                 httpUrl.addQueryParameter(_key, _value);
               } );
@@ -369,8 +412,12 @@ public class AsyncRawComplianceClient {
             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
               client = clientOptions.httpClientWithTimeout(requestOptions);
             }
+            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+            }
             CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> future = new CompletableFuture<>();
-            client.newCall(okhttpRequest).enqueue(new Callback() {
+            RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+            okhttpCall.enqueue(new Callback() {
               @Override
               public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                 try (ResponseBody responseBody = response.body()) {
@@ -398,6 +445,9 @@ public class AsyncRawComplianceClient {
                   future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                   return;
                 }
+                catch (JsonProcessingException e) {
+                  future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                }
                 catch (IOException e) {
                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                 }
@@ -406,6 +456,11 @@ public class AsyncRawComplianceClient {
               @Override
               public void onFailure(@NotNull Call call, @NotNull IOException e) {
                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+              }
+            });
+            future.whenComplete((result_, throwable_) -> {
+              if (future.isCancelled()) {
+                okhttpCall.cancel();
               }
             });
             return future;
@@ -427,7 +482,7 @@ public class AsyncRawComplianceClient {
             HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
               .addPathSegments("v1/me/erasure")
-              .addPathSegment(id)
+              .addPathSegment(PathSegments.validate(id))
               .addPathSegments("cancel");if (requestOptions != null) {
                 requestOptions.getQueryParameters().forEach((_key, _value) -> {
                   httpUrl.addQueryParameter(_key, _value);
@@ -435,7 +490,7 @@ public class AsyncRawComplianceClient {
               }
               RequestBody body;
               try {
-                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
               }
               catch(JsonProcessingException e) {
                 throw new VectrosApiException("Failed to serialize request", e);
@@ -451,8 +506,12 @@ public class AsyncRawComplianceClient {
               if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                 client = clientOptions.httpClientWithTimeout(requestOptions);
               }
+              if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+              }
               CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> future = new CompletableFuture<>();
-              client.newCall(okhttpRequest).enqueue(new Callback() {
+              RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+              okhttpCall.enqueue(new Callback() {
                 @Override
                 public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                   try (ResponseBody responseBody = response.body()) {
@@ -486,6 +545,9 @@ public class AsyncRawComplianceClient {
                     future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                     return;
                   }
+                  catch (JsonProcessingException e) {
+                    future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                  }
                   catch (IOException e) {
                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                   }
@@ -494,6 +556,11 @@ public class AsyncRawComplianceClient {
                 @Override
                 public void onFailure(@NotNull Call call, @NotNull IOException e) {
                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                }
+              });
+              future.whenComplete((result_, throwable_) -> {
+                if (future.isCancelled()) {
+                  okhttpCall.cancel();
                 }
               });
               return future;
@@ -529,8 +596,12 @@ public class AsyncRawComplianceClient {
                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                   client = clientOptions.httpClientWithTimeout(requestOptions);
                 }
+                if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                  okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                }
                 CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> future = new CompletableFuture<>();
-                client.newCall(okhttpRequest).enqueue(new Callback() {
+                RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                okhttpCall.enqueue(new Callback() {
                   @Override
                   public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                     try (ResponseBody responseBody = response.body()) {
@@ -558,6 +629,9 @@ public class AsyncRawComplianceClient {
                       future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                       return;
                     }
+                    catch (JsonProcessingException e) {
+                      future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                    }
                     catch (IOException e) {
                       future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                     }
@@ -566,6 +640,11 @@ public class AsyncRawComplianceClient {
                   @Override
                   public void onFailure(@NotNull Call call, @NotNull IOException e) {
                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                  }
+                });
+                future.whenComplete((result_, throwable_) -> {
+                  if (future.isCancelled()) {
+                    okhttpCall.cancel();
                   }
                 });
                 return future;
@@ -593,7 +672,7 @@ public class AsyncRawComplianceClient {
                   }
                   RequestBody body;
                   try {
-                    body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                    body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                   }
                   catch(JsonProcessingException e) {
                     throw new VectrosApiException("Failed to serialize request", e);
@@ -609,8 +688,10 @@ public class AsyncRawComplianceClient {
                   if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                     client = clientOptions.httpClientWithTimeout(requestOptions);
                   }
+                  okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
                   CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> future = new CompletableFuture<>();
-                  client.newCall(okhttpRequest).enqueue(new Callback() {
+                  RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                  okhttpCall.enqueue(new Callback() {
                     @Override
                     public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                       try (ResponseBody responseBody = response.body()) {
@@ -642,6 +723,9 @@ public class AsyncRawComplianceClient {
                         future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                         return;
                       }
+                      catch (JsonProcessingException e) {
+                        future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                      }
                       catch (IOException e) {
                         future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                       }
@@ -650,6 +734,11 @@ public class AsyncRawComplianceClient {
                     @Override
                     public void onFailure(@NotNull Call call, @NotNull IOException e) {
                       future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                    }
+                  });
+                  future.whenComplete((result_, throwable_) -> {
+                    if (future.isCancelled()) {
+                      okhttpCall.cancel();
                     }
                   });
                   return future;
@@ -687,7 +776,7 @@ public class AsyncRawComplianceClient {
                   HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                     .addPathSegments("v1/me/erasure")
-                    .addPathSegment(id);if (requestOptions != null) {
+                    .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
                       requestOptions.getQueryParameters().forEach((_key, _value) -> {
                         httpUrl.addQueryParameter(_key, _value);
                       } );
@@ -702,8 +791,12 @@ public class AsyncRawComplianceClient {
                     if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                       client = clientOptions.httpClientWithTimeout(requestOptions);
                     }
+                    if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                      okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                    }
                     CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> future = new CompletableFuture<>();
-                    client.newCall(okhttpRequest).enqueue(new Callback() {
+                    RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                    okhttpCall.enqueue(new Callback() {
                       @Override
                       public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                         try (ResponseBody responseBody = response.body()) {
@@ -731,6 +824,9 @@ public class AsyncRawComplianceClient {
                           future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                           return;
                         }
+                        catch (JsonProcessingException e) {
+                          future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                        }
                         catch (IOException e) {
                           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                         }
@@ -741,6 +837,391 @@ public class AsyncRawComplianceClient {
                         future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                       }
                     });
+                    future.whenComplete((result_, throwable_) -> {
+                      if (future.isCancelled()) {
+                        okhttpCall.cancel();
+                      }
+                    });
                     return future;
                   }
-                }
+
+                  /**
+                   * Returns links to the signed-in user's completed data export in this app: the manifest and each archive volume, valid for 5 minutes. Like starting the export, downloading it needs a fresh ID token proving the user just signed in (not the one that started the export), so an export cannot be collected with an API key alone; each download request needs its own. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+                   */
+                  public CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> downloadSelfExport(
+                      String id, DownloadSelfExportRequest request) {
+                    return downloadSelfExport(id,request,null);
+                  }
+
+                  /**
+                   * Returns links to the signed-in user's completed data export in this app: the manifest and each archive volume, valid for 5 minutes. Like starting the export, downloading it needs a fresh ID token proving the user just signed in (not the one that started the export), so an export cannot be collected with an API key alone; each download request needs its own. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+                   */
+                  public CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> downloadSelfExport(
+                      String id, DownloadSelfExportRequest request, RequestOptions requestOptions) {
+                    HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
+
+                      .addPathSegments("v1/me/export")
+                      .addPathSegment(PathSegments.validate(id))
+                      .addPathSegments("download");if (requestOptions != null) {
+                        requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                          httpUrl.addQueryParameter(_key, _value);
+                        } );
+                      }
+                      RequestBody body;
+                      try {
+                        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
+                      }
+                      catch(JsonProcessingException e) {
+                        throw new VectrosApiException("Failed to serialize request", e);
+                      }
+                      Request okhttpRequest = new Request.Builder()
+                        .url(httpUrl.build())
+                        .method("POST", body)
+                        .headers(Headers.of(clientOptions.headers(requestOptions)))
+                        .addHeader("Content-Type", "application/json")
+                        .addHeader("Accept", "application/json")
+                        .build();
+                      OkHttpClient client = clientOptions.httpClient();
+                      if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+                        client = clientOptions.httpClientWithTimeout(requestOptions);
+                      }
+                      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                      }
+                      CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> future = new CompletableFuture<>();
+                      RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                      okhttpCall.enqueue(new Callback() {
+                        @Override
+                        public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
+                          try (ResponseBody responseBody = response.body()) {
+                            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                            if (response.isSuccessful()) {
+                              future.complete(new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, SelfExportResponse.class), response));
+                              return;
+                            }
+                            try {
+                              switch (response.code()) {
+                                case 400:future.completeExceptionally(new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                return;
+                                case 402:future.completeExceptionally(new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                return;
+                                case 403:future.completeExceptionally(new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                return;
+                                case 404:future.completeExceptionally(new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                return;
+                                case 409:future.completeExceptionally(new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                return;
+                                case 429:future.completeExceptionally(new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                return;
+                                case 503:future.completeExceptionally(new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                return;
+                              }
+                            }
+                            catch (JsonProcessingException ignored) {
+                              // unable to map error response, throwing generic error
+                            }
+                            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+                            future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
+                            return;
+                          }
+                          catch (JsonProcessingException e) {
+                            future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                          }
+                          catch (IOException e) {
+                            future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                          }
+                        }
+
+                        @Override
+                        public void onFailure(@NotNull Call call, @NotNull IOException e) {
+                          future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                        }
+                      });
+                      future.whenComplete((result_, throwable_) -> {
+                        if (future.isCancelled()) {
+                          okhttpCall.cancel();
+                        }
+                      });
+                      return future;
+                    }
+
+                    /**
+                     * Returns the signed-in user's most recent data export in this app, in any status, so the app can show its progress and offer the download. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+                     */
+                    public CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> getLatestSelfExport(
+                        ) {
+                      return getLatestSelfExport(null);
+                    }
+
+                    /**
+                     * Returns the signed-in user's most recent data export in this app, in any status, so the app can show its progress and offer the download. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+                     */
+                    public CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> getLatestSelfExport(
+                        RequestOptions requestOptions) {
+                      HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
+
+                        .addPathSegments("v1/me/export");if (requestOptions != null) {
+                          requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                            httpUrl.addQueryParameter(_key, _value);
+                          } );
+                        }
+                        Request okhttpRequest = new Request.Builder()
+                          .url(httpUrl.build())
+                          .method("GET", null)
+                          .headers(Headers.of(clientOptions.headers(requestOptions)))
+                          .addHeader("Accept", "application/json")
+                          .build();
+                        OkHttpClient client = clientOptions.httpClient();
+                        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+                          client = clientOptions.httpClientWithTimeout(requestOptions);
+                        }
+                        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                        }
+                        CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> future = new CompletableFuture<>();
+                        RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                        okhttpCall.enqueue(new Callback() {
+                          @Override
+                          public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
+                            try (ResponseBody responseBody = response.body()) {
+                              String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                              if (response.isSuccessful()) {
+                                future.complete(new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, SelfExportResponse.class), response));
+                                return;
+                              }
+                              try {
+                                switch (response.code()) {
+                                  case 402:future.completeExceptionally(new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                  return;
+                                  case 403:future.completeExceptionally(new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                  return;
+                                  case 404:future.completeExceptionally(new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                  return;
+                                  case 503:future.completeExceptionally(new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                  return;
+                                }
+                              }
+                              catch (JsonProcessingException ignored) {
+                                // unable to map error response, throwing generic error
+                              }
+                              Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+                              future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
+                              return;
+                            }
+                            catch (JsonProcessingException e) {
+                              future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                            }
+                            catch (IOException e) {
+                              future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                            }
+                          }
+
+                          @Override
+                          public void onFailure(@NotNull Call call, @NotNull IOException e) {
+                            future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                          }
+                        });
+                        future.whenComplete((result_, throwable_) -> {
+                          if (future.isCancelled()) {
+                            okhttpCall.cancel();
+                          }
+                        });
+                        return future;
+                      }
+
+                      /**
+                       * Starts an export of the signed-in user's own data in this app: the records, documents and folders that deleting their account would remove from this app context, their profile and their access to this app. Data that account deletion would keep because it also belongs to someone else, and data the app leaves out of a person's export, is not included; the export then says that some data was withheld. Sensitive fields are included unless the app masks them (<code>selfExportMasksSensitive</code>). When the export is ready, the user is emailed at the verified email in the ID token, unless the app turned the email off (<code>selfExportReadyEmail: false</code> on the app context, or <code>readyEmail: false</code> in this request where the app context allows it; <code>readyNotice</code> <code>turned_off</code>); when the token carries no email, none is sent (<code>readyNotice</code> <code>no_address</code>). Without an email the app polls <code>GET /v1/me/export</code>. The user downloads it with <code>POST /v1/me/export/{id}/download</code> within 24 hours. One export per user per app every 24 hours. Requires the user's own scoped token, a fresh ID token proving they just signed in, and exporting turned on for this app (<code>allowSelfExport</code> on the app context). Optionally, <code>includeTypes</code> limits the export to the user's records and documents of the named types; folders and documents without a type are then left out. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
+                       */
+                      public CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> requestSelfExport(
+                          SelfExportRequest request) {
+                        return requestSelfExport(request,null);
+                      }
+
+                      /**
+                       * Starts an export of the signed-in user's own data in this app: the records, documents and folders that deleting their account would remove from this app context, their profile and their access to this app. Data that account deletion would keep because it also belongs to someone else, and data the app leaves out of a person's export, is not included; the export then says that some data was withheld. Sensitive fields are included unless the app masks them (<code>selfExportMasksSensitive</code>). When the export is ready, the user is emailed at the verified email in the ID token, unless the app turned the email off (<code>selfExportReadyEmail: false</code> on the app context, or <code>readyEmail: false</code> in this request where the app context allows it; <code>readyNotice</code> <code>turned_off</code>); when the token carries no email, none is sent (<code>readyNotice</code> <code>no_address</code>). Without an email the app polls <code>GET /v1/me/export</code>. The user downloads it with <code>POST /v1/me/export/{id}/download</code> within 24 hours. One export per user per app every 24 hours. Requires the user's own scoped token, a fresh ID token proving they just signed in, and exporting turned on for this app (<code>allowSelfExport</code> on the app context). Optionally, <code>includeTypes</code> limits the export to the user's records and documents of the named types; folders and documents without a type are then left out. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
+                       */
+                      public CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> requestSelfExport(
+                          SelfExportRequest request, RequestOptions requestOptions) {
+                        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
+
+                          .addPathSegments("v1/me/export");if (requestOptions != null) {
+                            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                              httpUrl.addQueryParameter(_key, _value);
+                            } );
+                          }
+                          RequestBody body;
+                          try {
+                            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
+                          }
+                          catch(JsonProcessingException e) {
+                            throw new VectrosApiException("Failed to serialize request", e);
+                          }
+                          Request okhttpRequest = new Request.Builder()
+                            .url(httpUrl.build())
+                            .method("POST", body)
+                            .headers(Headers.of(clientOptions.headers(requestOptions)))
+                            .addHeader("Content-Type", "application/json")
+                            .addHeader("Accept", "application/json")
+                            .build();
+                          OkHttpClient client = clientOptions.httpClient();
+                          if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+                            client = clientOptions.httpClientWithTimeout(requestOptions);
+                          }
+                          okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
+                          CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> future = new CompletableFuture<>();
+                          RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                          okhttpCall.enqueue(new Callback() {
+                            @Override
+                            public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
+                              try (ResponseBody responseBody = response.body()) {
+                                String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                                if (response.isSuccessful()) {
+                                  future.complete(new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, SelfExportResponse.class), response));
+                                  return;
+                                }
+                                try {
+                                  switch (response.code()) {
+                                    case 400:future.completeExceptionally(new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                    return;
+                                    case 402:future.completeExceptionally(new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                    return;
+                                    case 403:future.completeExceptionally(new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                    return;
+                                    case 409:future.completeExceptionally(new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                    return;
+                                    case 429:future.completeExceptionally(new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                    return;
+                                    case 503:future.completeExceptionally(new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                    return;
+                                  }
+                                }
+                                catch (JsonProcessingException ignored) {
+                                  // unable to map error response, throwing generic error
+                                }
+                                Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+                                future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
+                                return;
+                              }
+                              catch (JsonProcessingException e) {
+                                future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                              }
+                              catch (IOException e) {
+                                future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                              }
+                            }
+
+                            @Override
+                            public void onFailure(@NotNull Call call, @NotNull IOException e) {
+                              future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                            }
+                          });
+                          future.whenComplete((result_, throwable_) -> {
+                            if (future.isCancelled()) {
+                              okhttpCall.cancel();
+                            }
+                          });
+                          return future;
+                        }
+
+                        /**
+                         * Returns one of the signed-in user's own data exports in this app, in any status. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+                         */
+                        public CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> getSelfExport(
+                            String id) {
+                          return getSelfExport(id,GetSelfExportRequest.builder().build());
+                        }
+
+                        /**
+                         * Returns one of the signed-in user's own data exports in this app, in any status. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+                         */
+                        public CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> getSelfExport(
+                            String id, RequestOptions requestOptions) {
+                          return getSelfExport(id,GetSelfExportRequest.builder().build(),requestOptions);
+                        }
+
+                        /**
+                         * Returns one of the signed-in user's own data exports in this app, in any status. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+                         */
+                        public CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> getSelfExport(
+                            String id, GetSelfExportRequest request) {
+                          return getSelfExport(id,request,null);
+                        }
+
+                        /**
+                         * Returns one of the signed-in user's own data exports in this app, in any status. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+                         */
+                        public CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> getSelfExport(
+                            String id, GetSelfExportRequest request,
+                            RequestOptions requestOptions) {
+                          HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
+
+                            .addPathSegments("v1/me/export")
+                            .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
+                              requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                                httpUrl.addQueryParameter(_key, _value);
+                              } );
+                            }
+                            Request.Builder _requestBuilder = new Request.Builder()
+                              .url(httpUrl.build())
+                              .method("GET", null)
+                              .headers(Headers.of(clientOptions.headers(requestOptions)))
+                              .addHeader("Accept", "application/json");
+                            Request okhttpRequest = _requestBuilder.build();
+                            OkHttpClient client = clientOptions.httpClient();
+                            if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+                              client = clientOptions.httpClientWithTimeout(requestOptions);
+                            }
+                            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                            }
+                            CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> future = new CompletableFuture<>();
+                            RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                            okhttpCall.enqueue(new Callback() {
+                              @Override
+                              public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
+                                try (ResponseBody responseBody = response.body()) {
+                                  String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                                  if (response.isSuccessful()) {
+                                    future.complete(new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, SelfExportResponse.class), response));
+                                    return;
+                                  }
+                                  try {
+                                    switch (response.code()) {
+                                      case 402:future.completeExceptionally(new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                      return;
+                                      case 403:future.completeExceptionally(new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                      return;
+                                      case 404:future.completeExceptionally(new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                      return;
+                                      case 503:future.completeExceptionally(new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                                      return;
+                                    }
+                                  }
+                                  catch (JsonProcessingException ignored) {
+                                    // unable to map error response, throwing generic error
+                                  }
+                                  Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+                                  future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
+                                  return;
+                                }
+                                catch (JsonProcessingException e) {
+                                  future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                }
+                                catch (IOException e) {
+                                  future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                }
+                              }
+
+                              @Override
+                              public void onFailure(@NotNull Call call, @NotNull IOException e) {
+                                future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                              }
+                            });
+                            future.whenComplete((result_, throwable_) -> {
+                              if (future.isCancelled()) {
+                                okhttpCall.cancel();
+                              }
+                            });
+                            return future;
+                          }
+                        }

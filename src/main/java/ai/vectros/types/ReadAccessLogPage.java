@@ -33,12 +33,15 @@ public final class ReadAccessLogPage {
 
   private final Optional<String> nextCursor;
 
+  private final Optional<ReadAccessLogCoverage> coverage;
+
   private final Map<String, Object> additionalProperties;
 
   private ReadAccessLogPage(Optional<List<ReadAccessLogResponse>> data, Optional<String> nextCursor,
-      Map<String, Object> additionalProperties) {
+      Optional<ReadAccessLogCoverage> coverage, Map<String, Object> additionalProperties) {
     this.data = data;
     this.nextCursor = nextCursor;
+    this.coverage = coverage;
     this.additionalProperties = additionalProperties;
   }
 
@@ -61,6 +64,14 @@ public final class ReadAccessLogPage {
     return nextCursor;
   }
 
+  @JsonIgnore
+  public Optional<ReadAccessLogCoverage> getCoverage() {
+    if (coverage == null) {
+      return Optional.empty();
+    }
+    return coverage;
+  }
+
   @JsonInclude(
       value = JsonInclude.Include.CUSTOM,
       valueFilter = NullableNonemptyFilter.class
@@ -68,6 +79,15 @@ public final class ReadAccessLogPage {
   @JsonProperty("nextCursor")
   private Optional<String> _getNextCursor() {
     return nextCursor;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("coverage")
+  private Optional<ReadAccessLogCoverage> _getCoverage() {
+    return coverage;
   }
 
   @java.lang.Override
@@ -82,12 +102,12 @@ public final class ReadAccessLogPage {
   }
 
   private boolean equalTo(ReadAccessLogPage other) {
-    return data.equals(other.data) && nextCursor.equals(other.nextCursor);
+    return data.equals(other.data) && nextCursor.equals(other.nextCursor) && coverage.equals(other.coverage);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.data, this.nextCursor);
+    return Objects.hash(this.data, this.nextCursor, this.coverage);
   }
 
   @java.lang.Override
@@ -107,7 +127,8 @@ public final class ReadAccessLogPage {
 
     private Optional<String> nextCursor = Optional.empty();
 
-    @JsonAnySetter
+    private Optional<ReadAccessLogCoverage> coverage = Optional.empty();
+
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -116,6 +137,7 @@ public final class ReadAccessLogPage {
     public Builder from(ReadAccessLogPage other) {
       data(other.getData());
       nextCursor(other.getNextCursor());
+      coverage(other.getCoverage());
       return this;
     }
 
@@ -166,8 +188,43 @@ public final class ReadAccessLogPage {
       return this;
     }
 
+    @JsonSetter(
+        value = "coverage",
+        nulls = Nulls.SKIP
+    )
+    public Builder coverage(Optional<ReadAccessLogCoverage> coverage) {
+      this.coverage = coverage;
+      return this;
+    }
+
+    public Builder coverage(ReadAccessLogCoverage coverage) {
+      this.coverage = Optional.ofNullable(coverage);
+      return this;
+    }
+
+    public Builder coverage(Nullable<ReadAccessLogCoverage> coverage) {
+      if (coverage.isNull()) {
+        this.coverage = null;
+      }
+      else if (coverage.isEmpty()) {
+        this.coverage = Optional.empty();
+      }
+      else {
+        this.coverage = Optional.of(coverage.get());
+      }
+      return this;
+    }
+
     public ReadAccessLogPage build() {
-      return new ReadAccessLogPage(data, nextCursor, additionalProperties);
+      return new ReadAccessLogPage(data, nextCursor, coverage, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("data") || key.equalsIgnoreCase("nextCursor") || key.equalsIgnoreCase("coverage")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

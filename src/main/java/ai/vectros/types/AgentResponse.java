@@ -315,7 +315,6 @@ public final class AgentResponse {
 
     private Optional<Boolean> created = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -663,6 +662,14 @@ public final class AgentResponse {
 
     public AgentResponse build() {
       return new AgentResponse(id, name, description, status, latestVersion, version, authority, model, system, tools, limits, budget, periodUsage, createdAt, createdBy, purgedAt, purgedBy, provisionedBy, created, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("latestVersion") || key.equalsIgnoreCase("version") || key.equalsIgnoreCase("authority") || key.equalsIgnoreCase("model") || key.equalsIgnoreCase("system") || key.equalsIgnoreCase("tools") || key.equalsIgnoreCase("limits") || key.equalsIgnoreCase("budget") || key.equalsIgnoreCase("periodUsage") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("createdBy") || key.equalsIgnoreCase("purgedAt") || key.equalsIgnoreCase("purgedBy") || key.equalsIgnoreCase("provisionedBy") || key.equalsIgnoreCase("created")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

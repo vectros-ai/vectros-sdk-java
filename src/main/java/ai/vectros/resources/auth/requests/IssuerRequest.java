@@ -5,6 +5,7 @@
 package ai.vectros.resources.auth.requests;
 
 import ai.vectros.core.ObjectMappers;
+import ai.vectros.resources.auth.types.IssuerRequestEmailVerifiedCheck;
 import ai.vectros.types.SelfSignupPolicy;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
@@ -44,6 +45,8 @@ public final class IssuerRequest {
 
   private final Optional<String> userinfoUri;
 
+  private final Optional<IssuerRequestEmailVerifiedCheck> emailVerifiedCheck;
+
   private final Optional<List<SelfSignupPolicy>> selfSignupPolicies;
 
   private final Optional<List<String>> capturedClaims;
@@ -56,9 +59,10 @@ public final class IssuerRequest {
 
   private IssuerRequest(String issuerId, String issuer, String jwksUri, String audience,
       String contextId, Optional<String> subClaim, Optional<String> emailClaim,
-      Optional<String> userinfoUri, Optional<List<SelfSignupPolicy>> selfSignupPolicies,
-      Optional<List<String>> capturedClaims, Optional<List<String>> acceptedIdTokenClientIds,
-      Optional<String> restrictedToDomain, Map<String, Object> additionalProperties) {
+      Optional<String> userinfoUri, Optional<IssuerRequestEmailVerifiedCheck> emailVerifiedCheck,
+      Optional<List<SelfSignupPolicy>> selfSignupPolicies, Optional<List<String>> capturedClaims,
+      Optional<List<String>> acceptedIdTokenClientIds, Optional<String> restrictedToDomain,
+      Map<String, Object> additionalProperties) {
     this.issuerId = issuerId;
     this.issuer = issuer;
     this.jwksUri = jwksUri;
@@ -67,6 +71,7 @@ public final class IssuerRequest {
     this.subClaim = subClaim;
     this.emailClaim = emailClaim;
     this.userinfoUri = userinfoUri;
+    this.emailVerifiedCheck = emailVerifiedCheck;
     this.selfSignupPolicies = selfSignupPolicies;
     this.capturedClaims = capturedClaims;
     this.acceptedIdTokenClientIds = acceptedIdTokenClientIds;
@@ -99,7 +104,7 @@ public final class IssuerRequest {
   }
 
   /**
-   * @return The <code>aud</code> claim value this contract requires a presented subject_token to carry. Must be globally unique in combination with <code>issuer</code> — use a distinct audience per environment/context sharing one IdP account (most OIDC providers support this as an ordinary per-API/application default).
+   * @return The <code>aud</code> claim value a presented <code>subject_token</code> must carry. Must be globally unique in combination with <code>issuer</code> — use a distinct audience per environment/context sharing one IdP account (most OIDC providers support this as an ordinary per-API/application default).
    */
   @JsonProperty("audience")
   public String getAudience() {
@@ -139,6 +144,14 @@ public final class IssuerRequest {
   }
 
   /**
+   * @return How the token exchange treats the IdP's <code>email_verified</code> claim where it relies on the email: matching a first sign-in to a pending invitation, and the email stored on a self-signup. <code>refuse_explicit_false</code> (the default) refuses an email the IdP marks <code>email_verified: false</code> and accepts one with no flag; <code>require_true</code> accepts an email only when the IdP marks it <code>email_verified: true</code>; <code>off</code> does not read the claim. The flag is read from the same place as the email: the presented token, or the userinfo response when the email came from there. It is read only when <code>emailClaim</code> is <code>email</code>, the claim <code>email_verified</code> describes: with any other <code>emailClaim</code> there is no flag, so <code>require_true</code> refuses every email. Use <code>require_true</code> when your IdP lets an account set an email it has not verified.
+   */
+  @JsonProperty("emailVerifiedCheck")
+  public Optional<IssuerRequestEmailVerifiedCheck> getEmailVerifiedCheck() {
+    return emailVerifiedCheck;
+  }
+
+  /**
    * @return Opt-in self-service signup: a list of entries, each a signup_type and a role_id, optionally with additional_role_ids. When a first-time exchange caller presents no invite token but names a signup_type matching one of these (or omits signup_type and exactly one entry exists), a brand-new user is created and bound to that entry's role, with any additional roles composed after it — no invite required. Every entry must, by construction, be something you're willing to grant to ANY caller who can present a token from this issuer: no entry may target a role, or a combination of roles, carrying elevated (provisioning or wildcard) scope — rejected. Omit entirely to leave self-signup disabled (the default).
    */
   @JsonProperty("selfSignupPolicies")
@@ -147,7 +160,7 @@ public final class IssuerRequest {
   }
 
   /**
-   * @return Opt-in additional identity-claim capture. A list of OIDC claim names — beyond <code>emailClaim</code>, which keeps its own dedicated field — to capture from this issuer's tokens on every successful token exchange and store as your tenant's golden IdP-asserted identity copy. Not a fixed set: name whatever claims this IdP actually asserts (standard, e.g. <code>name</code>/<code>phone_number</code>/<code>address</code>, or your IdP's own custom claims). Each claim is read from the verified token first, falling back to <code>userinfoUri</code> (if configured) only for names still missing after that. Omit entirely to capture nothing beyond email (the default).
+   * @return Opt-in additional identity-claim capture. A list of OIDC claim names — beyond <code>emailClaim</code>, which keeps its own dedicated field — to capture from this issuer's tokens on every successful token exchange and store as your tenant's copy of what the identity provider asserts. Not a fixed set: name whatever claims this IdP actually asserts (standard, e.g. <code>name</code>/<code>phone_number</code>/<code>address</code>, or your IdP's own custom claims). Each claim is read from the verified token first, falling back to <code>userinfoUri</code> (if configured) only for names still missing after that. Omit entirely to capture nothing beyond email (the default).
    */
   @JsonProperty("capturedClaims")
   public Optional<List<String>> getCapturedClaims() {
@@ -182,12 +195,12 @@ public final class IssuerRequest {
   }
 
   private boolean equalTo(IssuerRequest other) {
-    return issuerId.equals(other.issuerId) && issuer.equals(other.issuer) && jwksUri.equals(other.jwksUri) && audience.equals(other.audience) && contextId.equals(other.contextId) && subClaim.equals(other.subClaim) && emailClaim.equals(other.emailClaim) && userinfoUri.equals(other.userinfoUri) && selfSignupPolicies.equals(other.selfSignupPolicies) && capturedClaims.equals(other.capturedClaims) && acceptedIdTokenClientIds.equals(other.acceptedIdTokenClientIds) && restrictedToDomain.equals(other.restrictedToDomain);
+    return issuerId.equals(other.issuerId) && issuer.equals(other.issuer) && jwksUri.equals(other.jwksUri) && audience.equals(other.audience) && contextId.equals(other.contextId) && subClaim.equals(other.subClaim) && emailClaim.equals(other.emailClaim) && userinfoUri.equals(other.userinfoUri) && emailVerifiedCheck.equals(other.emailVerifiedCheck) && selfSignupPolicies.equals(other.selfSignupPolicies) && capturedClaims.equals(other.capturedClaims) && acceptedIdTokenClientIds.equals(other.acceptedIdTokenClientIds) && restrictedToDomain.equals(other.restrictedToDomain);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.issuerId, this.issuer, this.jwksUri, this.audience, this.contextId, this.subClaim, this.emailClaim, this.userinfoUri, this.selfSignupPolicies, this.capturedClaims, this.acceptedIdTokenClientIds, this.restrictedToDomain);
+    return Objects.hash(this.issuerId, this.issuer, this.jwksUri, this.audience, this.contextId, this.subClaim, this.emailClaim, this.userinfoUri, this.emailVerifiedCheck, this.selfSignupPolicies, this.capturedClaims, this.acceptedIdTokenClientIds, this.restrictedToDomain);
   }
 
   @java.lang.Override
@@ -224,7 +237,7 @@ public final class IssuerRequest {
 
   public interface AudienceStage {
     /**
-     * <p>The <code>aud</code> claim value this contract requires a presented subject_token to carry. Must be globally unique in combination with <code>issuer</code> — use a distinct audience per environment/context sharing one IdP account (most OIDC providers support this as an ordinary per-API/application default).</p>
+     * <p>The <code>aud</code> claim value a presented <code>subject_token</code> must carry. Must be globally unique in combination with <code>issuer</code> — use a distinct audience per environment/context sharing one IdP account (most OIDC providers support this as an ordinary per-API/application default).</p>
      */
     ContextIdStage audience(@NotNull String audience);
   }
@@ -265,6 +278,13 @@ public final class IssuerRequest {
     _FinalStage userinfoUri(String userinfoUri);
 
     /**
+     * <p>How the token exchange treats the IdP's <code>email_verified</code> claim where it relies on the email: matching a first sign-in to a pending invitation, and the email stored on a self-signup. <code>refuse_explicit_false</code> (the default) refuses an email the IdP marks <code>email_verified: false</code> and accepts one with no flag; <code>require_true</code> accepts an email only when the IdP marks it <code>email_verified: true</code>; <code>off</code> does not read the claim. The flag is read from the same place as the email: the presented token, or the userinfo response when the email came from there. It is read only when <code>emailClaim</code> is <code>email</code>, the claim <code>email_verified</code> describes: with any other <code>emailClaim</code> there is no flag, so <code>require_true</code> refuses every email. Use <code>require_true</code> when your IdP lets an account set an email it has not verified.</p>
+     */
+    _FinalStage emailVerifiedCheck(Optional<IssuerRequestEmailVerifiedCheck> emailVerifiedCheck);
+
+    _FinalStage emailVerifiedCheck(IssuerRequestEmailVerifiedCheck emailVerifiedCheck);
+
+    /**
      * <p>Opt-in self-service signup: a list of entries, each a signup_type and a role_id, optionally with additional_role_ids. When a first-time exchange caller presents no invite token but names a signup_type matching one of these (or omits signup_type and exactly one entry exists), a brand-new user is created and bound to that entry's role, with any additional roles composed after it — no invite required. Every entry must, by construction, be something you're willing to grant to ANY caller who can present a token from this issuer: no entry may target a role, or a combination of roles, carrying elevated (provisioning or wildcard) scope — rejected. Omit entirely to leave self-signup disabled (the default).</p>
      */
     _FinalStage selfSignupPolicies(Optional<List<SelfSignupPolicy>> selfSignupPolicies);
@@ -272,7 +292,7 @@ public final class IssuerRequest {
     _FinalStage selfSignupPolicies(List<SelfSignupPolicy> selfSignupPolicies);
 
     /**
-     * <p>Opt-in additional identity-claim capture. A list of OIDC claim names — beyond <code>emailClaim</code>, which keeps its own dedicated field — to capture from this issuer's tokens on every successful token exchange and store as your tenant's golden IdP-asserted identity copy. Not a fixed set: name whatever claims this IdP actually asserts (standard, e.g. <code>name</code>/<code>phone_number</code>/<code>address</code>, or your IdP's own custom claims). Each claim is read from the verified token first, falling back to <code>userinfoUri</code> (if configured) only for names still missing after that. Omit entirely to capture nothing beyond email (the default).</p>
+     * <p>Opt-in additional identity-claim capture. A list of OIDC claim names — beyond <code>emailClaim</code>, which keeps its own dedicated field — to capture from this issuer's tokens on every successful token exchange and store as your tenant's copy of what the identity provider asserts. Not a fixed set: name whatever claims this IdP actually asserts (standard, e.g. <code>name</code>/<code>phone_number</code>/<code>address</code>, or your IdP's own custom claims). Each claim is read from the verified token first, falling back to <code>userinfoUri</code> (if configured) only for names still missing after that. Omit entirely to capture nothing beyond email (the default).</p>
      */
     _FinalStage capturedClaims(Optional<List<String>> capturedClaims);
 
@@ -315,13 +335,14 @@ public final class IssuerRequest {
 
     private Optional<List<SelfSignupPolicy>> selfSignupPolicies = Optional.empty();
 
+    private Optional<IssuerRequestEmailVerifiedCheck> emailVerifiedCheck = Optional.empty();
+
     private Optional<String> userinfoUri = Optional.empty();
 
     private Optional<String> emailClaim = Optional.empty();
 
     private Optional<String> subClaim = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -337,6 +358,7 @@ public final class IssuerRequest {
       subClaim(other.getSubClaim());
       emailClaim(other.getEmailClaim());
       userinfoUri(other.getUserinfoUri());
+      emailVerifiedCheck(other.getEmailVerifiedCheck());
       selfSignupPolicies(other.getSelfSignupPolicies());
       capturedClaims(other.getCapturedClaims());
       acceptedIdTokenClientIds(other.getAcceptedIdTokenClientIds());
@@ -345,7 +367,6 @@ public final class IssuerRequest {
     }
 
     /**
-     * <p>Short slug identifying this issuer within your tenant: 3-31 characters, a lowercase letter first, then lowercase letters, digits, or hyphens. Immutable once registered.</p>
      * <p>Short slug identifying this issuer within your tenant: 3-31 characters, a lowercase letter first, then lowercase letters, digits, or hyphens. Immutable once registered.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -358,7 +379,6 @@ public final class IssuerRequest {
 
     /**
      * <p>The IdP's <code>iss</code> claim value, exactly as it appears in tokens it issues.</p>
-     * <p>The IdP's <code>iss</code> claim value, exactly as it appears in tokens it issues.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -370,7 +390,6 @@ public final class IssuerRequest {
 
     /**
      * <p>The IdP's remote JWKS endpoint, used to verify presented tokens' signatures. Must use the https:// scheme — an http:// endpoint is refused, since a plaintext fetch lets an on-path attacker substitute the signing keys this platform trusts for the issuer.</p>
-     * <p>The IdP's remote JWKS endpoint, used to verify presented tokens' signatures. Must use the https:// scheme — an http:// endpoint is refused, since a plaintext fetch lets an on-path attacker substitute the signing keys this platform trusts for the issuer.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -381,8 +400,7 @@ public final class IssuerRequest {
     }
 
     /**
-     * <p>The <code>aud</code> claim value this contract requires a presented subject_token to carry. Must be globally unique in combination with <code>issuer</code> — use a distinct audience per environment/context sharing one IdP account (most OIDC providers support this as an ordinary per-API/application default).</p>
-     * <p>The <code>aud</code> claim value this contract requires a presented subject_token to carry. Must be globally unique in combination with <code>issuer</code> — use a distinct audience per environment/context sharing one IdP account (most OIDC providers support this as an ordinary per-API/application default).</p>
+     * <p>The <code>aud</code> claim value a presented <code>subject_token</code> must carry. Must be globally unique in combination with <code>issuer</code> — use a distinct audience per environment/context sharing one IdP account (most OIDC providers support this as an ordinary per-API/application default).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -393,7 +411,6 @@ public final class IssuerRequest {
     }
 
     /**
-     * <p>Which of your app contexts an exchanged token targets. Must be an existing app context (create it first via <code>POST /v1/app-contexts</code>). A credential authorized via the CLI bootstrap's provisioning capability may only name the app context it is itself bound to; naming another one is refused. A root API key may name any of its contexts.</p>
      * <p>Which of your app contexts an exchanged token targets. Must be an existing app context (create it first via <code>POST /v1/app-contexts</code>). A credential authorized via the CLI bootstrap's provisioning capability may only name the app context it is itself bound to; naming another one is refused. A root API key may name any of its contexts.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -451,7 +468,7 @@ public final class IssuerRequest {
     }
 
     /**
-     * <p>Opt-in additional identity-claim capture. A list of OIDC claim names — beyond <code>emailClaim</code>, which keeps its own dedicated field — to capture from this issuer's tokens on every successful token exchange and store as your tenant's golden IdP-asserted identity copy. Not a fixed set: name whatever claims this IdP actually asserts (standard, e.g. <code>name</code>/<code>phone_number</code>/<code>address</code>, or your IdP's own custom claims). Each claim is read from the verified token first, falling back to <code>userinfoUri</code> (if configured) only for names still missing after that. Omit entirely to capture nothing beyond email (the default).</p>
+     * <p>Opt-in additional identity-claim capture. A list of OIDC claim names — beyond <code>emailClaim</code>, which keeps its own dedicated field — to capture from this issuer's tokens on every successful token exchange and store as your tenant's copy of what the identity provider asserts. Not a fixed set: name whatever claims this IdP actually asserts (standard, e.g. <code>name</code>/<code>phone_number</code>/<code>address</code>, or your IdP's own custom claims). Each claim is read from the verified token first, falling back to <code>userinfoUri</code> (if configured) only for names still missing after that. Omit entirely to capture nothing beyond email (the default).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -461,7 +478,7 @@ public final class IssuerRequest {
     }
 
     /**
-     * <p>Opt-in additional identity-claim capture. A list of OIDC claim names — beyond <code>emailClaim</code>, which keeps its own dedicated field — to capture from this issuer's tokens on every successful token exchange and store as your tenant's golden IdP-asserted identity copy. Not a fixed set: name whatever claims this IdP actually asserts (standard, e.g. <code>name</code>/<code>phone_number</code>/<code>address</code>, or your IdP's own custom claims). Each claim is read from the verified token first, falling back to <code>userinfoUri</code> (if configured) only for names still missing after that. Omit entirely to capture nothing beyond email (the default).</p>
+     * <p>Opt-in additional identity-claim capture. A list of OIDC claim names — beyond <code>emailClaim</code>, which keeps its own dedicated field — to capture from this issuer's tokens on every successful token exchange and store as your tenant's copy of what the identity provider asserts. Not a fixed set: name whatever claims this IdP actually asserts (standard, e.g. <code>name</code>/<code>phone_number</code>/<code>address</code>, or your IdP's own custom claims). Each claim is read from the verified token first, falling back to <code>userinfoUri</code> (if configured) only for names still missing after that. Omit entirely to capture nothing beyond email (the default).</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -493,6 +510,30 @@ public final class IssuerRequest {
     )
     public _FinalStage selfSignupPolicies(Optional<List<SelfSignupPolicy>> selfSignupPolicies) {
       this.selfSignupPolicies = selfSignupPolicies;
+      return this;
+    }
+
+    /**
+     * <p>How the token exchange treats the IdP's <code>email_verified</code> claim where it relies on the email: matching a first sign-in to a pending invitation, and the email stored on a self-signup. <code>refuse_explicit_false</code> (the default) refuses an email the IdP marks <code>email_verified: false</code> and accepts one with no flag; <code>require_true</code> accepts an email only when the IdP marks it <code>email_verified: true</code>; <code>off</code> does not read the claim. The flag is read from the same place as the email: the presented token, or the userinfo response when the email came from there. It is read only when <code>emailClaim</code> is <code>email</code>, the claim <code>email_verified</code> describes: with any other <code>emailClaim</code> there is no flag, so <code>require_true</code> refuses every email. Use <code>require_true</code> when your IdP lets an account set an email it has not verified.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage emailVerifiedCheck(IssuerRequestEmailVerifiedCheck emailVerifiedCheck) {
+      this.emailVerifiedCheck = Optional.ofNullable(emailVerifiedCheck);
+      return this;
+    }
+
+    /**
+     * <p>How the token exchange treats the IdP's <code>email_verified</code> claim where it relies on the email: matching a first sign-in to a pending invitation, and the email stored on a self-signup. <code>refuse_explicit_false</code> (the default) refuses an email the IdP marks <code>email_verified: false</code> and accepts one with no flag; <code>require_true</code> accepts an email only when the IdP marks it <code>email_verified: true</code>; <code>off</code> does not read the claim. The flag is read from the same place as the email: the presented token, or the userinfo response when the email came from there. It is read only when <code>emailClaim</code> is <code>email</code>, the claim <code>email_verified</code> describes: with any other <code>emailClaim</code> there is no flag, so <code>require_true</code> refuses every email. Use <code>require_true</code> when your IdP lets an account set an email it has not verified.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "emailVerifiedCheck",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage emailVerifiedCheck(
+        Optional<IssuerRequestEmailVerifiedCheck> emailVerifiedCheck) {
+      this.emailVerifiedCheck = emailVerifiedCheck;
       return this;
     }
 
@@ -567,7 +608,15 @@ public final class IssuerRequest {
 
     @java.lang.Override
     public IssuerRequest build() {
-      return new IssuerRequest(issuerId, issuer, jwksUri, audience, contextId, subClaim, emailClaim, userinfoUri, selfSignupPolicies, capturedClaims, acceptedIdTokenClientIds, restrictedToDomain, additionalProperties);
+      return new IssuerRequest(issuerId, issuer, jwksUri, audience, contextId, subClaim, emailClaim, userinfoUri, emailVerifiedCheck, selfSignupPolicies, capturedClaims, acceptedIdTokenClientIds, restrictedToDomain, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("issuerId") || key.equalsIgnoreCase("issuer") || key.equalsIgnoreCase("jwksUri") || key.equalsIgnoreCase("audience") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("subClaim") || key.equalsIgnoreCase("emailClaim") || key.equalsIgnoreCase("userinfoUri") || key.equalsIgnoreCase("emailVerifiedCheck") || key.equalsIgnoreCase("selfSignupPolicies") || key.equalsIgnoreCase("capturedClaims") || key.equalsIgnoreCase("acceptedIdTokenClientIds") || key.equalsIgnoreCase("restrictedToDomain")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

@@ -36,7 +36,7 @@ public final class GetUserVersionsRequest {
   }
 
   /**
-   * @return Pagination cursor. Pass the ID of the last version from the previous page to fetch the next page.
+   * @return Pagination cursor. Pass the <code>nextCursor</code> value returned by the previous page to fetch the next page; omit it to start from the most recent versions.
    */
   @JsonProperty("startFrom")
   public Optional<String> getStartFrom() {
@@ -78,7 +78,6 @@ public final class GetUserVersionsRequest {
   public static final class Builder {
     private Optional<String> startFrom = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -90,7 +89,7 @@ public final class GetUserVersionsRequest {
     }
 
     /**
-     * <p>Pagination cursor. Pass the ID of the last version from the previous page to fetch the next page.</p>
+     * <p>Pagination cursor. Pass the <code>nextCursor</code> value returned by the previous page to fetch the next page; omit it to start from the most recent versions.</p>
      */
     @JsonSetter(
         value = "startFrom",
@@ -108,6 +107,14 @@ public final class GetUserVersionsRequest {
 
     public GetUserVersionsRequest build() {
       return new GetUserVersionsRequest(startFrom, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("startFrom")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

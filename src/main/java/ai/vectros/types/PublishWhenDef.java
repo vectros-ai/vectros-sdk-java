@@ -92,7 +92,6 @@ public final class PublishWhenDef {
 
     private Optional<List<PublishWhenDefInItem>> in = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -140,6 +139,14 @@ public final class PublishWhenDef {
 
     public PublishWhenDef build() {
       return new PublishWhenDef(field, in, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("field") || key.equalsIgnoreCase("in")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

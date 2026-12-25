@@ -93,7 +93,6 @@ public final class GeocodeRequestBody {
   public static final class Builder implements FieldStage, _FinalStage {
     private String field;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -107,7 +106,6 @@ public final class GeocodeRequestBody {
 
     /**
      * <p>The id of a <code>geo</code> field of the record's schema that is filled from an address (<code>geocode.from</code>).</p>
-     * <p>The id of a <code>geo</code> field of the record's schema that is filled from an address (<code>geocode.from</code>).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -120,6 +118,14 @@ public final class GeocodeRequestBody {
     @java.lang.Override
     public GeocodeRequestBody build() {
       return new GeocodeRequestBody(field, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("field")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

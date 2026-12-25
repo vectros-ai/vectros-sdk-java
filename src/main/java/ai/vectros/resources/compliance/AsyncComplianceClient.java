@@ -6,16 +6,21 @@ package ai.vectros.resources.compliance;
 
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.VectrosApiHttpResponse;
 import ai.vectros.resources.compliance.requests.CancelSelfErasureRequest;
+import ai.vectros.resources.compliance.requests.DownloadSelfExportRequest;
 import ai.vectros.resources.compliance.requests.ErasureRequest;
 import ai.vectros.resources.compliance.requests.ExportRequest;
 import ai.vectros.resources.compliance.requests.GetErasureRequestRequest;
 import ai.vectros.resources.compliance.requests.GetExportRequest;
 import ai.vectros.resources.compliance.requests.GetSelfErasureRequest;
+import ai.vectros.resources.compliance.requests.GetSelfExportRequest;
 import ai.vectros.types.ErasureRequestResponse;
 import ai.vectros.types.ExportRequestResponse;
 import ai.vectros.types.SelfErasureRequest;
 import ai.vectros.types.SelfErasureResponse;
+import ai.vectros.types.SelfExportRequest;
+import ai.vectros.types.SelfExportResponse;
 import java.lang.String;
 import java.util.concurrent.CompletableFuture;
 
@@ -37,25 +42,46 @@ public class AsyncComplianceClient {
   }
 
   /**
-   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. Rows co-owned with another owner scope or principal are kept; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
+   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
    */
   public CompletableFuture<ErasureRequestResponse> createErasureRequest(ErasureRequest request) {
-    return this.rawClient.createErasureRequest(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> rawFuture = this.rawClient.createErasureRequest(request);
+    CompletableFuture<ErasureRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. Rows co-owned with another owner scope or principal are kept; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
+   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
    */
   public CompletableFuture<ErasureRequestResponse> createErasureRequest(ErasureRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.createErasureRequest(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> rawFuture = this.rawClient.createErasureRequest(request, requestOptions);
+    CompletableFuture<ErasureRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and shared rows left intact). Requires a root API key.
    */
   public CompletableFuture<ErasureRequestResponse> getErasureRequest(String id) {
-    return this.rawClient.getErasureRequest(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> rawFuture = this.rawClient.getErasureRequest(id);
+    CompletableFuture<ErasureRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -63,7 +89,14 @@ public class AsyncComplianceClient {
    */
   public CompletableFuture<ErasureRequestResponse> getErasureRequest(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getErasureRequest(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> rawFuture = this.rawClient.getErasureRequest(id, requestOptions);
+    CompletableFuture<ErasureRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -71,7 +104,14 @@ public class AsyncComplianceClient {
    */
   public CompletableFuture<ErasureRequestResponse> getErasureRequest(String id,
       GetErasureRequestRequest request) {
-    return this.rawClient.getErasureRequest(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> rawFuture = this.rawClient.getErasureRequest(id, request);
+    CompletableFuture<ErasureRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -79,43 +119,85 @@ public class AsyncComplianceClient {
    */
   public CompletableFuture<ErasureRequestResponse> getErasureRequest(String id,
       GetErasureRequestRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getErasureRequest(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> rawFuture = this.rawClient.getErasureRequest(id, request, requestOptions);
+    CompletableFuture<ErasureRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Requires a root API key; a scoped credential is rejected with 403.
+   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files and the text of documents created from text, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Optionally, <code>includeTypes</code> limits an export to the records and documents of the named record types; leave it out to export every type. Requires a root API key; a scoped credential is rejected with 403.
    */
   public CompletableFuture<ExportRequestResponse> createExport() {
-    return this.rawClient.createExport().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> rawFuture = this.rawClient.createExport();
+    CompletableFuture<ExportRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Requires a root API key; a scoped credential is rejected with 403.
+   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files and the text of documents created from text, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Optionally, <code>includeTypes</code> limits an export to the records and documents of the named record types; leave it out to export every type. Requires a root API key; a scoped credential is rejected with 403.
    */
   public CompletableFuture<ExportRequestResponse> createExport(RequestOptions requestOptions) {
-    return this.rawClient.createExport(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> rawFuture = this.rawClient.createExport(requestOptions);
+    CompletableFuture<ExportRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Requires a root API key; a scoped credential is rejected with 403.
+   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files and the text of documents created from text, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Optionally, <code>includeTypes</code> limits an export to the records and documents of the named record types; leave it out to export every type. Requires a root API key; a scoped credential is rejected with 403.
    */
   public CompletableFuture<ExportRequestResponse> createExport(ExportRequest request) {
-    return this.rawClient.createExport(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> rawFuture = this.rawClient.createExport(request);
+    CompletableFuture<ExportRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Requires a root API key; a scoped credential is rejected with 403.
+   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files and the text of documents created from text, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Optionally, <code>includeTypes</code> limits an export to the records and documents of the named record types; leave it out to export every type. Requires a root API key; a scoped credential is rejected with 403.
    */
   public CompletableFuture<ExportRequestResponse> createExport(ExportRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.createExport(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> rawFuture = this.rawClient.createExport(request, requestOptions);
+    CompletableFuture<ExportRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Reports an export job. Once it has completed, and for 7 days after, the response carries short-lived download URLs (valid for up to 15 minutes) for <code>manifest.json</code> and for every volume, and a summary of the manifest; poll again for fresh URLs. <code>manifest.complete</code> is false, with <code>incompleteReasons</code>, when the export may be missing data; <code>manifest.completenessVerified</code> says whether an independent check confirmed it. A failed job carries <code>failureReason</code>. Requires a root API key.
    */
   public CompletableFuture<ExportRequestResponse> getExport(String id) {
-    return this.rawClient.getExport(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> rawFuture = this.rawClient.getExport(id);
+    CompletableFuture<ExportRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -123,14 +205,28 @@ public class AsyncComplianceClient {
    */
   public CompletableFuture<ExportRequestResponse> getExport(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getExport(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> rawFuture = this.rawClient.getExport(id, requestOptions);
+    CompletableFuture<ExportRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Reports an export job. Once it has completed, and for 7 days after, the response carries short-lived download URLs (valid for up to 15 minutes) for <code>manifest.json</code> and for every volume, and a summary of the manifest; poll again for fresh URLs. <code>manifest.complete</code> is false, with <code>incompleteReasons</code>, when the export may be missing data; <code>manifest.completenessVerified</code> says whether an independent check confirmed it. A failed job carries <code>failureReason</code>. Requires a root API key.
    */
   public CompletableFuture<ExportRequestResponse> getExport(String id, GetExportRequest request) {
-    return this.rawClient.getExport(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> rawFuture = this.rawClient.getExport(id, request);
+    CompletableFuture<ExportRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -138,7 +234,14 @@ public class AsyncComplianceClient {
    */
   public CompletableFuture<ExportRequestResponse> getExport(String id, GetExportRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.getExport(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ExportRequestResponse>> rawFuture = this.rawClient.getExport(id, request, requestOptions);
+    CompletableFuture<ExportRequestResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -146,7 +249,14 @@ public class AsyncComplianceClient {
    */
   public CompletableFuture<SelfErasureResponse> cancelSelfErasure(String id,
       CancelSelfErasureRequest request) {
-    return this.rawClient.cancelSelfErasure(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> rawFuture = this.rawClient.cancelSelfErasure(id, request);
+    CompletableFuture<SelfErasureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -154,14 +264,28 @@ public class AsyncComplianceClient {
    */
   public CompletableFuture<SelfErasureResponse> cancelSelfErasure(String id,
       CancelSelfErasureRequest request, RequestOptions requestOptions) {
-    return this.rawClient.cancelSelfErasure(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> rawFuture = this.rawClient.cancelSelfErasure(id, request, requestOptions);
+    CompletableFuture<SelfErasureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the signed-in user's account deletion in this app that is still scheduled or running, so the app can show when it will happen and offer to cancel it. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
    */
   public CompletableFuture<SelfErasureResponse> getPendingSelfErasure() {
-    return this.rawClient.getPendingSelfErasure().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> rawFuture = this.rawClient.getPendingSelfErasure();
+    CompletableFuture<SelfErasureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -169,14 +293,28 @@ public class AsyncComplianceClient {
    */
   public CompletableFuture<SelfErasureResponse> getPendingSelfErasure(
       RequestOptions requestOptions) {
-    return this.rawClient.getPendingSelfErasure(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> rawFuture = this.rawClient.getPendingSelfErasure(requestOptions);
+    CompletableFuture<SelfErasureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Schedules the deletion of the signed-in user's own account in this app: their data in this app context and their access to it. Only this app is affected; other app contexts are other apps. The user's identity is removed too when this is the account's only app context. The deletion starts after the app's waiting period (<code>selfErasureGraceDays</code>, default 7 days), during which the user can cancel it, and the user is emailed when it is scheduled and when it completes (to the verified email in the ID token). Requires the user's own scoped token, a fresh ID token proving they just signed in, and account deletion turned on for this app (<code>allowSelfErasure</code> on the app context). Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
    */
   public CompletableFuture<SelfErasureResponse> requestSelfErasure(SelfErasureRequest request) {
-    return this.rawClient.requestSelfErasure(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> rawFuture = this.rawClient.requestSelfErasure(request);
+    CompletableFuture<SelfErasureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -184,14 +322,28 @@ public class AsyncComplianceClient {
    */
   public CompletableFuture<SelfErasureResponse> requestSelfErasure(SelfErasureRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.requestSelfErasure(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> rawFuture = this.rawClient.requestSelfErasure(request, requestOptions);
+    CompletableFuture<SelfErasureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns one of the signed-in user's own account deletions in this app, in any status; once it has completed, with the certificate of what was removed. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
    */
   public CompletableFuture<SelfErasureResponse> getSelfErasure(String id) {
-    return this.rawClient.getSelfErasure(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> rawFuture = this.rawClient.getSelfErasure(id);
+    CompletableFuture<SelfErasureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -199,7 +351,14 @@ public class AsyncComplianceClient {
    */
   public CompletableFuture<SelfErasureResponse> getSelfErasure(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getSelfErasure(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> rawFuture = this.rawClient.getSelfErasure(id, requestOptions);
+    CompletableFuture<SelfErasureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -207,7 +366,14 @@ public class AsyncComplianceClient {
    */
   public CompletableFuture<SelfErasureResponse> getSelfErasure(String id,
       GetSelfErasureRequest request) {
-    return this.rawClient.getSelfErasure(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> rawFuture = this.rawClient.getSelfErasure(id, request);
+    CompletableFuture<SelfErasureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -215,6 +381,159 @@ public class AsyncComplianceClient {
    */
   public CompletableFuture<SelfErasureResponse> getSelfErasure(String id,
       GetSelfErasureRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getSelfErasure(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> rawFuture = this.rawClient.getSelfErasure(id, request, requestOptions);
+    CompletableFuture<SelfErasureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Returns links to the signed-in user's completed data export in this app: the manifest and each archive volume, valid for 5 minutes. Like starting the export, downloading it needs a fresh ID token proving the user just signed in (not the one that started the export), so an export cannot be collected with an API key alone; each download request needs its own. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public CompletableFuture<SelfExportResponse> downloadSelfExport(String id,
+      DownloadSelfExportRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> rawFuture = this.rawClient.downloadSelfExport(id, request);
+    CompletableFuture<SelfExportResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Returns links to the signed-in user's completed data export in this app: the manifest and each archive volume, valid for 5 minutes. Like starting the export, downloading it needs a fresh ID token proving the user just signed in (not the one that started the export), so an export cannot be collected with an API key alone; each download request needs its own. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public CompletableFuture<SelfExportResponse> downloadSelfExport(String id,
+      DownloadSelfExportRequest request, RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> rawFuture = this.rawClient.downloadSelfExport(id, request, requestOptions);
+    CompletableFuture<SelfExportResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Returns the signed-in user's most recent data export in this app, in any status, so the app can show its progress and offer the download. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public CompletableFuture<SelfExportResponse> getLatestSelfExport() {
+    CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> rawFuture = this.rawClient.getLatestSelfExport();
+    CompletableFuture<SelfExportResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Returns the signed-in user's most recent data export in this app, in any status, so the app can show its progress and offer the download. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public CompletableFuture<SelfExportResponse> getLatestSelfExport(RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> rawFuture = this.rawClient.getLatestSelfExport(requestOptions);
+    CompletableFuture<SelfExportResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Starts an export of the signed-in user's own data in this app: the records, documents and folders that deleting their account would remove from this app context, their profile and their access to this app. Data that account deletion would keep because it also belongs to someone else, and data the app leaves out of a person's export, is not included; the export then says that some data was withheld. Sensitive fields are included unless the app masks them (<code>selfExportMasksSensitive</code>). When the export is ready, the user is emailed at the verified email in the ID token, unless the app turned the email off (<code>selfExportReadyEmail: false</code> on the app context, or <code>readyEmail: false</code> in this request where the app context allows it; <code>readyNotice</code> <code>turned_off</code>); when the token carries no email, none is sent (<code>readyNotice</code> <code>no_address</code>). Without an email the app polls <code>GET /v1/me/export</code>. The user downloads it with <code>POST /v1/me/export/{id}/download</code> within 24 hours. One export per user per app every 24 hours. Requires the user's own scoped token, a fresh ID token proving they just signed in, and exporting turned on for this app (<code>allowSelfExport</code> on the app context). Optionally, <code>includeTypes</code> limits the export to the user's records and documents of the named types; folders and documents without a type are then left out. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
+   */
+  public CompletableFuture<SelfExportResponse> requestSelfExport(SelfExportRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> rawFuture = this.rawClient.requestSelfExport(request);
+    CompletableFuture<SelfExportResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Starts an export of the signed-in user's own data in this app: the records, documents and folders that deleting their account would remove from this app context, their profile and their access to this app. Data that account deletion would keep because it also belongs to someone else, and data the app leaves out of a person's export, is not included; the export then says that some data was withheld. Sensitive fields are included unless the app masks them (<code>selfExportMasksSensitive</code>). When the export is ready, the user is emailed at the verified email in the ID token, unless the app turned the email off (<code>selfExportReadyEmail: false</code> on the app context, or <code>readyEmail: false</code> in this request where the app context allows it; <code>readyNotice</code> <code>turned_off</code>); when the token carries no email, none is sent (<code>readyNotice</code> <code>no_address</code>). Without an email the app polls <code>GET /v1/me/export</code>. The user downloads it with <code>POST /v1/me/export/{id}/download</code> within 24 hours. One export per user per app every 24 hours. Requires the user's own scoped token, a fresh ID token proving they just signed in, and exporting turned on for this app (<code>allowSelfExport</code> on the app context). Optionally, <code>includeTypes</code> limits the export to the user's records and documents of the named types; folders and documents without a type are then left out. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
+   */
+  public CompletableFuture<SelfExportResponse> requestSelfExport(SelfExportRequest request,
+      RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> rawFuture = this.rawClient.requestSelfExport(request, requestOptions);
+    CompletableFuture<SelfExportResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Returns one of the signed-in user's own data exports in this app, in any status. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public CompletableFuture<SelfExportResponse> getSelfExport(String id) {
+    CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> rawFuture = this.rawClient.getSelfExport(id);
+    CompletableFuture<SelfExportResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Returns one of the signed-in user's own data exports in this app, in any status. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public CompletableFuture<SelfExportResponse> getSelfExport(String id,
+      RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> rawFuture = this.rawClient.getSelfExport(id, requestOptions);
+    CompletableFuture<SelfExportResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Returns one of the signed-in user's own data exports in this app, in any status. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public CompletableFuture<SelfExportResponse> getSelfExport(String id,
+      GetSelfExportRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> rawFuture = this.rawClient.getSelfExport(id, request);
+    CompletableFuture<SelfExportResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Returns one of the signed-in user's own data exports in this app, in any status. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public CompletableFuture<SelfExportResponse> getSelfExport(String id,
+      GetSelfExportRequest request, RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<SelfExportResponse>> rawFuture = this.rawClient.getSelfExport(id, request, requestOptions);
+    CompletableFuture<SelfExportResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 }

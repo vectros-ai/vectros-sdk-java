@@ -5,50 +5,180 @@
 package ai.vectros.core;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.Collections;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import okhttp3.Call;
+import okhttp3.Callback;
 import okhttp3.Interceptor;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
 import okhttp3.Response;
+import okhttp3.ResponseBody;
+import okio.BufferedSink;
 
 public class RetryInterceptor implements Interceptor {
 
-    private static final Duration INITIAL_RETRY_DELAY = Duration.ofMillis(1000);
-    private static final Duration MAX_RETRY_DELAY = Duration.ofMillis(60000);
-    private static final double JITTER_FACTOR = 0.2;
+    private static final Duration DEFAULT_INITIAL_RETRY_DELAY = Duration.ofMillis(1000);
+    private static final Duration DEFAULT_MAX_RETRY_DELAY = Duration.ofMillis(60000);
+    private static final double DEFAULT_JITTER_FACTOR = 0.2;
 
     private final int maxRetries;
+    private final Duration initialRetryDelay;
+    private final Duration maxRetryDelay;
+    private final double jitterFactor;
+    private final Optional<Set<Integer>> retryOnStatusCodes;
+    private final Optional<List<Duration>> retryDelays;
     private final Random random = new Random();
 
     public RetryInterceptor(int maxRetries) {
+        this(maxRetries, Optional.empty(), Optional.empty(), Optional.empty());
+    }
+
+    public RetryInterceptor(
+            int maxRetries,
+            Optional<Long> initialRetryDelayMillis,
+            Optional<Long> maxRetryDelayMillis,
+            Optional<Double> jitterFactor) {
+        this(maxRetries, initialRetryDelayMillis, maxRetryDelayMillis, jitterFactor, Optional.empty());
+    }
+
+    /**
+     * @param retryOnStatusCodes when present, the only HTTP status codes that trigger a retry; when empty, the
+     *     generated default set (see {@link #shouldRetry(int)}) is used.
+     */
+    public RetryInterceptor(
+            int maxRetries,
+            Optional<Long> initialRetryDelayMillis,
+            Optional<Long> maxRetryDelayMillis,
+            Optional<Double> jitterFactor,
+            Optional<Set<Integer>> retryOnStatusCodes) {
+        this(maxRetries, initialRetryDelayMillis, maxRetryDelayMillis, jitterFactor, retryOnStatusCodes, Optional.empty());
+    }
+
+    /**
+     * @param retryDelays when present, an explicit retry schedule: the n-th retry waits for the n-th duration and the
+     *     call stops retrying once the list is exhausted, so its size replaces {@code maxRetries} (a per-request
+     *     {@link MaxRetriesOverride} can still lower the count). The exponential backoff settings are not used, but a
+     *     {@code Retry-After} / {@code X-RateLimit-Reset} header still takes precedence over the scheduled delay.
+     */
+    public RetryInterceptor(
+            int maxRetries,
+            Optional<Long> initialRetryDelayMillis,
+            Optional<Long> maxRetryDelayMillis,
+            Optional<Double> jitterFactor,
+            Optional<Set<Integer>> retryOnStatusCodes,
+            Optional<List<Duration>> retryDelays) {
+        initialRetryDelayMillis.ifPresent(delay -> {
+            if (delay < 0) {
+                throw new IllegalArgumentException("initialRetryDelayMillis must be non-negative");
+            }
+        });
+        maxRetryDelayMillis.ifPresent(delay -> {
+            if (delay < 0) {
+                throw new IllegalArgumentException("maxRetryDelayMillis must be non-negative");
+            }
+        });
+        jitterFactor.ifPresent(factor -> {
+            if (factor < 0 || factor > 1) {
+                throw new IllegalArgumentException("jitterFactor must be between 0 and 1");
+            }
+        });
         this.maxRetries = maxRetries;
+        this.initialRetryDelay =
+                initialRetryDelayMillis.map(Duration::ofMillis).orElse(DEFAULT_INITIAL_RETRY_DELAY);
+        this.maxRetryDelay = maxRetryDelayMillis.map(Duration::ofMillis).orElse(DEFAULT_MAX_RETRY_DELAY);
+        this.jitterFactor = jitterFactor.orElse(DEFAULT_JITTER_FACTOR);
+        this.retryOnStatusCodes = retryOnStatusCodes.map(RetryInterceptor::copyStatusCodes);
+        this.retryDelays = retryDelays.map(RetryInterceptor::copyRetryDelays);
+    }
+
+    private static List<Duration> copyRetryDelays(List<Duration> delays) {
+        List<Duration> copy = new ArrayList<>(delays.size());
+        for (Duration delay : delays) {
+            if (delay == null || delay.isNegative()) {
+                throw new IllegalArgumentException("retryDelays must only contain non-negative durations: " + delay);
+            }
+            copy.add(delay);
+        }
+        return Collections.unmodifiableList(copy);
+    }
+
+    private static Set<Integer> copyStatusCodes(Set<Integer> statusCodes) {
+        Set<Integer> copy = new HashSet<>();
+        for (Integer statusCode : statusCodes) {
+            if (statusCode == null || statusCode < 100 || statusCode > 599) {
+                throw new IllegalArgumentException("retryOnStatusCodes contains an invalid HTTP status code: " + statusCode);
+            }
+            copy.add(statusCode);
+        }
+        return Collections.unmodifiableSet(copy);
     }
 
     @Override
     public Response intercept(Chain chain) throws IOException {
-        Response response = chain.proceed(chain.request());
+        Request request = chain.request();
+        int effectiveMaxRetries = resolveMaxRetries(request);
+        Response response = chain.proceed(request);
 
         if (shouldRetry(response.code())) {
-            return retryChain(response, chain);
+            return retryChain(response, chain, effectiveMaxRetries);
         }
 
         return response;
     }
 
-    private Response retryChain(Response response, Chain chain) throws IOException {
-        ExponentialBackoff backoff = new ExponentialBackoff(this.maxRetries);
+    private int resolveMaxRetries(Request request) {
+        MaxRetriesOverride override = request.tag(MaxRetriesOverride.class);
+        if (retryDelays.isPresent()) {
+            int scheduled = retryDelays.get().size();
+            return override != null ? Math.min(override.getValue(), scheduled) : scheduled;
+        }
+        return override != null ? override.getValue() : this.maxRetries;
+    }
+
+    private Response retryChain(Response response, Chain chain, int maxRetries) throws IOException {
+        ExponentialBackoff backoff = new ExponentialBackoff(maxRetries);
         Optional<Duration> nextBackoff = backoff.nextBackoff(response);
         while (nextBackoff.isPresent()) {
+            response = bufferResponse(response);
+            // The call timeout keeps running during the wait: if it expires, no further attempt is made.
             try {
                 Thread.sleep(nextBackoff.get().toMillis());
             } catch (InterruptedException e) {
-                throw new IOException("Interrupted while trying request", e);
+                response.close();
+                Thread.currentThread().interrupt();
+                InterruptedIOException interrupted =
+                        new InterruptedIOException("Interrupted while waiting to retry request");
+                interrupted.initCause(e);
+                throw interrupted;
+            }
+            Response nextResponse;
+            try {
+                nextResponse = chain.proceed(chain.request());
+            } catch (IOException e) {
+                // A retry attempt failed with a transport error (connection reset, unreachable host, ...). The
+                // error is intentionally dropped: the response already received from the API is more actionable.
+                // Note that a call-timeout expiry or an explicit cancel() also ends up here, but OkHttp then
+                // discards whatever the interceptor chain returns and reports the cancellation itself.
+                return response;
             }
             response.close();
-            response = chain.proceed(chain.request());
+            response = nextResponse;
             if (shouldRetry(response.code())) {
                 nextBackoff = backoff.nextBackoff(response);
             } else {
@@ -57,6 +187,279 @@ public class RetryInterceptor implements Interceptor {
         }
 
         return response;
+    }
+
+    /**
+     * Creates a call for the async client. Retries run inside the call, in {@link #intercept(Chain)}, so the call
+     * timeout also counts the waits between its attempts: once it expires, no further attempt is made. A call that
+     * waits to retry keeps its OkHttp dispatcher slot.
+     */
+    public static AsyncCall newAsyncCall(OkHttpClient client, Request request) {
+        return new AsyncRetryingCall(null, client, request, 0);
+    }
+
+    /**
+     * Marks a request that must reach the server at most once: this interceptor does not retry it, and its body is
+     * declared one-shot, so OkHttp does not send it again either: not after a lost connection or a 408, and not to
+     * follow a redirect or to answer a 401 through an {@code Authenticator}.
+     */
+    public static Request sendOnce(Request request) {
+        RequestBody body = request.body();
+        return request.newBuilder()
+                .tag(MaxRetriesOverride.class, new MaxRetriesOverride(0))
+                .method(request.method(), body == null ? null : new OneShotBody(body))
+                .build();
+    }
+
+    private static final class OneShotBody extends RequestBody {
+        private final RequestBody body;
+
+        OneShotBody(RequestBody body) {
+            this.body = body;
+        }
+
+        @Override
+        public MediaType contentType() {
+            return body.contentType();
+        }
+
+        @Override
+        public long contentLength() throws IOException {
+            return body.contentLength();
+        }
+
+        @Override
+        public void writeTo(BufferedSink sink) throws IOException {
+            body.writeTo(sink);
+        }
+
+        @Override
+        public boolean isOneShot() {
+            return true;
+        }
+    }
+
+    /** An async OkHttp call whose retries run inside it, in {@link #intercept(Chain)}. */
+    public interface AsyncCall {
+        void enqueue(Callback callback);
+
+        void cancel();
+    }
+
+    private static final class RetryScheduler {
+        private static final ScheduledThreadPoolExecutor INSTANCE = create();
+
+        private static ScheduledThreadPoolExecutor create() {
+            ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1, runnable -> {
+                Thread thread = new Thread(runnable, "RetryInterceptor-scheduler");
+                thread.setDaemon(true);
+                return thread;
+            });
+            executor.setRemoveOnCancelPolicy(true);
+            return executor;
+        }
+    }
+
+    private static final class AsyncRetryingCall implements AsyncCall, Callback {
+        private final RetryInterceptor retryInterceptor;
+        private final OkHttpClient client;
+        private final Request request;
+        private final ExponentialBackoff backoff;
+        private final Object lock = new Object();
+
+        // All fields below are guarded by lock.
+        private Callback callback;
+        private Call currentCall;
+        private ScheduledFuture<?> pendingRetry;
+        private Response previousResponse;
+        private boolean executed;
+        private boolean canceled;
+        private boolean completed;
+
+        AsyncRetryingCall(RetryInterceptor retryInterceptor, OkHttpClient client, Request request, int maxRetries) {
+            this.retryInterceptor = retryInterceptor;
+            this.client = client;
+            this.request = request;
+            this.backoff = retryInterceptor != null ? retryInterceptor.new ExponentialBackoff(maxRetries) : null;
+        }
+
+        @Override
+        public void enqueue(Callback callback) {
+            Call call;
+            boolean wasCanceled;
+            synchronized (lock) {
+                if (executed) {
+                    throw new IllegalStateException("Already Executed");
+                }
+                executed = true;
+                this.callback = callback;
+                call = client.newCall(request);
+                currentCall = call;
+                wasCanceled = canceled;
+            }
+            if (wasCanceled) {
+                failCanceled();
+                return;
+            }
+            call.enqueue(this);
+        }
+
+        private void startRetry() {
+            Call call;
+            synchronized (lock) {
+                pendingRetry = null;
+                if (completed) {
+                    return;
+                }
+                if (canceled) {
+                    call = null;
+                } else {
+                    call = client.newCall(request);
+                    currentCall = call;
+                }
+            }
+            if (call == null) {
+                failCanceled();
+                return;
+            }
+            try {
+                call.enqueue(this);
+            } catch (RuntimeException e) {
+                // Runs on the retry scheduler, where an uncaught exception would leave the callback never invoked.
+                onFailure(call, new IOException("Failed to enqueue retry attempt", e));
+            }
+        }
+
+        @Override
+        public void onResponse(Call call, Response response) throws IOException {
+            if (backoff != null && retryInterceptor.shouldRetry(response.code())) {
+                Optional<Duration> delay = backoff.nextBackoff(response);
+                if (delay.isPresent()) {
+                    Response buffered = bufferResponse(response);
+                    synchronized (lock) {
+                        if (!canceled && !completed) {
+                            closePreviousResponse();
+                            previousResponse = buffered;
+                            pendingRetry = RetryScheduler.INSTANCE.schedule(
+                                    this::startRetry, delay.get().toMillis(), TimeUnit.MILLISECONDS);
+                            return;
+                        }
+                    }
+                    buffered.close();
+                    failCanceled();
+                    return;
+                }
+            }
+            boolean deliver;
+            synchronized (lock) {
+                deliver = !canceled && !completed;
+                if (deliver) {
+                    completed = true;
+                    closePreviousResponse();
+                }
+            }
+            if (!deliver) {
+                response.close();
+                failCanceled();
+                return;
+            }
+            callback.onResponse(call, response);
+        }
+
+        @Override
+        public void onFailure(Call call, IOException e) {
+            Response previous;
+            synchronized (lock) {
+                if (completed) {
+                    return;
+                }
+                completed = true;
+                // As in the synchronous retry loop, a cancelled attempt (cancel() or the call timeout firing)
+                // reports its own failure rather than the response received before it.
+                previous = canceled || call.isCanceled() ? null : previousResponse;
+                previousResponse = null;
+                closePreviousResponse();
+            }
+            if (previous == null) {
+                callback.onFailure(call, e);
+                return;
+            }
+            // A retry attempt failed with a transport error; the response already received from the API is more
+            // actionable, as in the synchronous retry loop. As with OkHttp, the callback owns the response once it is
+            // delivered, and is not called again if onResponse throws.
+            try {
+                callback.onResponse(call, previous);
+            } catch (IOException | RuntimeException callbackError) {
+                previous.close();
+                if (callbackError instanceof RuntimeException) {
+                    throw (RuntimeException) callbackError;
+                }
+            }
+        }
+
+        @Override
+        public void cancel() {
+            Call call;
+            boolean wasWaiting;
+            synchronized (lock) {
+                if (canceled) {
+                    return;
+                }
+                canceled = true;
+                wasWaiting = pendingRetry != null && pendingRetry.cancel(false);
+                pendingRetry = null;
+                closePreviousResponse();
+                call = currentCall;
+            }
+            if (call != null) {
+                call.cancel();
+            }
+            if (wasWaiting) {
+                failCanceled();
+            }
+        }
+
+        /** Completes the call with a cancellation failure, unless the callback has already been invoked. */
+        private void failCanceled() {
+            Call call;
+            synchronized (lock) {
+                if (completed) {
+                    return;
+                }
+                completed = true;
+                closePreviousResponse();
+                call = currentCall;
+            }
+            callback.onFailure(call, new IOException("Canceled"));
+        }
+
+        private void closePreviousResponse() {
+            if (previousResponse != null) {
+                previousResponse.close();
+                previousResponse = null;
+            }
+        }
+    }
+
+    /**
+     * Reads the body into memory so the response stays usable after the underlying connection
+     * is released or cancelled by a later attempt.
+     */
+    private static Response bufferResponse(Response response) {
+        ResponseBody body = response.body();
+        if (body == null) {
+            return response;
+        }
+        try {
+            byte[] bytes = body.bytes();
+            Response buffered = response.newBuilder()
+                    .body(ResponseBody.create(bytes, body.contentType()))
+                    .build();
+            response.close();
+            return buffered;
+        } catch (IOException e) {
+            return response;
+        }
     }
 
     /**
@@ -71,7 +474,7 @@ public class RetryInterceptor implements Interceptor {
             Optional<Duration> secondsDelay = tryParseLong(retryAfter)
                 .map(seconds -> seconds * 1000)
                 .filter(delayMs -> delayMs > 0)
-                .map(delayMs -> Math.min(delayMs, MAX_RETRY_DELAY.toMillis()))
+                .map(delayMs -> Math.min(delayMs, maxRetryDelay.toMillis()))
                 .map(Duration::ofMillis);
             if (secondsDelay.isPresent()) {
                 return secondsDelay.get();
@@ -81,7 +484,7 @@ public class RetryInterceptor implements Interceptor {
             Optional<Duration> dateDelay = tryParseHttpDate(retryAfter)
                 .map(resetTime -> resetTime.toInstant().toEpochMilli() - System.currentTimeMillis())
                 .filter(delayMs -> delayMs > 0)
-                .map(delayMs -> Math.min(delayMs, MAX_RETRY_DELAY.toMillis()))
+                .map(delayMs -> Math.min(delayMs, maxRetryDelay.toMillis()))
                 .map(Duration::ofMillis);
             if (dateDelay.isPresent()) {
                 return dateDelay.get();
@@ -95,7 +498,7 @@ public class RetryInterceptor implements Interceptor {
             Optional<Duration> rateLimitDelay = tryParseLong(rateLimitReset)
                 .map(resetTimeSeconds -> (resetTimeSeconds * 1000) - System.currentTimeMillis())
                 .filter(delayMs -> delayMs > 0)
-                .map(delayMs -> Math.min(delayMs, MAX_RETRY_DELAY.toMillis()))
+                .map(delayMs -> Math.min(delayMs, maxRetryDelay.toMillis()))
                 .map(this::addPositiveJitter)
                 .map(Duration::ofMillis);
             if (rateLimitDelay.isPresent()) {
@@ -103,9 +506,23 @@ public class RetryInterceptor implements Interceptor {
             }
         }
 
+        // An explicit schedule replaces exponential backoff (no jitter: the caller chose the exact delays). The
+        // attempt count is bounded by the schedule size in resolveMaxRetries; clamp defensively anyway.
+        if (retryDelays.isPresent() && !retryDelays.get().isEmpty()) {
+            List<Duration> schedule = retryDelays.get();
+            return schedule.get(Math.min(retryAttempt, schedule.size() - 1));
+        }
+
         // Fall back to exponential backoff, with symmetric jitter
-        long baseDelay = INITIAL_RETRY_DELAY.toMillis() * (1L << retryAttempt); // 2^retryAttempt
-        long cappedDelay = Math.min(baseDelay, MAX_RETRY_DELAY.toMillis());
+        long initialDelayMillis = initialRetryDelay.toMillis();
+        long maxDelayMillis = maxRetryDelay.toMillis();
+        long cappedDelay;
+        if (retryAttempt >= Long.SIZE - 1 || initialDelayMillis > (maxDelayMillis >> retryAttempt)) {
+            // initialDelayMillis * 2^retryAttempt would exceed maxDelayMillis (or overflow)
+            cappedDelay = maxDelayMillis;
+        } else {
+            cappedDelay = Math.min(initialDelayMillis << retryAttempt, maxDelayMillis); // 2^retryAttempt
+        }
         return Duration.ofMillis(addSymmetricJitter(cappedDelay));
     }
 
@@ -142,7 +559,7 @@ public class RetryInterceptor implements Interceptor {
      * Used for X-RateLimit-Reset header delays.
      */
     private long addPositiveJitter(long delayMs) {
-        double jitterMultiplier = 1.0 + (random.nextDouble() * JITTER_FACTOR);
+        double jitterMultiplier = 1.0 + (random.nextDouble() * jitterFactor);
         return (long) (delayMs * jitterMultiplier);
     }
 
@@ -151,12 +568,32 @@ public class RetryInterceptor implements Interceptor {
      * Used for exponential backoff delays.
      */
     private long addSymmetricJitter(long delayMs) {
-        double jitterMultiplier = 1.0 + ((random.nextDouble() - 0.5) * JITTER_FACTOR);
+        double jitterMultiplier = 1.0 + ((random.nextDouble() - 0.5) * jitterFactor);
         return (long) (delayMs * jitterMultiplier);
     }
 
-    private static boolean shouldRetry(int statusCode) {
+    private boolean shouldRetry(int statusCode) {
+        if (retryOnStatusCodes.isPresent()) {
+            return retryOnStatusCodes.get().contains(statusCode);
+        }
         return statusCode == 408 || statusCode == 429 || statusCode >= 500;
+    }
+
+    /**
+     * Per-request override carried on the OkHttp {@link Request} as a tag.
+     * When present, the interceptor uses this value instead of the client-wide
+     * {@code maxRetries} configured at construction time.
+     */
+    public static final class MaxRetriesOverride {
+        private final int value;
+
+        public MaxRetriesOverride(int value) {
+            this.value = value;
+        }
+
+        public int getValue() {
+            return value;
+        }
     }
 
     private final class ExponentialBackoff {

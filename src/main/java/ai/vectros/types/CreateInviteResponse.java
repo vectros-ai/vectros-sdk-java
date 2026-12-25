@@ -132,7 +132,6 @@ public final class CreateInviteResponse {
 
     private Optional<String> acceptLink = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -234,6 +233,14 @@ public final class CreateInviteResponse {
 
     public CreateInviteResponse build() {
       return new CreateInviteResponse(userId, inviteExpiresAt, emailSent, inviteToken, acceptLink, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("inviteExpiresAt") || key.equalsIgnoreCase("emailSent") || key.equalsIgnoreCase("inviteToken") || key.equalsIgnoreCase("acceptLink")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

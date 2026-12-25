@@ -146,7 +146,6 @@ public final class RefusalsSection {
 
     private Optional<Long> concurrentRunsPerUser = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -266,6 +265,14 @@ public final class RefusalsSection {
 
     public RefusalsSection build() {
       return new RefusalsSection(hours, scriptExecutions, triggerRuns, webhookDeliveries, concurrentRuns, concurrentRunsPerUser, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("hours") || key.equalsIgnoreCase("scriptExecutions") || key.equalsIgnoreCase("triggerRuns") || key.equalsIgnoreCase("webhookDeliveries") || key.equalsIgnoreCase("concurrentRuns") || key.equalsIgnoreCase("concurrentRunsPerUser")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

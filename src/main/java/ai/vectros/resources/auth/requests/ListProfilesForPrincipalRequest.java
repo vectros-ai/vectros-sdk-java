@@ -13,7 +13,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import java.lang.Long;
+import java.lang.Integer;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -28,11 +28,11 @@ import java.util.Optional;
 public final class ListProfilesForPrincipalRequest {
   private final Optional<String> startFrom;
 
-  private final Optional<Long> limit;
+  private final Optional<Integer> limit;
 
   private final Map<String, Object> additionalProperties;
 
-  private ListProfilesForPrincipalRequest(Optional<String> startFrom, Optional<Long> limit,
+  private ListProfilesForPrincipalRequest(Optional<String> startFrom, Optional<Integer> limit,
       Map<String, Object> additionalProperties) {
     this.startFrom = startFrom;
     this.limit = limit;
@@ -51,7 +51,7 @@ public final class ListProfilesForPrincipalRequest {
    * @return Maximum number of access profiles to return per page (1–100; defaults to 20).
    */
   @JsonProperty("limit")
-  public Optional<Long> getLimit() {
+  public Optional<Integer> getLimit() {
     return limit;
   }
 
@@ -90,9 +90,8 @@ public final class ListProfilesForPrincipalRequest {
   public static final class Builder {
     private Optional<String> startFrom = Optional.empty();
 
-    private Optional<Long> limit = Optional.empty();
+    private Optional<Integer> limit = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -128,18 +127,26 @@ public final class ListProfilesForPrincipalRequest {
         value = "limit",
         nulls = Nulls.SKIP
     )
-    public Builder limit(Optional<Long> limit) {
+    public Builder limit(Optional<Integer> limit) {
       this.limit = limit;
       return this;
     }
 
-    public Builder limit(Long limit) {
+    public Builder limit(Integer limit) {
       this.limit = Optional.ofNullable(limit);
       return this;
     }
 
     public ListProfilesForPrincipalRequest build() {
       return new ListProfilesForPrincipalRequest(startFrom, limit, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("startFrom") || key.equalsIgnoreCase("limit")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

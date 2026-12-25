@@ -4,11 +4,14 @@
 
 package ai.vectros.resources.inference;
 
+import ai.vectros.core.BodyProperties;
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.MediaTypes;
 import ai.vectros.core.ObjectMappers;
+import ai.vectros.core.PathSegments;
 import ai.vectros.core.RequestOptions;
 import ai.vectros.core.ResponseBodyReader;
+import ai.vectros.core.RetryInterceptor;
 import ai.vectros.core.Stream;
 import ai.vectros.core.VectrosApiApiException;
 import ai.vectros.core.VectrosApiException;
@@ -85,8 +88,12 @@ public class AsyncRawInferenceClient {
       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
         client = clientOptions.httpClientWithTimeout(requestOptions);
       }
+      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+      }
       CompletableFuture<VectrosApiHttpResponse<ModelsResponse>> future = new CompletableFuture<>();
-      client.newCall(okhttpRequest).enqueue(new Callback() {
+      RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+      okhttpCall.enqueue(new Callback() {
         @Override
         public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
           try (ResponseBody responseBody = response.body()) {
@@ -110,6 +117,9 @@ public class AsyncRawInferenceClient {
             future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
             return;
           }
+          catch (JsonProcessingException e) {
+            future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+          }
           catch (IOException e) {
             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
           }
@@ -120,11 +130,16 @@ public class AsyncRawInferenceClient {
           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
         }
       });
+      future.whenComplete((result_, throwable_) -> {
+        if (future.isCancelled()) {
+          okhttpCall.cancel();
+        }
+      });
       return future;
     }
 
     /**
-     * Streams a model response as Server-Sent Events (SSE). Send the full conversation history in the <code>messages</code> array; a message with role <code>system</code> is extracted and used as the system prompt. On a pre-paid account, token cost is debited from your inference balance; usage-billed accounts accrue it for post-billing. A request routed through your own <code>providerAlias</code> incurs no Vectros token cost. A per-call platform fee is charged to your monthly credit allowance, except when the call fails before any output is streamed: 0.2 credits for a call of up to 60 seconds, then 1 credit per 5 minutes of the call's duration. Requires the <code>inference:r</code> scope.
+     * Streams a model response as Server-Sent Events (SSE). Send the full conversation history in the <code>messages</code> array; a message with role <code>system</code> is extracted and used as the system prompt. On a pre-paid account, token cost is debited from your inference balance; usage-billed accounts accrue it for post-billing. A request routed through your own <code>providerAlias</code> incurs no Vectros token cost. A per-call platform fee is charged to your monthly credit allowance, except when the call fails before any output is streamed: 0.2 credits for a call of up to 30 seconds, then 2 credits per 5 minutes of the call's duration. Requires the <code>inference:r</code> scope.
      */
     public CompletableFuture<VectrosApiHttpResponse<Iterable<ChatStreamEvent>>> chatInference(
         ChatRequest request) {
@@ -132,7 +147,7 @@ public class AsyncRawInferenceClient {
     }
 
     /**
-     * Streams a model response as Server-Sent Events (SSE). Send the full conversation history in the <code>messages</code> array; a message with role <code>system</code> is extracted and used as the system prompt. On a pre-paid account, token cost is debited from your inference balance; usage-billed accounts accrue it for post-billing. A request routed through your own <code>providerAlias</code> incurs no Vectros token cost. A per-call platform fee is charged to your monthly credit allowance, except when the call fails before any output is streamed: 0.2 credits for a call of up to 60 seconds, then 1 credit per 5 minutes of the call's duration. Requires the <code>inference:r</code> scope.
+     * Streams a model response as Server-Sent Events (SSE). Send the full conversation history in the <code>messages</code> array; a message with role <code>system</code> is extracted and used as the system prompt. On a pre-paid account, token cost is debited from your inference balance; usage-billed accounts accrue it for post-billing. A request routed through your own <code>providerAlias</code> incurs no Vectros token cost. A per-call platform fee is charged to your monthly credit allowance, except when the call fails before any output is streamed: 0.2 credits for a call of up to 30 seconds, then 2 credits per 5 minutes of the call's duration. Requires the <code>inference:r</code> scope.
      */
     public CompletableFuture<VectrosApiHttpResponse<Iterable<ChatStreamEvent>>> chatInference(
         ChatRequest request, RequestOptions requestOptions) {
@@ -145,7 +160,7 @@ public class AsyncRawInferenceClient {
         }
         RequestBody body;
         try {
-          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
         }
         catch(JsonProcessingException e) {
           throw new VectrosApiException("Failed to serialize request", e);
@@ -160,9 +175,13 @@ public class AsyncRawInferenceClient {
         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
           client = clientOptions.httpClientWithTimeout(requestOptions);
         }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+        }
         client = client.newBuilder().callTimeout(0, TimeUnit.SECONDS).build();
         CompletableFuture<VectrosApiHttpResponse<Iterable<ChatStreamEvent>>> future = new CompletableFuture<>();
-        client.newCall(okhttpRequest).enqueue(new Callback() {
+        RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+        okhttpCall.enqueue(new Callback() {
           @Override
           public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
             try {
@@ -199,6 +218,9 @@ public class AsyncRawInferenceClient {
               future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
               return;
             }
+            catch (JsonProcessingException e) {
+              future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+            }
             catch (IOException e) {
               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
             }
@@ -207,6 +229,11 @@ public class AsyncRawInferenceClient {
           @Override
           public void onFailure(@NotNull Call call, @NotNull IOException e) {
             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+          }
+        });
+        future.whenComplete((result_, throwable_) -> {
+          if (future.isCancelled()) {
+            okhttpCall.cancel();
           }
         });
         return future;
@@ -228,7 +255,7 @@ public class AsyncRawInferenceClient {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
           .addPathSegments("v1/documents")
-          .addPathSegment(id)
+          .addPathSegment(PathSegments.validate(id))
           .addPathSegments("ask");if (requestOptions != null) {
             requestOptions.getQueryParameters().forEach((_key, _value) -> {
               httpUrl.addQueryParameter(_key, _value);
@@ -236,7 +263,7 @@ public class AsyncRawInferenceClient {
           }
           RequestBody body;
           try {
-            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
           }
           catch(JsonProcessingException e) {
             throw new VectrosApiException("Failed to serialize request", e);
@@ -251,9 +278,13 @@ public class AsyncRawInferenceClient {
           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
             client = clientOptions.httpClientWithTimeout(requestOptions);
           }
+          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+          }
           client = client.newBuilder().callTimeout(0, TimeUnit.SECONDS).build();
           CompletableFuture<VectrosApiHttpResponse<Iterable<DocumentAskStreamEvent>>> future = new CompletableFuture<>();
-          client.newCall(okhttpRequest).enqueue(new Callback() {
+          RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+          okhttpCall.enqueue(new Callback() {
             @Override
             public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
               try {
@@ -292,6 +323,9 @@ public class AsyncRawInferenceClient {
                 future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                 return;
               }
+              catch (JsonProcessingException e) {
+                future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+              }
               catch (IOException e) {
                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
               }
@@ -300,6 +334,11 @@ public class AsyncRawInferenceClient {
             @Override
             public void onFailure(@NotNull Call call, @NotNull IOException e) {
               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+            }
+          });
+          future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+              okhttpCall.cancel();
             }
           });
           return future;
@@ -327,7 +366,7 @@ public class AsyncRawInferenceClient {
             }
             RequestBody body;
             try {
-              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
             }
             catch(JsonProcessingException e) {
               throw new VectrosApiException("Failed to serialize request", e);
@@ -342,9 +381,13 @@ public class AsyncRawInferenceClient {
             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
               client = clientOptions.httpClientWithTimeout(requestOptions);
             }
+            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+            }
             client = client.newBuilder().callTimeout(0, TimeUnit.SECONDS).build();
             CompletableFuture<VectrosApiHttpResponse<Iterable<RagStreamEvent>>> future = new CompletableFuture<>();
-            client.newCall(okhttpRequest).enqueue(new Callback() {
+            RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+            okhttpCall.enqueue(new Callback() {
               @Override
               public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                 try {
@@ -383,6 +426,9 @@ public class AsyncRawInferenceClient {
                   future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                   return;
                 }
+                catch (JsonProcessingException e) {
+                  future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                }
                 catch (IOException e) {
                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                 }
@@ -391,6 +437,11 @@ public class AsyncRawInferenceClient {
               @Override
               public void onFailure(@NotNull Call call, @NotNull IOException e) {
                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+              }
+            });
+            future.whenComplete((result_, throwable_) -> {
+              if (future.isCancelled()) {
+                okhttpCall.cancel();
               }
             });
             return future;

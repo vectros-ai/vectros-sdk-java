@@ -144,7 +144,6 @@ public final class TombstoneResponse {
 
     private Optional<String> deletedAt = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -264,6 +263,14 @@ public final class TombstoneResponse {
 
     public TombstoneResponse build() {
       return new TombstoneResponse(id, recordType, deletedBy, deleteVersionId, deletionReason, deletedAt, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("recordType") || key.equalsIgnoreCase("deletedBy") || key.equalsIgnoreCase("deleteVersionId") || key.equalsIgnoreCase("deletionReason") || key.equalsIgnoreCase("deletedAt")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

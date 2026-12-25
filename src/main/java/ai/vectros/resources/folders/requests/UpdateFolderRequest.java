@@ -88,7 +88,6 @@ public final class UpdateFolderRequest {
   public static final class Builder implements BodyStage, _FinalStage {
     private FolderRequest body;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -110,6 +109,14 @@ public final class UpdateFolderRequest {
     @java.lang.Override
     public UpdateFolderRequest build() {
       return new UpdateFolderRequest(body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

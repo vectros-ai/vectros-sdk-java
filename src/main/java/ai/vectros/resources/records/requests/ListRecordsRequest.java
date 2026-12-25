@@ -13,7 +13,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import java.lang.Long;
+import java.lang.Boolean;
+import java.lang.Integer;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -36,17 +37,17 @@ public final class ListRecordsRequest {
 
   private final Optional<String> startFrom;
 
-  private final Optional<Long> limit;
+  private final Optional<Integer> limit;
 
-  private final Optional<String> includePayload;
+  private final Optional<Boolean> includePayload;
 
-  private final Optional<String> recent;
+  private final Optional<Boolean> recent;
 
   private final Map<String, Object> additionalProperties;
 
   private ListRecordsRequest(Optional<String> type, Optional<String> folderId,
       Optional<String> userId, Optional<String> scope, Optional<String> startFrom,
-      Optional<Long> limit, Optional<String> includePayload, Optional<String> recent,
+      Optional<Integer> limit, Optional<Boolean> includePayload, Optional<Boolean> recent,
       Map<String, Object> additionalProperties) {
     this.type = type;
     this.folderId = folderId;
@@ -103,7 +104,7 @@ public final class ListRecordsRequest {
    * @return Maximum number of records to return per page. Allowed range 1–100; defaults to 20.
    */
   @JsonProperty("limit")
-  public Optional<Long> getLimit() {
+  public Optional<Integer> getLimit() {
     return limit;
   }
 
@@ -111,7 +112,7 @@ public final class ListRecordsRequest {
    * @return Set to <code>true</code> to include each record's full payload in this response, rehydrating any externally stored payloads (hydration is capped per page). Defaults to <code>false</code>, which returns only the indexed projection; fetch a full payload via <code>GET /v1/records/{id}</code>.
    */
   @JsonProperty("includePayload")
-  public Optional<String> getIncludePayload() {
+  public Optional<Boolean> getIncludePayload() {
     return includePayload;
   }
 
@@ -119,7 +120,7 @@ public final class ListRecordsRequest {
    * @return Set to <code>true</code> to return the account-wide recently-updated feed across all record types, newest first — a type-agnostic activity view. This mode is standalone: it ignores <code>type</code>, <code>folderId</code>, and the owner filters. Per-record scope still applies — you see only the record types your token may read.
    */
   @JsonProperty("recent")
-  public Optional<String> getRecent() {
+  public Optional<Boolean> getRecent() {
     return recent;
   }
 
@@ -166,13 +167,12 @@ public final class ListRecordsRequest {
 
     private Optional<String> startFrom = Optional.empty();
 
-    private Optional<Long> limit = Optional.empty();
+    private Optional<Integer> limit = Optional.empty();
 
-    private Optional<String> includePayload = Optional.empty();
+    private Optional<Boolean> includePayload = Optional.empty();
 
-    private Optional<String> recent = Optional.empty();
+    private Optional<Boolean> recent = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -282,12 +282,12 @@ public final class ListRecordsRequest {
         value = "limit",
         nulls = Nulls.SKIP
     )
-    public Builder limit(Optional<Long> limit) {
+    public Builder limit(Optional<Integer> limit) {
       this.limit = limit;
       return this;
     }
 
-    public Builder limit(Long limit) {
+    public Builder limit(Integer limit) {
       this.limit = Optional.ofNullable(limit);
       return this;
     }
@@ -299,12 +299,12 @@ public final class ListRecordsRequest {
         value = "includePayload",
         nulls = Nulls.SKIP
     )
-    public Builder includePayload(Optional<String> includePayload) {
+    public Builder includePayload(Optional<Boolean> includePayload) {
       this.includePayload = includePayload;
       return this;
     }
 
-    public Builder includePayload(String includePayload) {
+    public Builder includePayload(Boolean includePayload) {
       this.includePayload = Optional.ofNullable(includePayload);
       return this;
     }
@@ -316,18 +316,26 @@ public final class ListRecordsRequest {
         value = "recent",
         nulls = Nulls.SKIP
     )
-    public Builder recent(Optional<String> recent) {
+    public Builder recent(Optional<Boolean> recent) {
       this.recent = recent;
       return this;
     }
 
-    public Builder recent(String recent) {
+    public Builder recent(Boolean recent) {
       this.recent = Optional.ofNullable(recent);
       return this;
     }
 
     public ListRecordsRequest build() {
       return new ListRecordsRequest(type, folderId, userId, scope, startFrom, limit, includePayload, recent, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("type") || key.equalsIgnoreCase("folderId") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scope") || key.equalsIgnoreCase("startFrom") || key.equalsIgnoreCase("limit") || key.equalsIgnoreCase("includePayload") || key.equalsIgnoreCase("recent")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

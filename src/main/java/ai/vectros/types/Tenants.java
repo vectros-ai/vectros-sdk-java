@@ -112,7 +112,6 @@ public final class Tenants {
 
     private Optional<TenantDetail> test = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -180,6 +179,14 @@ public final class Tenants {
 
     public Tenants build() {
       return new Tenants(live, test, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("live") || key.equalsIgnoreCase("test")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

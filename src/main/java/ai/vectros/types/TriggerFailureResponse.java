@@ -46,7 +46,7 @@ public final class TriggerFailureResponse {
 
   private final Optional<String> schemaId;
 
-  private final Optional<TriggerFailureResponseEvent> event;
+  private final Optional<String> event;
 
   private final Optional<String> recordId;
 
@@ -63,10 +63,9 @@ public final class TriggerFailureResponse {
   private TriggerFailureResponse(Optional<String> id, Optional<String> ruleId,
       Optional<String> ruleName, Optional<String> category, Optional<Boolean> retryable,
       Optional<String> detail, Optional<String> correlationId, Optional<Integer> attempts,
-      Optional<String> schemaId, Optional<TriggerFailureResponseEvent> event,
-      Optional<String> recordId, Optional<Integer> executionDepth, Optional<Long> durationMs,
-      Optional<String> createdAt, Optional<String> updatedAt,
-      Map<String, Object> additionalProperties) {
+      Optional<String> schemaId, Optional<String> event, Optional<String> recordId,
+      Optional<Integer> executionDepth, Optional<Long> durationMs, Optional<String> createdAt,
+      Optional<String> updatedAt, Map<String, Object> additionalProperties) {
     this.id = id;
     this.ruleId = ruleId;
     this.ruleName = ruleName;
@@ -110,7 +109,7 @@ public final class TriggerFailureResponse {
   }
 
   /**
-   * @return Why the execution failed, from a fixed set of categories. <code>RULE_DELETED</code>, <code>RULE_RETARGETED</code> and <code>TRIGGERS_DISABLED</code> never appear here — those are the correct outcome of your own edit, not a failure. The categories you can see are: <code>INPUT_TOO_LARGE</code> (the rule's projected <code>fields</code> exceeded the 224 KB input limit — narrow the declaration), <code>PRINCIPAL_UNRESOLVED</code>, <code>GRANT_UNRESOLVED</code>, <code>SCRIPT_NOT_FOUND</code>, <code>WRITE_FROZEN</code>, <code>RATE_LIMITED</code>, <code>CREDIT_LIMIT_EXCEEDED</code>, <code>PRINCIPAL_QUOTA_EXCEEDED</code>, <code>TENANT_CONCURRENCY_LIMIT</code>, <code>TIMEOUT</code>, <code>RESOURCE_LIMIT_EXCEEDED</code>, <code>WRITE_BUFFER_CAP_EXCEEDED</code>, <code>MANIFEST_VIOLATION</code>, <code>AUTHORIZATION_DENIED</code>, <code>CONCURRENT_MODIFICATION</code>, <code>INCREMENT_CONDITION_NOT_MET</code> (a <code>records.increment</code> limit did not hold when the script's writes were saved; nothing was written), <code>SCRIPT_ERROR</code> and <code>INTERNAL_ERROR</code>. <code>CASCADE_DEPTH_EXCEEDED</code> is a fixed-set member you will NOT normally see: the platform now suppresses dispatch for a write past the cascade cap at its source, before any failure record is created, rather than dispatching it for you to refuse. The category is retained only as a defense-in-depth path and should be treated as effectively retired.
+   * @return Why the execution failed, from a fixed set of categories. <code>RULE_DELETED</code>, <code>RULE_RETARGETED</code> and <code>TRIGGERS_DISABLED</code> never appear here — those are the correct outcome of your own edit, not a failure. The categories you can see are: <code>INPUT_TOO_LARGE</code> (the rule's projected <code>fields</code> exceeded the 224 KB input limit — narrow the declaration), <code>PRINCIPAL_UNRESOLVED</code>, <code>GRANT_UNRESOLVED</code>, <code>SCRIPT_NOT_FOUND</code>, <code>WRITE_FROZEN</code>, <code>RATE_LIMITED</code>, <code>CREDIT_LIMIT_EXCEEDED</code>, <code>PRINCIPAL_QUOTA_EXCEEDED</code>, <code>TENANT_CONCURRENCY_LIMIT</code>, <code>TIMEOUT</code>, <code>RESOURCE_LIMIT_EXCEEDED</code>, <code>WRITE_BUFFER_CAP_EXCEEDED</code>, <code>MANIFEST_VIOLATION</code>, <code>AUTHORIZATION_DENIED</code>, <code>CONCURRENT_MODIFICATION</code>, <code>INCREMENT_CONDITION_NOT_MET</code> (a <code>records.increment</code> limit did not hold when the script's writes were saved; nothing was written), <code>SCRIPT_ERROR</code> and <code>INTERNAL_ERROR</code>. <code>CASCADE_DEPTH_EXCEEDED</code> is not normally seen: a write past the limit on how deep triggers can chain fires no rule and leaves no failure record.
    */
   @JsonProperty("category")
   public Optional<String> getCategory() {
@@ -158,15 +157,15 @@ public final class TriggerFailureResponse {
   }
 
   /**
-   * @return The record event that fired the rule.
+   * @return The record event that fired the rule: CREATE, UPDATE or DELETE.
    */
   @JsonProperty("event")
-  public Optional<TriggerFailureResponseEvent> getEvent() {
+  public Optional<String> getEvent() {
     return event;
   }
 
   /**
-   * @return The record whose change fired the rule. The endpoint's own description promises to tell you which of your records were involved; this is that field.
+   * @return The record whose change fired the rule.
    */
   @JsonProperty("recordId")
   public Optional<String> getRecordId() {
@@ -182,7 +181,7 @@ public final class TriggerFailureResponse {
   }
 
   /**
-   * @return How long this attempt ran, in milliseconds, before it failed. Absent when nothing ran (for example <code>SCRIPT_NOT_FOUND</code>, which is refused before the script starts). Despite sounding pre-flight, <code>MANIFEST_VIOLATION</code> and <code>AUTHORIZATION_DENIED</code> are NOT in this absent-duration set — both are chargeable execution outcomes, so durationMs is PRESENT for them, not absent. Covers only the most recent attempt — see <code>attempts</code> for how many there were.
+   * @return How long this attempt ran, in milliseconds, before it failed. Absent when nothing ran (for example <code>SCRIPT_NOT_FOUND</code>, which is refused before the script starts). <code>MANIFEST_VIOLATION</code> and <code>AUTHORIZATION_DENIED</code> are NOT in this absent-duration set — both are chargeable execution outcomes, so durationMs is PRESENT for them, not absent. Covers only the most recent attempt — see <code>attempts</code> for how many there were.
    */
   @JsonProperty("durationMs")
   public Optional<Long> getDurationMs() {
@@ -256,7 +255,7 @@ public final class TriggerFailureResponse {
 
     private Optional<String> schemaId = Optional.empty();
 
-    private Optional<TriggerFailureResponseEvent> event = Optional.empty();
+    private Optional<String> event = Optional.empty();
 
     private Optional<String> recordId = Optional.empty();
 
@@ -268,7 +267,6 @@ public final class TriggerFailureResponse {
 
     private Optional<String> updatedAt = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -345,7 +343,7 @@ public final class TriggerFailureResponse {
     }
 
     /**
-     * <p>Why the execution failed, from a fixed set of categories. <code>RULE_DELETED</code>, <code>RULE_RETARGETED</code> and <code>TRIGGERS_DISABLED</code> never appear here — those are the correct outcome of your own edit, not a failure. The categories you can see are: <code>INPUT_TOO_LARGE</code> (the rule's projected <code>fields</code> exceeded the 224 KB input limit — narrow the declaration), <code>PRINCIPAL_UNRESOLVED</code>, <code>GRANT_UNRESOLVED</code>, <code>SCRIPT_NOT_FOUND</code>, <code>WRITE_FROZEN</code>, <code>RATE_LIMITED</code>, <code>CREDIT_LIMIT_EXCEEDED</code>, <code>PRINCIPAL_QUOTA_EXCEEDED</code>, <code>TENANT_CONCURRENCY_LIMIT</code>, <code>TIMEOUT</code>, <code>RESOURCE_LIMIT_EXCEEDED</code>, <code>WRITE_BUFFER_CAP_EXCEEDED</code>, <code>MANIFEST_VIOLATION</code>, <code>AUTHORIZATION_DENIED</code>, <code>CONCURRENT_MODIFICATION</code>, <code>INCREMENT_CONDITION_NOT_MET</code> (a <code>records.increment</code> limit did not hold when the script's writes were saved; nothing was written), <code>SCRIPT_ERROR</code> and <code>INTERNAL_ERROR</code>. <code>CASCADE_DEPTH_EXCEEDED</code> is a fixed-set member you will NOT normally see: the platform now suppresses dispatch for a write past the cascade cap at its source, before any failure record is created, rather than dispatching it for you to refuse. The category is retained only as a defense-in-depth path and should be treated as effectively retired.</p>
+     * <p>Why the execution failed, from a fixed set of categories. <code>RULE_DELETED</code>, <code>RULE_RETARGETED</code> and <code>TRIGGERS_DISABLED</code> never appear here — those are the correct outcome of your own edit, not a failure. The categories you can see are: <code>INPUT_TOO_LARGE</code> (the rule's projected <code>fields</code> exceeded the 224 KB input limit — narrow the declaration), <code>PRINCIPAL_UNRESOLVED</code>, <code>GRANT_UNRESOLVED</code>, <code>SCRIPT_NOT_FOUND</code>, <code>WRITE_FROZEN</code>, <code>RATE_LIMITED</code>, <code>CREDIT_LIMIT_EXCEEDED</code>, <code>PRINCIPAL_QUOTA_EXCEEDED</code>, <code>TENANT_CONCURRENCY_LIMIT</code>, <code>TIMEOUT</code>, <code>RESOURCE_LIMIT_EXCEEDED</code>, <code>WRITE_BUFFER_CAP_EXCEEDED</code>, <code>MANIFEST_VIOLATION</code>, <code>AUTHORIZATION_DENIED</code>, <code>CONCURRENT_MODIFICATION</code>, <code>INCREMENT_CONDITION_NOT_MET</code> (a <code>records.increment</code> limit did not hold when the script's writes were saved; nothing was written), <code>SCRIPT_ERROR</code> and <code>INTERNAL_ERROR</code>. <code>CASCADE_DEPTH_EXCEEDED</code> is not normally seen: a write past the limit on how deep triggers can chain fires no rule and leaves no failure record.</p>
      */
     @JsonSetter(
         value = "category",
@@ -447,24 +445,24 @@ public final class TriggerFailureResponse {
     }
 
     /**
-     * <p>The record event that fired the rule.</p>
+     * <p>The record event that fired the rule: CREATE, UPDATE or DELETE.</p>
      */
     @JsonSetter(
         value = "event",
         nulls = Nulls.SKIP
     )
-    public Builder event(Optional<TriggerFailureResponseEvent> event) {
+    public Builder event(Optional<String> event) {
       this.event = event;
       return this;
     }
 
-    public Builder event(TriggerFailureResponseEvent event) {
+    public Builder event(String event) {
       this.event = Optional.ofNullable(event);
       return this;
     }
 
     /**
-     * <p>The record whose change fired the rule. The endpoint's own description promises to tell you which of your records were involved; this is that field.</p>
+     * <p>The record whose change fired the rule.</p>
      */
     @JsonSetter(
         value = "recordId",
@@ -498,7 +496,7 @@ public final class TriggerFailureResponse {
     }
 
     /**
-     * <p>How long this attempt ran, in milliseconds, before it failed. Absent when nothing ran (for example <code>SCRIPT_NOT_FOUND</code>, which is refused before the script starts). Despite sounding pre-flight, <code>MANIFEST_VIOLATION</code> and <code>AUTHORIZATION_DENIED</code> are NOT in this absent-duration set — both are chargeable execution outcomes, so durationMs is PRESENT for them, not absent. Covers only the most recent attempt — see <code>attempts</code> for how many there were.</p>
+     * <p>How long this attempt ran, in milliseconds, before it failed. Absent when nothing ran (for example <code>SCRIPT_NOT_FOUND</code>, which is refused before the script starts). <code>MANIFEST_VIOLATION</code> and <code>AUTHORIZATION_DENIED</code> are NOT in this absent-duration set — both are chargeable execution outcomes, so durationMs is PRESENT for them, not absent. Covers only the most recent attempt — see <code>attempts</code> for how many there were.</p>
      */
     @JsonSetter(
         value = "durationMs",
@@ -550,6 +548,14 @@ public final class TriggerFailureResponse {
 
     public TriggerFailureResponse build() {
       return new TriggerFailureResponse(id, ruleId, ruleName, category, retryable, detail, correlationId, attempts, schemaId, event, recordId, executionDepth, durationMs, createdAt, updatedAt, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("ruleId") || key.equalsIgnoreCase("ruleName") || key.equalsIgnoreCase("category") || key.equalsIgnoreCase("retryable") || key.equalsIgnoreCase("detail") || key.equalsIgnoreCase("correlationId") || key.equalsIgnoreCase("attempts") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("event") || key.equalsIgnoreCase("recordId") || key.equalsIgnoreCase("executionDepth") || key.equalsIgnoreCase("durationMs") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("updatedAt")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

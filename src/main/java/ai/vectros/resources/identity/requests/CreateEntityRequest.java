@@ -45,7 +45,7 @@ public final class CreateEntityRequest {
   }
 
   /**
-   * @return When <code>true</code>, overwrite an existing entity's mutable fields instead of returning it unchanged. Requires the <code>entities:u:&lt;namespace&gt;</code> scope in addition to <code>entities:c:&lt;namespace&gt;</code>.
+   * @return When <code>true</code>, overwrite an existing entity's mutable fields instead of returning it unchanged. A re-applied upsert whose content matches is a no-op (no version bump, no charge), with one exception: when you send a value for a sensitive field without the <code>entities:s:&lt;namespace&gt;</code> scope, it is always an ordinary update (charged, one more version). To avoid that, send the field back as <code>[redacted]</code>, which keeps the stored value. Requires the <code>entities:u:&lt;namespace&gt;</code> scope in addition to <code>entities:c:&lt;namespace&gt;</code>.
    */
   @JsonProperty("upsert")
   public Optional<Boolean> getUpsert() {
@@ -108,7 +108,7 @@ public final class CreateEntityRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>When <code>true</code>, overwrite an existing entity's mutable fields instead of returning it unchanged. Requires the <code>entities:u:&lt;namespace&gt;</code> scope in addition to <code>entities:c:&lt;namespace&gt;</code>.</p>
+     * <p>When <code>true</code>, overwrite an existing entity's mutable fields instead of returning it unchanged. A re-applied upsert whose content matches is a no-op (no version bump, no charge), with one exception: when you send a value for a sensitive field without the <code>entities:s:&lt;namespace&gt;</code> scope, it is always an ordinary update (charged, one more version). To avoid that, send the field back as <code>[redacted]</code>, which keeps the stored value. Requires the <code>entities:u:&lt;namespace&gt;</code> scope in addition to <code>entities:c:&lt;namespace&gt;</code>.</p>
      */
     _FinalStage upsert(Optional<Boolean> upsert);
 
@@ -132,7 +132,6 @@ public final class CreateEntityRequest {
 
     private Optional<Boolean> upsert = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -177,7 +176,7 @@ public final class CreateEntityRequest {
     }
 
     /**
-     * <p>When <code>true</code>, overwrite an existing entity's mutable fields instead of returning it unchanged. Requires the <code>entities:u:&lt;namespace&gt;</code> scope in addition to <code>entities:c:&lt;namespace&gt;</code>.</p>
+     * <p>When <code>true</code>, overwrite an existing entity's mutable fields instead of returning it unchanged. A re-applied upsert whose content matches is a no-op (no version bump, no charge), with one exception: when you send a value for a sensitive field without the <code>entities:s:&lt;namespace&gt;</code> scope, it is always an ordinary update (charged, one more version). To avoid that, send the field back as <code>[redacted]</code>, which keeps the stored value. Requires the <code>entities:u:&lt;namespace&gt;</code> scope in addition to <code>entities:c:&lt;namespace&gt;</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -187,7 +186,7 @@ public final class CreateEntityRequest {
     }
 
     /**
-     * <p>When <code>true</code>, overwrite an existing entity's mutable fields instead of returning it unchanged. Requires the <code>entities:u:&lt;namespace&gt;</code> scope in addition to <code>entities:c:&lt;namespace&gt;</code>.</p>
+     * <p>When <code>true</code>, overwrite an existing entity's mutable fields instead of returning it unchanged. A re-applied upsert whose content matches is a no-op (no version bump, no charge), with one exception: when you send a value for a sensitive field without the <code>entities:s:&lt;namespace&gt;</code> scope, it is always an ordinary update (charged, one more version). To avoid that, send the field back as <code>[redacted]</code>, which keeps the stored value. Requires the <code>entities:u:&lt;namespace&gt;</code> scope in addition to <code>entities:c:&lt;namespace&gt;</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -202,6 +201,14 @@ public final class CreateEntityRequest {
     @java.lang.Override
     public CreateEntityRequest build() {
       return new CreateEntityRequest(upsert, contextId, body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("upsert") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

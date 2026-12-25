@@ -13,7 +13,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import java.lang.Long;
+import java.lang.Integer;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -36,13 +36,13 @@ public final class ListSchemasRequest {
 
   private final Optional<String> startFrom;
 
-  private final Optional<Long> limit;
+  private final Optional<Integer> limit;
 
   private final Map<String, Object> additionalProperties;
 
   private ListSchemasRequest(Optional<String> userId, Optional<String> scope,
       Optional<String> surface, Optional<String> recordType, Optional<String> startFrom,
-      Optional<Long> limit, Map<String, Object> additionalProperties) {
+      Optional<Integer> limit, Map<String, Object> additionalProperties) {
     this.userId = userId;
     this.scope = scope;
     this.surface = surface;
@@ -69,7 +69,7 @@ public final class ListSchemasRequest {
   }
 
   /**
-   * @return Filter to schemas bindable to this surface: <code>record</code>, <code>document</code>, <code>user</code>, or <code>entity</code> — identity entities in any namespace (<code>org</code>, <code>client</code>, or one you registered) bind under the single <code>entity</code> surface. Returns only schemas whose allowed surfaces include the given one — useful for listing, say, document types separately from record types. <code>user</code> is fully account-wide: filtering by it lists your account's identity schemas regardless of the calling context, since a <code>user</code>-surfaced schema always has one tenant-wide home. <code>entity</code> is NOT account-wide in the same sense: an entity schema is homed in whichever app context its namespace is placed in (or the tenant-wide home for a tenant-placed namespace), so filtering by <code>entity</code> reads your own context's entity schemas together with the tenant-wide ones — a different caller context can see a different result. <code>record</code> and <code>document</code> list within the calling context only.
+   * @return Filter to schemas bindable to this surface: <code>record</code>, <code>document</code>, <code>user</code>, or <code>entity</code> — identity entities in any namespace (<code>org</code>, <code>client</code>, or one you registered) bind under the single <code>entity</code> surface. Returns only schemas whose allowed surfaces include the given one — useful for listing, say, document types separately from record types. <code>user</code> is fully account-wide: filtering by it lists your account's identity schemas regardless of the calling context, since a <code>user</code>-surfaced schema always has one tenant-wide home. <code>entity</code> is NOT account-wide in the same sense. An entity schema is homed in the app context of the credential that created it. A schema created with a root API key is tenant-wide and visible from every context. So filtering by <code>entity</code> reads your own context's entity schemas together with the tenant-wide ones — a different caller context can see a different result. <code>record</code> and <code>document</code> list within the calling context only.
    */
   @JsonProperty("surface")
   public Optional<String> getSurface() {
@@ -96,7 +96,7 @@ public final class ListSchemasRequest {
    * @return Maximum number of schemas to return per page (1–100; defaults to 20).
    */
   @JsonProperty("limit")
-  public Optional<Long> getLimit() {
+  public Optional<Integer> getLimit() {
     return limit;
   }
 
@@ -143,9 +143,8 @@ public final class ListSchemasRequest {
 
     private Optional<String> startFrom = Optional.empty();
 
-    private Optional<Long> limit = Optional.empty();
+    private Optional<Integer> limit = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -196,7 +195,7 @@ public final class ListSchemasRequest {
     }
 
     /**
-     * <p>Filter to schemas bindable to this surface: <code>record</code>, <code>document</code>, <code>user</code>, or <code>entity</code> — identity entities in any namespace (<code>org</code>, <code>client</code>, or one you registered) bind under the single <code>entity</code> surface. Returns only schemas whose allowed surfaces include the given one — useful for listing, say, document types separately from record types. <code>user</code> is fully account-wide: filtering by it lists your account's identity schemas regardless of the calling context, since a <code>user</code>-surfaced schema always has one tenant-wide home. <code>entity</code> is NOT account-wide in the same sense: an entity schema is homed in whichever app context its namespace is placed in (or the tenant-wide home for a tenant-placed namespace), so filtering by <code>entity</code> reads your own context's entity schemas together with the tenant-wide ones — a different caller context can see a different result. <code>record</code> and <code>document</code> list within the calling context only.</p>
+     * <p>Filter to schemas bindable to this surface: <code>record</code>, <code>document</code>, <code>user</code>, or <code>entity</code> — identity entities in any namespace (<code>org</code>, <code>client</code>, or one you registered) bind under the single <code>entity</code> surface. Returns only schemas whose allowed surfaces include the given one — useful for listing, say, document types separately from record types. <code>user</code> is fully account-wide: filtering by it lists your account's identity schemas regardless of the calling context, since a <code>user</code>-surfaced schema always has one tenant-wide home. <code>entity</code> is NOT account-wide in the same sense. An entity schema is homed in the app context of the credential that created it. A schema created with a root API key is tenant-wide and visible from every context. So filtering by <code>entity</code> reads your own context's entity schemas together with the tenant-wide ones — a different caller context can see a different result. <code>record</code> and <code>document</code> list within the calling context only.</p>
      */
     @JsonSetter(
         value = "surface",
@@ -253,18 +252,26 @@ public final class ListSchemasRequest {
         value = "limit",
         nulls = Nulls.SKIP
     )
-    public Builder limit(Optional<Long> limit) {
+    public Builder limit(Optional<Integer> limit) {
       this.limit = limit;
       return this;
     }
 
-    public Builder limit(Long limit) {
+    public Builder limit(Integer limit) {
       this.limit = Optional.ofNullable(limit);
       return this;
     }
 
     public ListSchemasRequest build() {
       return new ListSchemasRequest(userId, scope, surface, recordType, startFrom, limit, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scope") || key.equalsIgnoreCase("surface") || key.equalsIgnoreCase("recordType") || key.equalsIgnoreCase("startFrom") || key.equalsIgnoreCase("limit")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

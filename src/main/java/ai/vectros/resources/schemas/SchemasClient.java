@@ -8,14 +8,18 @@ import ai.vectros.core.ClientOptions;
 import ai.vectros.core.RequestOptions;
 import ai.vectros.resources.schemas.requests.CreateSchemaRequest;
 import ai.vectros.resources.schemas.requests.DeleteSchemaRequest;
+import ai.vectros.resources.schemas.requests.GetBackfillRequest;
 import ai.vectros.resources.schemas.requests.GetSchemaRepublishRequest;
 import ai.vectros.resources.schemas.requests.GetSchemaRequest;
 import ai.vectros.resources.schemas.requests.GetSchemaVersionsRequest;
 import ai.vectros.resources.schemas.requests.ListSchemasRequest;
 import ai.vectros.resources.schemas.requests.RepublishSchemaPublicViewRequest;
+import ai.vectros.resources.schemas.requests.SchemaBackfillRequest;
+import ai.vectros.resources.schemas.requests.StopBackfillRequest;
 import ai.vectros.resources.schemas.requests.UpdateSchemaRequest;
 import ai.vectros.types.ModelDataVersionPage;
 import ai.vectros.types.PublicViewRepublishResponse;
+import ai.vectros.types.SchemaBackfill;
 import ai.vectros.types.SchemaPage;
 import ai.vectros.types.SchemaRequest;
 import ai.vectros.types.SchemaResponse;
@@ -39,56 +43,56 @@ public class SchemasClient {
   }
 
   /**
-   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> reads your own app context's entity schemas AND the tenant-wide home together, newest first, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Filtering by <code>record</code> or <code>document</code> lists within the calling context only. Requires the <code>schemas:r</code> scope.
+   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> returns your own app context's entity schemas first, then the tenant-wide home's, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Every other listing covers the calling context only. Requires the <code>schemas:r</code> scope.
    */
   public SchemaPage listSchemas() {
     return this.rawClient.listSchemas().body();
   }
 
   /**
-   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> reads your own app context's entity schemas AND the tenant-wide home together, newest first, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Filtering by <code>record</code> or <code>document</code> lists within the calling context only. Requires the <code>schemas:r</code> scope.
+   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> returns your own app context's entity schemas first, then the tenant-wide home's, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Every other listing covers the calling context only. Requires the <code>schemas:r</code> scope.
    */
   public SchemaPage listSchemas(RequestOptions requestOptions) {
     return this.rawClient.listSchemas(requestOptions).body();
   }
 
   /**
-   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> reads your own app context's entity schemas AND the tenant-wide home together, newest first, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Filtering by <code>record</code> or <code>document</code> lists within the calling context only. Requires the <code>schemas:r</code> scope.
+   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> returns your own app context's entity schemas first, then the tenant-wide home's, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Every other listing covers the calling context only. Requires the <code>schemas:r</code> scope.
    */
   public SchemaPage listSchemas(ListSchemasRequest request) {
     return this.rawClient.listSchemas(request).body();
   }
 
   /**
-   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> reads your own app context's entity schemas AND the tenant-wide home together, newest first, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Filtering by <code>record</code> or <code>document</code> lists within the calling context only. Requires the <code>schemas:r</code> scope.
+   * Returns a paginated list of the record schemas defined in your account. Filter by <code>userId</code> or <code>scope</code> to scope to an owner, by <code>surface</code> to list the types bindable to one surface, or by <code>recordType</code> to resolve the single schema for a type directly. Filtering by <code>surface=user</code> lists your account-wide identity schemas regardless of the calling context (a <code>user</code>-surfaced schema always has one tenant-wide home). Filtering by <code>surface=entity</code> returns your own app context's entity schemas first, then the tenant-wide home's, through a single cursor — an entity schema may live in either home depending on where its namespace is placed (see <code>POST /v1/namespaces</code>). Every other listing covers the calling context only. Requires the <code>schemas:r</code> scope.
    */
   public SchemaPage listSchemas(ListSchemasRequest request, RequestOptions requestOptions) {
     return this.rawClient.listSchemas(request, requestOptions).body();
   }
 
   /**
-   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema.
+   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema. A <code>basedOn</code> variant that applies to a scope (one that declares <code>scopes</code>, or that takes a scope from your credential when you leave <code>scopes</code> out) governs every caller in that scope who has no variant of their own, so creating one requires <code>schemas:u</code> as well as <code>schemas:c</code>; a variant owned only by a <code>userId</code> requires only <code>schemas:c</code>. A variant of a public record type also requires the public-publish capability, because it publishes its records.
    */
   public SchemaResponse createSchema(SchemaRequest body) {
     return this.rawClient.createSchema(body).body();
   }
 
   /**
-   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema.
+   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema. A <code>basedOn</code> variant that applies to a scope (one that declares <code>scopes</code>, or that takes a scope from your credential when you leave <code>scopes</code> out) governs every caller in that scope who has no variant of their own, so creating one requires <code>schemas:u</code> as well as <code>schemas:c</code>; a variant owned only by a <code>userId</code> requires only <code>schemas:c</code>. A variant of a public record type also requires the public-publish capability, because it publishes its records.
    */
   public SchemaResponse createSchema(SchemaRequest body, RequestOptions requestOptions) {
     return this.rawClient.createSchema(body, requestOptions).body();
   }
 
   /**
-   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema.
+   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema. A <code>basedOn</code> variant that applies to a scope (one that declares <code>scopes</code>, or that takes a scope from your credential when you leave <code>scopes</code> out) governs every caller in that scope who has no variant of their own, so creating one requires <code>schemas:u</code> as well as <code>schemas:c</code>; a variant owned only by a <code>userId</code> requires only <code>schemas:c</code>. A variant of a public record type also requires the public-publish capability, because it publishes its records.
    */
   public SchemaResponse createSchema(CreateSchemaRequest request) {
     return this.rawClient.createSchema(request).body();
   }
 
   /**
-   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema.
+   * Defines a new record type with optional field definitions, validation rules, and lookup indexes. Idempotent by <code>typeName</code> within the same ownership scope: re-creating an existing <code>typeName</code> returns the existing schema rather than failing. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing schema was returned) tells the two apart. To reconcile an existing schema to the submitted shape instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>schemas:u</code> scope; only legal schema changes are applied — migration-locked changes are rejected). Requires the <code>schemas:c</code> scope to create. Being returned the existing schema on a collision is a read of that schema's data and additionally requires the <code>schemas:r</code> scope — a credential holding <code>schemas:c</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the schema. A <code>basedOn</code> variant that applies to a scope (one that declares <code>scopes</code>, or that takes a scope from your credential when you leave <code>scopes</code> out) governs every caller in that scope who has no variant of their own, so creating one requires <code>schemas:u</code> as well as <code>schemas:c</code>; a variant owned only by a <code>userId</code> requires only <code>schemas:c</code>. A variant of a public record type also requires the public-publish capability, because it publishes its records.
    */
   public SchemaResponse createSchema(CreateSchemaRequest request, RequestOptions requestOptions) {
     return this.rawClient.createSchema(request, requestOptions).body();
@@ -139,31 +143,118 @@ public class SchemasClient {
   }
 
   /**
-   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
+   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. A customization (<code>basedOn</code> with an owner) is refused only while records bound to it exist; in a type with more than 10,000 records the check cannot finish, and it then counts as in use. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
    */
   public void deleteSchema(String id) {
     this.rawClient.deleteSchema(id).body();
   }
 
   /**
-   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
+   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. A customization (<code>basedOn</code> with an owner) is refused only while records bound to it exist; in a type with more than 10,000 records the check cannot finish, and it then counts as in use. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
    */
   public void deleteSchema(String id, RequestOptions requestOptions) {
     this.rawClient.deleteSchema(id, requestOptions).body();
   }
 
   /**
-   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
+   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. A customization (<code>basedOn</code> with an owner) is refused only while records bound to it exist; in a type with more than 10,000 records the check cannot finish, and it then counts as in use. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
    */
   public void deleteSchema(String id, DeleteSchemaRequest request) {
     this.rawClient.deleteSchema(id, request).body();
   }
 
   /**
-   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
+   * Permanently deletes a record schema. The request is refused with 409 if records of this type still exist — delete those records first, since every record must reference a live schema. A customization (<code>basedOn</code> with an owner) is refused only while records bound to it exist; in a type with more than 10,000 records the check cannot finish, and it then counts as in use. The same applies to documents bound to this schema (for a schema declaring the <code>document</code> surface) — delete those documents first. A lineage base (a schema other schemas declare <code>basedOn</code>) also cannot be deleted while any such variant still exists — delete the variant schema(s) first. It is likewise refused while any trigger rule fires off this schema — delete those trigger rules first — and, for a schema declaring the <code>user</code> or <code>entity</code> surface, while any user or entity bound to it still exists. Requires the <code>schemas:d</code> scope.
    */
   public void deleteSchema(String id, DeleteSchemaRequest request, RequestOptions requestOptions) {
     this.rawClient.deleteSchema(id, request, requestOptions).body();
+  }
+
+  /**
+   * The latest backfill or dry run of this schema, and its progress. <code>status</code> is absent when none has run. Requires the <code>schemas:r</code> scope.
+   */
+  public SchemaBackfill getBackfill(String id) {
+    return this.rawClient.getBackfill(id).body();
+  }
+
+  /**
+   * The latest backfill or dry run of this schema, and its progress. <code>status</code> is absent when none has run. Requires the <code>schemas:r</code> scope.
+   */
+  public SchemaBackfill getBackfill(String id, RequestOptions requestOptions) {
+    return this.rawClient.getBackfill(id, requestOptions).body();
+  }
+
+  /**
+   * The latest backfill or dry run of this schema, and its progress. <code>status</code> is absent when none has run. Requires the <code>schemas:r</code> scope.
+   */
+  public SchemaBackfill getBackfill(String id, GetBackfillRequest request) {
+    return this.rawClient.getBackfill(id, request).body();
+  }
+
+  /**
+   * The latest backfill or dry run of this schema, and its progress. <code>status</code> is absent when none has run. Requires the <code>schemas:r</code> scope.
+   */
+  public SchemaBackfill getBackfill(String id, GetBackfillRequest request,
+      RequestOptions requestOptions) {
+    return this.rawClient.getBackfill(id, request, requestOptions).body();
+  }
+
+  /**
+   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. Each record changed is charged once (see Pricing), within your monthly credit limit. Checking records is free today; a later release may charge for it. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   */
+  public SchemaBackfill backfill(String id) {
+    return this.rawClient.backfill(id).body();
+  }
+
+  /**
+   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. Each record changed is charged once (see Pricing), within your monthly credit limit. Checking records is free today; a later release may charge for it. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   */
+  public SchemaBackfill backfill(String id, RequestOptions requestOptions) {
+    return this.rawClient.backfill(id, requestOptions).body();
+  }
+
+  /**
+   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. Each record changed is charged once (see Pricing), within your monthly credit limit. Checking records is free today; a later release may charge for it. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   */
+  public SchemaBackfill backfill(String id, SchemaBackfillRequest request) {
+    return this.rawClient.backfill(id, request).body();
+  }
+
+  /**
+   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. Each record changed is charged once (see Pricing), within your monthly credit limit. Checking records is free today; a later release may charge for it. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   */
+  public SchemaBackfill backfill(String id, SchemaBackfillRequest request,
+      RequestOptions requestOptions) {
+    return this.rawClient.backfill(id, request, requestOptions).body();
+  }
+
+  /**
+   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Run a new backfill to continue: records already done are not changed again. Requires the <code>schemas:u</code> scope.
+   */
+  public SchemaBackfill stopBackfill(String id) {
+    return this.rawClient.stopBackfill(id).body();
+  }
+
+  /**
+   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Run a new backfill to continue: records already done are not changed again. Requires the <code>schemas:u</code> scope.
+   */
+  public SchemaBackfill stopBackfill(String id, RequestOptions requestOptions) {
+    return this.rawClient.stopBackfill(id, requestOptions).body();
+  }
+
+  /**
+   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Run a new backfill to continue: records already done are not changed again. Requires the <code>schemas:u</code> scope.
+   */
+  public SchemaBackfill stopBackfill(String id, StopBackfillRequest request) {
+    return this.rawClient.stopBackfill(id, request).body();
+  }
+
+  /**
+   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Run a new backfill to continue: records already done are not changed again. Requires the <code>schemas:u</code> scope.
+   */
+  public SchemaBackfill stopBackfill(String id, StopBackfillRequest request,
+      RequestOptions requestOptions) {
+    return this.rawClient.stopBackfill(id, request, requestOptions).body();
   }
 
   /**

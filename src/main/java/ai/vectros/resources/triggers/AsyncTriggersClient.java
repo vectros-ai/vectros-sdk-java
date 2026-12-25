@@ -6,15 +6,15 @@ package ai.vectros.resources.triggers;
 
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.RequestOptions;
-import ai.vectros.resources.triggers.requests.CreateTriggerRequest;
+import ai.vectros.core.VectrosApiHttpResponse;
 import ai.vectros.resources.triggers.requests.DeleteTriggerRequest;
 import ai.vectros.resources.triggers.requests.GetTriggerRequest;
 import ai.vectros.resources.triggers.requests.ListTriggerFailuresRequest;
 import ai.vectros.resources.triggers.requests.ListTriggersRequest;
-import ai.vectros.resources.triggers.requests.UpdateTriggerRequest;
+import ai.vectros.resources.triggers.requests.TriggerRuleCreateRequest;
+import ai.vectros.resources.triggers.requests.TriggerRuleUpdateRequest;
 import ai.vectros.types.TriggerFailurePage;
 import ai.vectros.types.TriggerRulePage;
-import ai.vectros.types.TriggerRuleRequest;
 import ai.vectros.types.TriggerRuleResponse;
 import java.lang.String;
 import java.lang.Void;
@@ -44,7 +44,14 @@ public class AsyncTriggersClient {
    * <p>Scoped to your account and app context, derived from your token — never from input. Requires the <code>triggers:r</code> scope.</p>
    */
   public CompletableFuture<TriggerFailurePage> listTriggerFailures() {
-    return this.rawClient.listTriggerFailures().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TriggerFailurePage>> rawFuture = this.rawClient.listTriggerFailures();
+    CompletableFuture<TriggerFailurePage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -54,7 +61,14 @@ public class AsyncTriggersClient {
    * <p>Scoped to your account and app context, derived from your token — never from input. Requires the <code>triggers:r</code> scope.</p>
    */
   public CompletableFuture<TriggerFailurePage> listTriggerFailures(RequestOptions requestOptions) {
-    return this.rawClient.listTriggerFailures(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TriggerFailurePage>> rawFuture = this.rawClient.listTriggerFailures(requestOptions);
+    CompletableFuture<TriggerFailurePage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -65,7 +79,14 @@ public class AsyncTriggersClient {
    */
   public CompletableFuture<TriggerFailurePage> listTriggerFailures(
       ListTriggerFailuresRequest request) {
-    return this.rawClient.listTriggerFailures(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TriggerFailurePage>> rawFuture = this.rawClient.listTriggerFailures(request);
+    CompletableFuture<TriggerFailurePage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -76,28 +97,56 @@ public class AsyncTriggersClient {
    */
   public CompletableFuture<TriggerFailurePage> listTriggerFailures(
       ListTriggerFailuresRequest request, RequestOptions requestOptions) {
-    return this.rawClient.listTriggerFailures(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TriggerFailurePage>> rawFuture = this.rawClient.listTriggerFailures(request, requestOptions);
+    CompletableFuture<TriggerFailurePage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of your trigger rules, newest first. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>triggers:r</code> scope.
    */
   public CompletableFuture<TriggerRulePage> listTriggers() {
-    return this.rawClient.listTriggers().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TriggerRulePage>> rawFuture = this.rawClient.listTriggers();
+    CompletableFuture<TriggerRulePage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of your trigger rules, newest first. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>triggers:r</code> scope.
    */
   public CompletableFuture<TriggerRulePage> listTriggers(RequestOptions requestOptions) {
-    return this.rawClient.listTriggers(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TriggerRulePage>> rawFuture = this.rawClient.listTriggers(requestOptions);
+    CompletableFuture<TriggerRulePage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of your trigger rules, newest first. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>triggers:r</code> scope.
    */
   public CompletableFuture<TriggerRulePage> listTriggers(ListTriggersRequest request) {
-    return this.rawClient.listTriggers(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TriggerRulePage>> rawFuture = this.rawClient.listTriggers(request);
+    CompletableFuture<TriggerRulePage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -105,44 +154,57 @@ public class AsyncTriggersClient {
    */
   public CompletableFuture<TriggerRulePage> listTriggers(ListTriggersRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.listTriggers(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TriggerRulePage>> rawFuture = this.rawClient.listTriggers(request, requestOptions);
+    CompletableFuture<TriggerRulePage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
    */
-  public CompletableFuture<TriggerRuleResponse> createTrigger(TriggerRuleRequest body) {
-    return this.rawClient.createTrigger(body).thenApply(response -> response.body());
+  public CompletableFuture<TriggerRuleResponse> createTrigger(TriggerRuleCreateRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<TriggerRuleResponse>> rawFuture = this.rawClient.createTrigger(request);
+    CompletableFuture<TriggerRuleResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
    */
-  public CompletableFuture<TriggerRuleResponse> createTrigger(TriggerRuleRequest body,
+  public CompletableFuture<TriggerRuleResponse> createTrigger(TriggerRuleCreateRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.createTrigger(body, requestOptions).thenApply(response -> response.body());
-  }
-
-  /**
-   * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
-   */
-  public CompletableFuture<TriggerRuleResponse> createTrigger(CreateTriggerRequest request) {
-    return this.rawClient.createTrigger(request).thenApply(response -> response.body());
-  }
-
-  /**
-   * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
-   */
-  public CompletableFuture<TriggerRuleResponse> createTrigger(CreateTriggerRequest request,
-      RequestOptions requestOptions) {
-    return this.rawClient.createTrigger(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TriggerRuleResponse>> rawFuture = this.rawClient.createTrigger(request, requestOptions);
+    CompletableFuture<TriggerRuleResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single trigger rule by its ID. Requires the <code>triggers:r</code> scope.
    */
   public CompletableFuture<TriggerRuleResponse> getTrigger(String id) {
-    return this.rawClient.getTrigger(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TriggerRuleResponse>> rawFuture = this.rawClient.getTrigger(id);
+    CompletableFuture<TriggerRuleResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -150,14 +212,28 @@ public class AsyncTriggersClient {
    */
   public CompletableFuture<TriggerRuleResponse> getTrigger(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getTrigger(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TriggerRuleResponse>> rawFuture = this.rawClient.getTrigger(id, requestOptions);
+    CompletableFuture<TriggerRuleResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single trigger rule by its ID. Requires the <code>triggers:r</code> scope.
    */
   public CompletableFuture<TriggerRuleResponse> getTrigger(String id, GetTriggerRequest request) {
-    return this.rawClient.getTrigger(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TriggerRuleResponse>> rawFuture = this.rawClient.getTrigger(id, request);
+    CompletableFuture<TriggerRuleResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -165,44 +241,115 @@ public class AsyncTriggersClient {
    */
   public CompletableFuture<TriggerRuleResponse> getTrigger(String id, GetTriggerRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.getTrigger(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TriggerRuleResponse>> rawFuture = this.rawClient.getTrigger(id, request, requestOptions);
+    CompletableFuture<TriggerRuleResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Updates an existing trigger rule in place. The rule's resulting grant must be within your own granted scope — including a grant you did not change, because a trigger's other fields (its <code>scriptRef</code>, its <code>principalId</code>) determine what that grant executes. <code>name</code>, <code>principalId</code> and <code>provisionedBy</code> are immutable once set. Requires the <code>triggers:u</code> scope.
+   */
+  public CompletableFuture<TriggerRuleResponse> updateTrigger(String id) {
+    CompletableFuture<VectrosApiHttpResponse<TriggerRuleResponse>> rawFuture = this.rawClient.updateTrigger(id);
+    CompletableFuture<TriggerRuleResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Updates an existing trigger rule in place. The rule's resulting grant must be within your own granted scope — including a grant you did not change, because a trigger's other fields (its <code>scriptRef</code>, its <code>principalId</code>) determine what that grant executes. <code>name</code>, <code>principalId</code> and <code>provisionedBy</code> are immutable once set. Requires the <code>triggers:u</code> scope.
    */
   public CompletableFuture<TriggerRuleResponse> updateTrigger(String id,
-      UpdateTriggerRequest request) {
-    return this.rawClient.updateTrigger(id, request).thenApply(response -> response.body());
+      RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<TriggerRuleResponse>> rawFuture = this.rawClient.updateTrigger(id, requestOptions);
+    CompletableFuture<TriggerRuleResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Updates an existing trigger rule in place. The rule's resulting grant must be within your own granted scope — including a grant you did not change, because a trigger's other fields (its <code>scriptRef</code>, its <code>principalId</code>) determine what that grant executes. <code>name</code>, <code>principalId</code> and <code>provisionedBy</code> are immutable once set. Requires the <code>triggers:u</code> scope.
    */
   public CompletableFuture<TriggerRuleResponse> updateTrigger(String id,
-      UpdateTriggerRequest request, RequestOptions requestOptions) {
-    return this.rawClient.updateTrigger(id, request, requestOptions).thenApply(response -> response.body());
+      TriggerRuleUpdateRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<TriggerRuleResponse>> rawFuture = this.rawClient.updateTrigger(id, request);
+    CompletableFuture<TriggerRuleResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Updates an existing trigger rule in place. The rule's resulting grant must be within your own granted scope — including a grant you did not change, because a trigger's other fields (its <code>scriptRef</code>, its <code>principalId</code>) determine what that grant executes. <code>name</code>, <code>principalId</code> and <code>provisionedBy</code> are immutable once set. Requires the <code>triggers:u</code> scope.
+   */
+  public CompletableFuture<TriggerRuleResponse> updateTrigger(String id,
+      TriggerRuleUpdateRequest request, RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<TriggerRuleResponse>> rawFuture = this.rawClient.updateTrigger(id, request, requestOptions);
+    CompletableFuture<TriggerRuleResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Permanently deletes one trigger rule by ID. Requires the <code>triggers:d</code> scope.
    */
   public CompletableFuture<Void> deleteTrigger(String id) {
-    return this.rawClient.deleteTrigger(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteTrigger(id);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Permanently deletes one trigger rule by ID. Requires the <code>triggers:d</code> scope.
    */
   public CompletableFuture<Void> deleteTrigger(String id, RequestOptions requestOptions) {
-    return this.rawClient.deleteTrigger(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteTrigger(id, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Permanently deletes one trigger rule by ID. Requires the <code>triggers:d</code> scope.
    */
   public CompletableFuture<Void> deleteTrigger(String id, DeleteTriggerRequest request) {
-    return this.rawClient.deleteTrigger(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteTrigger(id, request);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -210,6 +357,13 @@ public class AsyncTriggersClient {
    */
   public CompletableFuture<Void> deleteTrigger(String id, DeleteTriggerRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.deleteTrigger(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteTrigger(id, request, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 }

@@ -30,7 +30,7 @@ import java.util.Optional;
 public final class ExportManifest {
   private final Optional<String> formatVersion;
 
-  private final Optional<ExportManifestFormat> format;
+  private final Optional<String> format;
 
   private final Optional<Long> sizeBytes;
 
@@ -64,18 +64,23 @@ public final class ExportManifest {
 
   private final Optional<Long> externalizedPayloads;
 
+  private final Optional<Long> rowsExcludedFromPersonExport;
+
+  private final Optional<Boolean> includedExcludedFromPersonExport;
+
   private final Optional<String> manifestSha256;
 
   private final Map<String, Object> additionalProperties;
 
-  private ExportManifest(Optional<String> formatVersion, Optional<ExportManifestFormat> format,
+  private ExportManifest(Optional<String> formatVersion, Optional<String> format,
       Optional<Long> sizeBytes, Optional<List<String>> contextsExported,
       Optional<Long> totalRecords, Optional<Long> totalDocuments, Optional<Long> totalFolders,
       Optional<Long> totalIdentities, Optional<String> exportId, Optional<String> sourceTenantId,
       Optional<Boolean> complete, Optional<Boolean> completenessVerified,
       Optional<List<String>> incompleteReasons, Optional<Boolean> revealSensitive,
       Optional<String> readStartedAt, Optional<String> readFinishedAt, Optional<Long> totalFiles,
-      Optional<Long> externalizedPayloads, Optional<String> manifestSha256,
+      Optional<Long> externalizedPayloads, Optional<Long> rowsExcludedFromPersonExport,
+      Optional<Boolean> includedExcludedFromPersonExport, Optional<String> manifestSha256,
       Map<String, Object> additionalProperties) {
     this.formatVersion = formatVersion;
     this.format = format;
@@ -95,6 +100,8 @@ public final class ExportManifest {
     this.readFinishedAt = readFinishedAt;
     this.totalFiles = totalFiles;
     this.externalizedPayloads = externalizedPayloads;
+    this.rowsExcludedFromPersonExport = rowsExcludedFromPersonExport;
+    this.includedExcludedFromPersonExport = includedExcludedFromPersonExport;
     this.manifestSha256 = manifestSha256;
     this.additionalProperties = additionalProperties;
   }
@@ -108,10 +115,10 @@ public final class ExportManifest {
   }
 
   /**
-   * @return Serialization format of the payload. NDJSON (newline-delimited JSON, one row per line) is the only supported format.
+   * @return Serialization format of the payload: <code>ndjson</code> (newline-delimited JSON, one row per line).
    */
   @JsonProperty("format")
-  public Optional<ExportManifestFormat> getFormat() {
+  public Optional<String> getFormat() {
     return format;
   }
 
@@ -244,6 +251,22 @@ public final class ExportManifest {
   }
 
   /**
+   * @return For a subject export only: how many of the person's records, documents, folders and references were left out because their schema, or for untyped documents and folders their app context, is excluded from person-level exports. <code>manifest.json</code> names each schema with its count. 0 when the request set <code>includeExcludedFromPersonExport</code>.
+   */
+  @JsonProperty("rowsExcludedFromPersonExport")
+  public Optional<Long> getRowsExcludedFromPersonExport() {
+    return rowsExcludedFromPersonExport;
+  }
+
+  /**
+   * @return For a subject export only: true when the request set <code>includeExcludedFromPersonExport</code>, so data excluded from person-level exports was exported anyway.
+   */
+  @JsonProperty("includedExcludedFromPersonExport")
+  public Optional<Boolean> getIncludedExcludedFromPersonExport() {
+    return includedExcludedFromPersonExport;
+  }
+
+  /**
    * @return The SHA-256 of <code>manifest.json</code>, hex.
    */
   @JsonProperty("manifestSha256")
@@ -263,12 +286,12 @@ public final class ExportManifest {
   }
 
   private boolean equalTo(ExportManifest other) {
-    return formatVersion.equals(other.formatVersion) && format.equals(other.format) && sizeBytes.equals(other.sizeBytes) && contextsExported.equals(other.contextsExported) && totalRecords.equals(other.totalRecords) && totalDocuments.equals(other.totalDocuments) && totalFolders.equals(other.totalFolders) && totalIdentities.equals(other.totalIdentities) && exportId.equals(other.exportId) && sourceTenantId.equals(other.sourceTenantId) && complete.equals(other.complete) && completenessVerified.equals(other.completenessVerified) && incompleteReasons.equals(other.incompleteReasons) && revealSensitive.equals(other.revealSensitive) && readStartedAt.equals(other.readStartedAt) && readFinishedAt.equals(other.readFinishedAt) && totalFiles.equals(other.totalFiles) && externalizedPayloads.equals(other.externalizedPayloads) && manifestSha256.equals(other.manifestSha256);
+    return formatVersion.equals(other.formatVersion) && format.equals(other.format) && sizeBytes.equals(other.sizeBytes) && contextsExported.equals(other.contextsExported) && totalRecords.equals(other.totalRecords) && totalDocuments.equals(other.totalDocuments) && totalFolders.equals(other.totalFolders) && totalIdentities.equals(other.totalIdentities) && exportId.equals(other.exportId) && sourceTenantId.equals(other.sourceTenantId) && complete.equals(other.complete) && completenessVerified.equals(other.completenessVerified) && incompleteReasons.equals(other.incompleteReasons) && revealSensitive.equals(other.revealSensitive) && readStartedAt.equals(other.readStartedAt) && readFinishedAt.equals(other.readFinishedAt) && totalFiles.equals(other.totalFiles) && externalizedPayloads.equals(other.externalizedPayloads) && rowsExcludedFromPersonExport.equals(other.rowsExcludedFromPersonExport) && includedExcludedFromPersonExport.equals(other.includedExcludedFromPersonExport) && manifestSha256.equals(other.manifestSha256);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.formatVersion, this.format, this.sizeBytes, this.contextsExported, this.totalRecords, this.totalDocuments, this.totalFolders, this.totalIdentities, this.exportId, this.sourceTenantId, this.complete, this.completenessVerified, this.incompleteReasons, this.revealSensitive, this.readStartedAt, this.readFinishedAt, this.totalFiles, this.externalizedPayloads, this.manifestSha256);
+    return Objects.hash(this.formatVersion, this.format, this.sizeBytes, this.contextsExported, this.totalRecords, this.totalDocuments, this.totalFolders, this.totalIdentities, this.exportId, this.sourceTenantId, this.complete, this.completenessVerified, this.incompleteReasons, this.revealSensitive, this.readStartedAt, this.readFinishedAt, this.totalFiles, this.externalizedPayloads, this.rowsExcludedFromPersonExport, this.includedExcludedFromPersonExport, this.manifestSha256);
   }
 
   @java.lang.Override
@@ -286,7 +309,7 @@ public final class ExportManifest {
   public static final class Builder {
     private Optional<String> formatVersion = Optional.empty();
 
-    private Optional<ExportManifestFormat> format = Optional.empty();
+    private Optional<String> format = Optional.empty();
 
     private Optional<Long> sizeBytes = Optional.empty();
 
@@ -320,9 +343,12 @@ public final class ExportManifest {
 
     private Optional<Long> externalizedPayloads = Optional.empty();
 
+    private Optional<Long> rowsExcludedFromPersonExport = Optional.empty();
+
+    private Optional<Boolean> includedExcludedFromPersonExport = Optional.empty();
+
     private Optional<String> manifestSha256 = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -347,6 +373,8 @@ public final class ExportManifest {
       readFinishedAt(other.getReadFinishedAt());
       totalFiles(other.getTotalFiles());
       externalizedPayloads(other.getExternalizedPayloads());
+      rowsExcludedFromPersonExport(other.getRowsExcludedFromPersonExport());
+      includedExcludedFromPersonExport(other.getIncludedExcludedFromPersonExport());
       manifestSha256(other.getManifestSha256());
       return this;
     }
@@ -369,18 +397,18 @@ public final class ExportManifest {
     }
 
     /**
-     * <p>Serialization format of the payload. NDJSON (newline-delimited JSON, one row per line) is the only supported format.</p>
+     * <p>Serialization format of the payload: <code>ndjson</code> (newline-delimited JSON, one row per line).</p>
      */
     @JsonSetter(
         value = "format",
         nulls = Nulls.SKIP
     )
-    public Builder format(Optional<ExportManifestFormat> format) {
+    public Builder format(Optional<String> format) {
       this.format = format;
       return this;
     }
 
-    public Builder format(ExportManifestFormat format) {
+    public Builder format(String format) {
       this.format = Optional.ofNullable(format);
       return this;
     }
@@ -658,6 +686,41 @@ public final class ExportManifest {
     }
 
     /**
+     * <p>For a subject export only: how many of the person's records, documents, folders and references were left out because their schema, or for untyped documents and folders their app context, is excluded from person-level exports. <code>manifest.json</code> names each schema with its count. 0 when the request set <code>includeExcludedFromPersonExport</code>.</p>
+     */
+    @JsonSetter(
+        value = "rowsExcludedFromPersonExport",
+        nulls = Nulls.SKIP
+    )
+    public Builder rowsExcludedFromPersonExport(Optional<Long> rowsExcludedFromPersonExport) {
+      this.rowsExcludedFromPersonExport = rowsExcludedFromPersonExport;
+      return this;
+    }
+
+    public Builder rowsExcludedFromPersonExport(Long rowsExcludedFromPersonExport) {
+      this.rowsExcludedFromPersonExport = Optional.ofNullable(rowsExcludedFromPersonExport);
+      return this;
+    }
+
+    /**
+     * <p>For a subject export only: true when the request set <code>includeExcludedFromPersonExport</code>, so data excluded from person-level exports was exported anyway.</p>
+     */
+    @JsonSetter(
+        value = "includedExcludedFromPersonExport",
+        nulls = Nulls.SKIP
+    )
+    public Builder includedExcludedFromPersonExport(
+        Optional<Boolean> includedExcludedFromPersonExport) {
+      this.includedExcludedFromPersonExport = includedExcludedFromPersonExport;
+      return this;
+    }
+
+    public Builder includedExcludedFromPersonExport(Boolean includedExcludedFromPersonExport) {
+      this.includedExcludedFromPersonExport = Optional.ofNullable(includedExcludedFromPersonExport);
+      return this;
+    }
+
+    /**
      * <p>The SHA-256 of <code>manifest.json</code>, hex.</p>
      */
     @JsonSetter(
@@ -675,7 +738,15 @@ public final class ExportManifest {
     }
 
     public ExportManifest build() {
-      return new ExportManifest(formatVersion, format, sizeBytes, contextsExported, totalRecords, totalDocuments, totalFolders, totalIdentities, exportId, sourceTenantId, complete, completenessVerified, incompleteReasons, revealSensitive, readStartedAt, readFinishedAt, totalFiles, externalizedPayloads, manifestSha256, additionalProperties);
+      return new ExportManifest(formatVersion, format, sizeBytes, contextsExported, totalRecords, totalDocuments, totalFolders, totalIdentities, exportId, sourceTenantId, complete, completenessVerified, incompleteReasons, revealSensitive, readStartedAt, readFinishedAt, totalFiles, externalizedPayloads, rowsExcludedFromPersonExport, includedExcludedFromPersonExport, manifestSha256, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("formatVersion") || key.equalsIgnoreCase("format") || key.equalsIgnoreCase("sizeBytes") || key.equalsIgnoreCase("contextsExported") || key.equalsIgnoreCase("totalRecords") || key.equalsIgnoreCase("totalDocuments") || key.equalsIgnoreCase("totalFolders") || key.equalsIgnoreCase("totalIdentities") || key.equalsIgnoreCase("exportId") || key.equalsIgnoreCase("sourceTenantId") || key.equalsIgnoreCase("complete") || key.equalsIgnoreCase("completenessVerified") || key.equalsIgnoreCase("incompleteReasons") || key.equalsIgnoreCase("revealSensitive") || key.equalsIgnoreCase("readStartedAt") || key.equalsIgnoreCase("readFinishedAt") || key.equalsIgnoreCase("totalFiles") || key.equalsIgnoreCase("externalizedPayloads") || key.equalsIgnoreCase("rowsExcludedFromPersonExport") || key.equalsIgnoreCase("includedExcludedFromPersonExport") || key.equalsIgnoreCase("manifestSha256")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

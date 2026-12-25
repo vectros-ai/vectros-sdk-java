@@ -227,7 +227,6 @@ public final class EntityResponse {
 
     private Optional<String> createdAt = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -455,6 +454,14 @@ public final class EntityResponse {
 
     public EntityResponse build() {
       return new EntityResponse(created, id, namespace, contextId, externalId, name, status, scopes, payload, schemaId, schemaVersion, createdAt, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("namespace") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("schemaVersion") || key.equalsIgnoreCase("createdAt")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

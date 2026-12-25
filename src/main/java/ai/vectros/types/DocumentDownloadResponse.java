@@ -70,7 +70,7 @@ public final class DocumentDownloadResponse {
   }
 
   /**
-   * @return The media type the file was uploaded with (the document's <code>fileType</code>): the uploader's declaration, not checked against the file's content.
+   * @return The media type the file was uploaded with (the document's <code>fileType</code>): the uploader's declaration, not checked against the file's content. For a document of a <code>PUBLIC_MEDIA</code> type, the media type of the processed image the link returns.
    */
   @JsonProperty("fileType")
   public Optional<String> getFileType() {
@@ -118,7 +118,6 @@ public final class DocumentDownloadResponse {
 
     private Optional<String> fileType = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -184,7 +183,7 @@ public final class DocumentDownloadResponse {
     }
 
     /**
-     * <p>The media type the file was uploaded with (the document's <code>fileType</code>): the uploader's declaration, not checked against the file's content.</p>
+     * <p>The media type the file was uploaded with (the document's <code>fileType</code>): the uploader's declaration, not checked against the file's content. For a document of a <code>PUBLIC_MEDIA</code> type, the media type of the processed image the link returns.</p>
      */
     @JsonSetter(
         value = "fileType",
@@ -202,6 +201,14 @@ public final class DocumentDownloadResponse {
 
     public DocumentDownloadResponse build() {
       return new DocumentDownloadResponse(id, downloadUrl, expires, fileType, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("downloadUrl") || key.equalsIgnoreCase("expires") || key.equalsIgnoreCase("fileType")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

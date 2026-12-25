@@ -88,7 +88,6 @@ public final class UpdateRoleRequest {
   public static final class Builder implements BodyStage, _FinalStage {
     private RoleRequest body;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -110,6 +109,14 @@ public final class UpdateRoleRequest {
     @java.lang.Override
     public UpdateRoleRequest build() {
       return new UpdateRoleRequest(body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

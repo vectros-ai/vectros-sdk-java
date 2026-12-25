@@ -132,7 +132,6 @@ public final class BatchLookupInput {
 
     private Optional<List<String>> values = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -234,6 +233,14 @@ public final class BatchLookupInput {
 
     public BatchLookupInput build() {
       return new BatchLookupInput(ref, type, field, value, values, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("ref") || key.equalsIgnoreCase("type") || key.equalsIgnoreCase("field") || key.equalsIgnoreCase("value") || key.equalsIgnoreCase("values")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

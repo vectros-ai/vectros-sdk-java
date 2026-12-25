@@ -6,6 +6,7 @@ package ai.vectros.resources.records;
 
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.VectrosApiHttpResponse;
 import ai.vectros.resources.records.requests.BatchGetRequest;
 import ai.vectros.resources.records.requests.BatchLookupRequest;
 import ai.vectros.resources.records.requests.BatchWriteRequest;
@@ -19,8 +20,10 @@ import ai.vectros.resources.records.requests.GetRecordVersionsRequest;
 import ai.vectros.resources.records.requests.ListRecordsRequest;
 import ai.vectros.resources.records.requests.LookupRecordsRequest;
 import ai.vectros.resources.records.requests.PatchRecordRequest;
+import ai.vectros.resources.records.requests.RecordAggregateRequest;
 import ai.vectros.resources.records.requests.RecordIncrementRequest;
 import ai.vectros.resources.records.requests.RecordLookupRequest;
+import ai.vectros.resources.records.requests.RestoreRecordVersionRequest;
 import ai.vectros.resources.records.requests.UpdateRecordRequest;
 import ai.vectros.types.BatchGetResponse;
 import ai.vectros.types.BatchLookupResponse;
@@ -28,12 +31,15 @@ import ai.vectros.types.BatchWriteResponse;
 import ai.vectros.types.GeocodeQueuedResponse;
 import ai.vectros.types.ModelDataVersionPage;
 import ai.vectros.types.PublicViewCopyResponse;
+import ai.vectros.types.RecordAggregateResponse;
 import ai.vectros.types.RecordIncrementResponse;
 import ai.vectros.types.RecordLookupPage;
 import ai.vectros.types.RecordPage;
 import ai.vectros.types.RecordRequest;
 import ai.vectros.types.RecordResponse;
+import ai.vectros.types.RecordRestoreResponse;
 import ai.vectros.types.TombstoneResponse;
+import ai.vectros.types.VersionRestoreRequest;
 import java.lang.String;
 import java.lang.Void;
 import java.util.concurrent.CompletableFuture;
@@ -58,22 +64,15 @@ public class AsyncRecordsClient {
   /**
    * Fetches multiple records by ID in one call (<code>ids</code>, maximum 100). The response contains only the records you can access — any id that does not exist, belongs to another account/AppContext, or is outside your token's scope is silently omitted, with no per-id existence signal, matching the not-found behavior of the single-record GET. Payloads are hydrated the same way a by-id GET hydrates them (payloads externalized to object storage are rehydrated for this response). Requires the <code>records:r</code> scope (and, for a scoped token, <code>records:r:&lt;type&gt;</code> per record type).
    */
-  public CompletableFuture<BatchGetResponse> batchGetRecords() {
-    return this.rawClient.batchGetRecords().thenApply(response -> response.body());
-  }
-
-  /**
-   * Fetches multiple records by ID in one call (<code>ids</code>, maximum 100). The response contains only the records you can access — any id that does not exist, belongs to another account/AppContext, or is outside your token's scope is silently omitted, with no per-id existence signal, matching the not-found behavior of the single-record GET. Payloads are hydrated the same way a by-id GET hydrates them (payloads externalized to object storage are rehydrated for this response). Requires the <code>records:r</code> scope (and, for a scoped token, <code>records:r:&lt;type&gt;</code> per record type).
-   */
-  public CompletableFuture<BatchGetResponse> batchGetRecords(RequestOptions requestOptions) {
-    return this.rawClient.batchGetRecords(requestOptions).thenApply(response -> response.body());
-  }
-
-  /**
-   * Fetches multiple records by ID in one call (<code>ids</code>, maximum 100). The response contains only the records you can access — any id that does not exist, belongs to another account/AppContext, or is outside your token's scope is silently omitted, with no per-id existence signal, matching the not-found behavior of the single-record GET. Payloads are hydrated the same way a by-id GET hydrates them (payloads externalized to object storage are rehydrated for this response). Requires the <code>records:r</code> scope (and, for a scoped token, <code>records:r:&lt;type&gt;</code> per record type).
-   */
   public CompletableFuture<BatchGetResponse> batchGetRecords(BatchGetRequest request) {
-    return this.rawClient.batchGetRecords(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<BatchGetResponse>> rawFuture = this.rawClient.batchGetRecords(request);
+    CompletableFuture<BatchGetResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -81,28 +80,56 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<BatchGetResponse> batchGetRecords(BatchGetRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.batchGetRecords(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<BatchGetResponse>> rawFuture = this.rawClient.batchGetRecords(request, requestOptions);
+    CompletableFuture<BatchGetResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Reserved endpoint for batch lookup and reference resolution. With the <code>records:r</code> scope it answers 501 (not implemented). The published response shape correlates results to each input and carries a per-item status envelope. Requires the <code>records:r</code> scope.
    */
   public CompletableFuture<BatchLookupResponse> batchLookupRecords() {
-    return this.rawClient.batchLookupRecords().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<BatchLookupResponse>> rawFuture = this.rawClient.batchLookupRecords();
+    CompletableFuture<BatchLookupResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Reserved endpoint for batch lookup and reference resolution. With the <code>records:r</code> scope it answers 501 (not implemented). The published response shape correlates results to each input and carries a per-item status envelope. Requires the <code>records:r</code> scope.
    */
   public CompletableFuture<BatchLookupResponse> batchLookupRecords(RequestOptions requestOptions) {
-    return this.rawClient.batchLookupRecords(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<BatchLookupResponse>> rawFuture = this.rawClient.batchLookupRecords(requestOptions);
+    CompletableFuture<BatchLookupResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Reserved endpoint for batch lookup and reference resolution. With the <code>records:r</code> scope it answers 501 (not implemented). The published response shape correlates results to each input and carries a per-item status envelope. Requires the <code>records:r</code> scope.
    */
   public CompletableFuture<BatchLookupResponse> batchLookupRecords(BatchLookupRequest request) {
-    return this.rawClient.batchLookupRecords(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<BatchLookupResponse>> rawFuture = this.rawClient.batchLookupRecords(request);
+    CompletableFuture<BatchLookupResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -110,69 +137,91 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<BatchLookupResponse> batchLookupRecords(BatchLookupRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.batchLookupRecords(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<BatchLookupResponse>> rawFuture = this.rawClient.batchLookupRecords(request, requestOptions);
+    CompletableFuture<BatchLookupResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Writes up to 50 records per request in <code>best_effort</code> mode and up to 50 with <code>atomicity: all_or_nothing</code>, in a single request. Each item in <code>items</code> has exactly the same shape, and goes through exactly the same validation, authorization and idempotency rules, as the body of a single <code>POST /v1/records</code> — including schema validation, <code>externalId</code> idempotency, unique-field enforcement, and the <code>records:c:&lt;type&gt;</code> scope check, which is applied per item against that item's own record type. A batch is not a way to write a type your credential could not write one at a time.
-   * <p><code>atomicity</code> selects how the batch commits. <code>best_effort</code> (the default) writes each item independently: some can succeed while others fail, and each item's own outcome is reported. <code>all_or_nothing</code> commits every item in one transaction — if any item fails, no record is created or updated at all, and every item that was itself fine reports <code>not_committed</code> while the ones that failed report why. Because the transaction is bounded by the number of underlying storage rows rather than by the number of records, a large <code>all_or_nothing</code> batch can be refused as too large to commit atomically even when it is within the item limit; the error says so, and nothing is written when it happens. Each <code>externalId</code> and each value of a <code>unique</code> lookup field counts as one more row per record: up to 49 records that each carry an <code>externalId</code> fit in one <code>all_or_nothing</code> batch, and about 32 when each also carries one <code>unique</code> value.</p>
+   * <p><code>atomicity</code> selects how the batch commits. <code>best_effort</code> (the default) writes each item independently: some can succeed while others fail, and each item's own outcome is reported. When the request runs out of time, the items it did not start report <code>not_attempted</code>: nothing was written or charged for them, so send them again. <code>all_or_nothing</code> commits every item in one transaction — if any item fails, no record is created or updated at all, and every item that was itself fine reports <code>not_committed</code> while the ones that failed report why. Because the transaction is bounded by the number of underlying storage rows rather than by the number of records, a large <code>all_or_nothing</code> batch can be refused as too large to commit atomically even when it is within the item limit; the error says so, and nothing is written when it happens. Each <code>externalId</code> and each value of a <code>unique</code> lookup field counts as one more row per record: up to 49 records that each carry an <code>externalId</code> fit in one <code>all_or_nothing</code> batch, and about 32 when each also carries one <code>unique</code> value.</p>
    * <p>Within one <code>all_or_nothing</code> batch a unique value cannot move from one record to another: an item that takes an <code>externalId</code> or <code>unique</code> value another item in the same batch releases is refused with the whole batch. Send the two writes in separate requests.</p>
-   * <p>The response is HTTP 200 whenever the batch was processed at all — including when every item failed — so always inspect <code>results</code> rather than relying on the status code. Match each result to the item you sent using its <code>index</code>. Requires the <code>records:c</code> scope.</p>
-   */
-  public CompletableFuture<BatchWriteResponse> batchWriteRecords() {
-    return this.rawClient.batchWriteRecords().thenApply(response -> response.body());
-  }
-
-  /**
-   * Writes up to 50 records per request in <code>best_effort</code> mode and up to 50 with <code>atomicity: all_or_nothing</code>, in a single request. Each item in <code>items</code> has exactly the same shape, and goes through exactly the same validation, authorization and idempotency rules, as the body of a single <code>POST /v1/records</code> — including schema validation, <code>externalId</code> idempotency, unique-field enforcement, and the <code>records:c:&lt;type&gt;</code> scope check, which is applied per item against that item's own record type. A batch is not a way to write a type your credential could not write one at a time.
-   * <p><code>atomicity</code> selects how the batch commits. <code>best_effort</code> (the default) writes each item independently: some can succeed while others fail, and each item's own outcome is reported. <code>all_or_nothing</code> commits every item in one transaction — if any item fails, no record is created or updated at all, and every item that was itself fine reports <code>not_committed</code> while the ones that failed report why. Because the transaction is bounded by the number of underlying storage rows rather than by the number of records, a large <code>all_or_nothing</code> batch can be refused as too large to commit atomically even when it is within the item limit; the error says so, and nothing is written when it happens. Each <code>externalId</code> and each value of a <code>unique</code> lookup field counts as one more row per record: up to 49 records that each carry an <code>externalId</code> fit in one <code>all_or_nothing</code> batch, and about 32 when each also carries one <code>unique</code> value.</p>
-   * <p>Within one <code>all_or_nothing</code> batch a unique value cannot move from one record to another: an item that takes an <code>externalId</code> or <code>unique</code> value another item in the same batch releases is refused with the whole batch. Send the two writes in separate requests.</p>
-   * <p>The response is HTTP 200 whenever the batch was processed at all — including when every item failed — so always inspect <code>results</code> rather than relying on the status code. Match each result to the item you sent using its <code>index</code>. Requires the <code>records:c</code> scope.</p>
-   */
-  public CompletableFuture<BatchWriteResponse> batchWriteRecords(RequestOptions requestOptions) {
-    return this.rawClient.batchWriteRecords(requestOptions).thenApply(response -> response.body());
-  }
-
-  /**
-   * Writes up to 50 records per request in <code>best_effort</code> mode and up to 50 with <code>atomicity: all_or_nothing</code>, in a single request. Each item in <code>items</code> has exactly the same shape, and goes through exactly the same validation, authorization and idempotency rules, as the body of a single <code>POST /v1/records</code> — including schema validation, <code>externalId</code> idempotency, unique-field enforcement, and the <code>records:c:&lt;type&gt;</code> scope check, which is applied per item against that item's own record type. A batch is not a way to write a type your credential could not write one at a time.
-   * <p><code>atomicity</code> selects how the batch commits. <code>best_effort</code> (the default) writes each item independently: some can succeed while others fail, and each item's own outcome is reported. <code>all_or_nothing</code> commits every item in one transaction — if any item fails, no record is created or updated at all, and every item that was itself fine reports <code>not_committed</code> while the ones that failed report why. Because the transaction is bounded by the number of underlying storage rows rather than by the number of records, a large <code>all_or_nothing</code> batch can be refused as too large to commit atomically even when it is within the item limit; the error says so, and nothing is written when it happens. Each <code>externalId</code> and each value of a <code>unique</code> lookup field counts as one more row per record: up to 49 records that each carry an <code>externalId</code> fit in one <code>all_or_nothing</code> batch, and about 32 when each also carries one <code>unique</code> value.</p>
-   * <p>Within one <code>all_or_nothing</code> batch a unique value cannot move from one record to another: an item that takes an <code>externalId</code> or <code>unique</code> value another item in the same batch releases is refused with the whole batch. Send the two writes in separate requests.</p>
-   * <p>The response is HTTP 200 whenever the batch was processed at all — including when every item failed — so always inspect <code>results</code> rather than relying on the status code. Match each result to the item you sent using its <code>index</code>. Requires the <code>records:c</code> scope.</p>
+   * <p>The response is HTTP 200 whenever the batch was processed at all — including when every item failed — so always inspect <code>results</code> rather than relying on the status code. Match each result to the item you sent using its <code>index</code>. Give every item an <code>externalId</code>: after a <code>504</code>, or when no answer arrives, some or all of the items may have been written. Send the same batch again: an item whose <code>externalId</code> was already written is not created a second time (it reports <code>conflict</code> when your credential cannot read the record), and an item without one is created again, unless a unique field refuses it. Requires the <code>records:c</code> scope.</p>
    */
   public CompletableFuture<BatchWriteResponse> batchWriteRecords(BatchWriteRequest request) {
-    return this.rawClient.batchWriteRecords(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<BatchWriteResponse>> rawFuture = this.rawClient.batchWriteRecords(request);
+    CompletableFuture<BatchWriteResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Writes up to 50 records per request in <code>best_effort</code> mode and up to 50 with <code>atomicity: all_or_nothing</code>, in a single request. Each item in <code>items</code> has exactly the same shape, and goes through exactly the same validation, authorization and idempotency rules, as the body of a single <code>POST /v1/records</code> — including schema validation, <code>externalId</code> idempotency, unique-field enforcement, and the <code>records:c:&lt;type&gt;</code> scope check, which is applied per item against that item's own record type. A batch is not a way to write a type your credential could not write one at a time.
-   * <p><code>atomicity</code> selects how the batch commits. <code>best_effort</code> (the default) writes each item independently: some can succeed while others fail, and each item's own outcome is reported. <code>all_or_nothing</code> commits every item in one transaction — if any item fails, no record is created or updated at all, and every item that was itself fine reports <code>not_committed</code> while the ones that failed report why. Because the transaction is bounded by the number of underlying storage rows rather than by the number of records, a large <code>all_or_nothing</code> batch can be refused as too large to commit atomically even when it is within the item limit; the error says so, and nothing is written when it happens. Each <code>externalId</code> and each value of a <code>unique</code> lookup field counts as one more row per record: up to 49 records that each carry an <code>externalId</code> fit in one <code>all_or_nothing</code> batch, and about 32 when each also carries one <code>unique</code> value.</p>
+   * <p><code>atomicity</code> selects how the batch commits. <code>best_effort</code> (the default) writes each item independently: some can succeed while others fail, and each item's own outcome is reported. When the request runs out of time, the items it did not start report <code>not_attempted</code>: nothing was written or charged for them, so send them again. <code>all_or_nothing</code> commits every item in one transaction — if any item fails, no record is created or updated at all, and every item that was itself fine reports <code>not_committed</code> while the ones that failed report why. Because the transaction is bounded by the number of underlying storage rows rather than by the number of records, a large <code>all_or_nothing</code> batch can be refused as too large to commit atomically even when it is within the item limit; the error says so, and nothing is written when it happens. Each <code>externalId</code> and each value of a <code>unique</code> lookup field counts as one more row per record: up to 49 records that each carry an <code>externalId</code> fit in one <code>all_or_nothing</code> batch, and about 32 when each also carries one <code>unique</code> value.</p>
    * <p>Within one <code>all_or_nothing</code> batch a unique value cannot move from one record to another: an item that takes an <code>externalId</code> or <code>unique</code> value another item in the same batch releases is refused with the whole batch. Send the two writes in separate requests.</p>
-   * <p>The response is HTTP 200 whenever the batch was processed at all — including when every item failed — so always inspect <code>results</code> rather than relying on the status code. Match each result to the item you sent using its <code>index</code>. Requires the <code>records:c</code> scope.</p>
+   * <p>The response is HTTP 200 whenever the batch was processed at all — including when every item failed — so always inspect <code>results</code> rather than relying on the status code. Match each result to the item you sent using its <code>index</code>. Give every item an <code>externalId</code>: after a <code>504</code>, or when no answer arrives, some or all of the items may have been written. Send the same batch again: an item whose <code>externalId</code> was already written is not created a second time (it reports <code>conflict</code> when your credential cannot read the record), and an item without one is created again, unless a unique field refuses it. Requires the <code>records:c</code> scope.</p>
    */
   public CompletableFuture<BatchWriteResponse> batchWriteRecords(BatchWriteRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.batchWriteRecords(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<BatchWriteResponse>> rawFuture = this.rawClient.batchWriteRecords(request, requestOptions);
+    CompletableFuture<BatchWriteResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of records in your account as a <code>{data, nextCursor}</code> page. Supply exactly one of <code>type</code>, <code>folderId</code>, or <code>recent=true</code> to choose the mode: <code>type</code> lists all records of a single type; <code>folderId</code> lists all records in a folder (any type); and <code>recent=true</code> returns the account-wide recently-updated feed across all types, newest first. You may combine <code>type</code> with <code>folderId</code> to list a single type within a folder. The owner filters (<code>userId</code>, <code>scope</code>) further narrow the type and folder modes; the <code>recent</code> feed is standalone and ignores all filters. Each token only sees the record types it is scoped to read. Requires the <code>records:r</code> scope. By default the response returns the indexed projection of each record; set <code>includePayload=true</code> to include full payloads. A page can hold fewer than <code>limit</code> records (or none) while <code>nextCursor</code> is set: page until it is null.
    */
   public CompletableFuture<RecordPage> listRecords() {
-    return this.rawClient.listRecords().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordPage>> rawFuture = this.rawClient.listRecords();
+    CompletableFuture<RecordPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of records in your account as a <code>{data, nextCursor}</code> page. Supply exactly one of <code>type</code>, <code>folderId</code>, or <code>recent=true</code> to choose the mode: <code>type</code> lists all records of a single type; <code>folderId</code> lists all records in a folder (any type); and <code>recent=true</code> returns the account-wide recently-updated feed across all types, newest first. You may combine <code>type</code> with <code>folderId</code> to list a single type within a folder. The owner filters (<code>userId</code>, <code>scope</code>) further narrow the type and folder modes; the <code>recent</code> feed is standalone and ignores all filters. Each token only sees the record types it is scoped to read. Requires the <code>records:r</code> scope. By default the response returns the indexed projection of each record; set <code>includePayload=true</code> to include full payloads. A page can hold fewer than <code>limit</code> records (or none) while <code>nextCursor</code> is set: page until it is null.
    */
   public CompletableFuture<RecordPage> listRecords(RequestOptions requestOptions) {
-    return this.rawClient.listRecords(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordPage>> rawFuture = this.rawClient.listRecords(requestOptions);
+    CompletableFuture<RecordPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of records in your account as a <code>{data, nextCursor}</code> page. Supply exactly one of <code>type</code>, <code>folderId</code>, or <code>recent=true</code> to choose the mode: <code>type</code> lists all records of a single type; <code>folderId</code> lists all records in a folder (any type); and <code>recent=true</code> returns the account-wide recently-updated feed across all types, newest first. You may combine <code>type</code> with <code>folderId</code> to list a single type within a folder. The owner filters (<code>userId</code>, <code>scope</code>) further narrow the type and folder modes; the <code>recent</code> feed is standalone and ignores all filters. Each token only sees the record types it is scoped to read. Requires the <code>records:r</code> scope. By default the response returns the indexed projection of each record; set <code>includePayload=true</code> to include full payloads. A page can hold fewer than <code>limit</code> records (or none) while <code>nextCursor</code> is set: page until it is null.
    */
   public CompletableFuture<RecordPage> listRecords(ListRecordsRequest request) {
-    return this.rawClient.listRecords(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordPage>> rawFuture = this.rawClient.listRecords(request);
+    CompletableFuture<RecordPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -180,58 +229,114 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<RecordPage> listRecords(ListRecordsRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.listRecords(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordPage>> rawFuture = this.rawClient.listRecords(request, requestOptions);
+    CompletableFuture<RecordPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Creates a new record of a given type. The <code>payload</code> is validated against that type's schema before the record is stored. Identify the type by sending <code>typeName</code>, <code>schemaId</code>, or both (they must agree); if you send only <code>schemaId</code>, the type is taken from that schema. Optionally supply an <code>externalId</code> to make the create idempotent — if a record with the same <code>externalId</code> already exists in your context, that existing record is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing record was returned) tells the two apart. To overwrite an existing record's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>records:u:&lt;type&gt;</code> scope). Requires the <code>records:c:&lt;type&gt;</code> scope to create. Being returned the existing record on a collision is a read of that record's data and additionally requires the <code>records:r:&lt;type&gt;</code> scope — a credential holding <code>records:c:&lt;type&gt;</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the record.
+   * Creates a new record of a given type. The <code>payload</code> is validated against that type's schema before the record is stored. Identify the type by sending <code>typeName</code>, <code>schemaId</code>, or both (they must agree); if you send only <code>schemaId</code>, the type is taken from that schema. Optionally supply an <code>externalId</code> to make the create idempotent — if a record of the same type with the same <code>externalId</code> already exists in your context, that existing record is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing record was returned) tells the two apart. To overwrite an existing record's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>records:u:&lt;type&gt;</code> scope). Requires the <code>records:c:&lt;type&gt;</code> scope to create. Being returned the existing record on a collision is a read of that record's data and additionally requires the <code>records:r:&lt;type&gt;</code> scope — a credential holding <code>records:c:&lt;type&gt;</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the record.
    */
   public CompletableFuture<RecordResponse> createRecord(RecordRequest body) {
-    return this.rawClient.createRecord(body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.createRecord(body);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Creates a new record of a given type. The <code>payload</code> is validated against that type's schema before the record is stored. Identify the type by sending <code>typeName</code>, <code>schemaId</code>, or both (they must agree); if you send only <code>schemaId</code>, the type is taken from that schema. Optionally supply an <code>externalId</code> to make the create idempotent — if a record with the same <code>externalId</code> already exists in your context, that existing record is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing record was returned) tells the two apart. To overwrite an existing record's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>records:u:&lt;type&gt;</code> scope). Requires the <code>records:c:&lt;type&gt;</code> scope to create. Being returned the existing record on a collision is a read of that record's data and additionally requires the <code>records:r:&lt;type&gt;</code> scope — a credential holding <code>records:c:&lt;type&gt;</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the record.
+   * Creates a new record of a given type. The <code>payload</code> is validated against that type's schema before the record is stored. Identify the type by sending <code>typeName</code>, <code>schemaId</code>, or both (they must agree); if you send only <code>schemaId</code>, the type is taken from that schema. Optionally supply an <code>externalId</code> to make the create idempotent — if a record of the same type with the same <code>externalId</code> already exists in your context, that existing record is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing record was returned) tells the two apart. To overwrite an existing record's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>records:u:&lt;type&gt;</code> scope). Requires the <code>records:c:&lt;type&gt;</code> scope to create. Being returned the existing record on a collision is a read of that record's data and additionally requires the <code>records:r:&lt;type&gt;</code> scope — a credential holding <code>records:c:&lt;type&gt;</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the record.
    */
   public CompletableFuture<RecordResponse> createRecord(RecordRequest body,
       RequestOptions requestOptions) {
-    return this.rawClient.createRecord(body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.createRecord(body, requestOptions);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Creates a new record of a given type. The <code>payload</code> is validated against that type's schema before the record is stored. Identify the type by sending <code>typeName</code>, <code>schemaId</code>, or both (they must agree); if you send only <code>schemaId</code>, the type is taken from that schema. Optionally supply an <code>externalId</code> to make the create idempotent — if a record with the same <code>externalId</code> already exists in your context, that existing record is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing record was returned) tells the two apart. To overwrite an existing record's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>records:u:&lt;type&gt;</code> scope). Requires the <code>records:c:&lt;type&gt;</code> scope to create. Being returned the existing record on a collision is a read of that record's data and additionally requires the <code>records:r:&lt;type&gt;</code> scope — a credential holding <code>records:c:&lt;type&gt;</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the record.
+   * Creates a new record of a given type. The <code>payload</code> is validated against that type's schema before the record is stored. Identify the type by sending <code>typeName</code>, <code>schemaId</code>, or both (they must agree); if you send only <code>schemaId</code>, the type is taken from that schema. Optionally supply an <code>externalId</code> to make the create idempotent — if a record of the same type with the same <code>externalId</code> already exists in your context, that existing record is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing record was returned) tells the two apart. To overwrite an existing record's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>records:u:&lt;type&gt;</code> scope). Requires the <code>records:c:&lt;type&gt;</code> scope to create. Being returned the existing record on a collision is a read of that record's data and additionally requires the <code>records:r:&lt;type&gt;</code> scope — a credential holding <code>records:c:&lt;type&gt;</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the record.
    */
   public CompletableFuture<RecordResponse> createRecord(CreateRecordRequest request) {
-    return this.rawClient.createRecord(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.createRecord(request);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Creates a new record of a given type. The <code>payload</code> is validated against that type's schema before the record is stored. Identify the type by sending <code>typeName</code>, <code>schemaId</code>, or both (they must agree); if you send only <code>schemaId</code>, the type is taken from that schema. Optionally supply an <code>externalId</code> to make the create idempotent — if a record with the same <code>externalId</code> already exists in your context, that existing record is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing record was returned) tells the two apart. To overwrite an existing record's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>records:u:&lt;type&gt;</code> scope). Requires the <code>records:c:&lt;type&gt;</code> scope to create. Being returned the existing record on a collision is a read of that record's data and additionally requires the <code>records:r:&lt;type&gt;</code> scope — a credential holding <code>records:c:&lt;type&gt;</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the record.
+   * Creates a new record of a given type. The <code>payload</code> is validated against that type's schema before the record is stored. Identify the type by sending <code>typeName</code>, <code>schemaId</code>, or both (they must agree); if you send only <code>schemaId</code>, the type is taken from that schema. Optionally supply an <code>externalId</code> to make the create idempotent — if a record of the same type with the same <code>externalId</code> already exists in your context, that existing record is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing record was returned) tells the two apart. To overwrite an existing record's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>records:u:&lt;type&gt;</code> scope). Requires the <code>records:c:&lt;type&gt;</code> scope to create. Being returned the existing record on a collision is a read of that record's data and additionally requires the <code>records:r:&lt;type&gt;</code> scope — a credential holding <code>records:c:&lt;type&gt;</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the record.
    */
   public CompletableFuture<RecordResponse> createRecord(CreateRecordRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.createRecord(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.createRecord(request, requestOptions);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single record by its Vectros-assigned ID, including its full payload (payloads that were externalized to object storage are rehydrated for this response). Sensitive fields are masked according to the record's schema. Requires the <code>records:r:&lt;type&gt;</code> scope. A record outside your account or scope returns 404 (not found) rather than revealing its existence. By default the read is eventually consistent: a write that completed moments ago may not be visible yet. Pass <code>consistent=true</code> for a strongly consistent read that always reflects every write completed before the request.
    */
   public CompletableFuture<RecordResponse> getRecord(String id) {
-    return this.rawClient.getRecord(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.getRecord(id);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single record by its Vectros-assigned ID, including its full payload (payloads that were externalized to object storage are rehydrated for this response). Sensitive fields are masked according to the record's schema. Requires the <code>records:r:&lt;type&gt;</code> scope. A record outside your account or scope returns 404 (not found) rather than revealing its existence. By default the read is eventually consistent: a write that completed moments ago may not be visible yet. Pass <code>consistent=true</code> for a strongly consistent read that always reflects every write completed before the request.
    */
   public CompletableFuture<RecordResponse> getRecord(String id, RequestOptions requestOptions) {
-    return this.rawClient.getRecord(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.getRecord(id, requestOptions);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single record by its Vectros-assigned ID, including its full payload (payloads that were externalized to object storage are rehydrated for this response). Sensitive fields are masked according to the record's schema. Requires the <code>records:r:&lt;type&gt;</code> scope. A record outside your account or scope returns 404 (not found) rather than revealing its existence. By default the read is eventually consistent: a write that completed moments ago may not be visible yet. Pass <code>consistent=true</code> for a strongly consistent read that always reflects every write completed before the request.
    */
   public CompletableFuture<RecordResponse> getRecord(String id, GetRecordRequest request) {
-    return this.rawClient.getRecord(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.getRecord(id, request);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -239,14 +344,28 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<RecordResponse> getRecord(String id, GetRecordRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.getRecord(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.getRecord(id, request, requestOptions);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Replaces a record's payload and mutable fields. This is a full replacement: the <code>payload</code> you send overwrites the existing payload entirely, so include every field you want to keep (use the PATCH endpoint to change only specific fields). <code>typeName</code> and <code>schemaId</code> are immutable and cannot be changed. The new payload is validated against the record's schema. Pass <code>expectedVersion</code> to make the update conditional on the record not having changed since you last read it (optimistic concurrency). Requires the <code>records:u:&lt;type&gt;</code> scope.
    */
   public CompletableFuture<RecordResponse> updateRecord(String id, RecordRequest body) {
-    return this.rawClient.updateRecord(id, body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.updateRecord(id, body);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -254,14 +373,28 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<RecordResponse> updateRecord(String id, RecordRequest body,
       RequestOptions requestOptions) {
-    return this.rawClient.updateRecord(id, body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.updateRecord(id, body, requestOptions);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Replaces a record's payload and mutable fields. This is a full replacement: the <code>payload</code> you send overwrites the existing payload entirely, so include every field you want to keep (use the PATCH endpoint to change only specific fields). <code>typeName</code> and <code>schemaId</code> are immutable and cannot be changed. The new payload is validated against the record's schema. Pass <code>expectedVersion</code> to make the update conditional on the record not having changed since you last read it (optimistic concurrency). Requires the <code>records:u:&lt;type&gt;</code> scope.
    */
   public CompletableFuture<RecordResponse> updateRecord(String id, UpdateRecordRequest request) {
-    return this.rawClient.updateRecord(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.updateRecord(id, request);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -269,51 +402,134 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<RecordResponse> updateRecord(String id, UpdateRecordRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.updateRecord(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.updateRecord(id, request, requestOptions);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone is recorded (you can later retrieve it via <code>GET /v1/records/{id}/tombstone</code>), plus an audit-trail entry when the record's type keeps version history (<code>capabilities.auditHistory</code>, on by default). Requires the <code>records:d:&lt;type&gt;</code> scope.
+   * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone is recorded (you can later retrieve it via <code>GET /v1/records/{id}/tombstone</code>), plus an audit-trail entry when the record's type keeps version history (<code>capabilities.auditHistory</code>, on by default). While that history is kept, <code>POST /v1/records/{id}/restore</code> can bring the record back as a new record, without the values of its sensitive fields. Requires the <code>records:d:&lt;type&gt;</code> scope.
    */
   public CompletableFuture<Void> deleteRecord(String id) {
-    return this.rawClient.deleteRecord(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteRecord(id);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone is recorded (you can later retrieve it via <code>GET /v1/records/{id}/tombstone</code>), plus an audit-trail entry when the record's type keeps version history (<code>capabilities.auditHistory</code>, on by default). Requires the <code>records:d:&lt;type&gt;</code> scope.
+   * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone is recorded (you can later retrieve it via <code>GET /v1/records/{id}/tombstone</code>), plus an audit-trail entry when the record's type keeps version history (<code>capabilities.auditHistory</code>, on by default). While that history is kept, <code>POST /v1/records/{id}/restore</code> can bring the record back as a new record, without the values of its sensitive fields. Requires the <code>records:d:&lt;type&gt;</code> scope.
    */
   public CompletableFuture<Void> deleteRecord(String id, RequestOptions requestOptions) {
-    return this.rawClient.deleteRecord(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteRecord(id, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone is recorded (you can later retrieve it via <code>GET /v1/records/{id}/tombstone</code>), plus an audit-trail entry when the record's type keeps version history (<code>capabilities.auditHistory</code>, on by default). Requires the <code>records:d:&lt;type&gt;</code> scope.
+   * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone is recorded (you can later retrieve it via <code>GET /v1/records/{id}/tombstone</code>), plus an audit-trail entry when the record's type keeps version history (<code>capabilities.auditHistory</code>, on by default). While that history is kept, <code>POST /v1/records/{id}/restore</code> can bring the record back as a new record, without the values of its sensitive fields. Requires the <code>records:d:&lt;type&gt;</code> scope.
    */
   public CompletableFuture<Void> deleteRecord(String id, DeleteRecordRequest request) {
-    return this.rawClient.deleteRecord(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteRecord(id, request);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone is recorded (you can later retrieve it via <code>GET /v1/records/{id}/tombstone</code>), plus an audit-trail entry when the record's type keeps version history (<code>capabilities.auditHistory</code>, on by default). Requires the <code>records:d:&lt;type&gt;</code> scope.
+   * Permanently deletes a record. This is a hard delete: the record is removed and a tombstone is recorded (you can later retrieve it via <code>GET /v1/records/{id}/tombstone</code>), plus an audit-trail entry when the record's type keeps version history (<code>capabilities.auditHistory</code>, on by default). While that history is kept, <code>POST /v1/records/{id}/restore</code> can bring the record back as a new record, without the values of its sensitive fields. Requires the <code>records:d:&lt;type&gt;</code> scope.
    */
   public CompletableFuture<Void> deleteRecord(String id, DeleteRecordRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.deleteRecord(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteRecord(id, request, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Partially updates a record using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged into the existing payload: keys you send overwrite (recursing into nested objects), a key set to null is deleted, and keys you omit are left unchanged — so you can change a single field without re-sending the rest (unlike the full-replacement PUT). Top-level fields (<code>status</code>, <code>folderId</code>, <code>userId</code>, <code>scopes</code>) are set when present and left unchanged when omitted; sending a top-level field as null is rejected (clearing a top-level field is not supported — omit it instead). <code>typeName</code>, <code>schemaId</code>, <code>externalId</code>, and <code>indexMode</code> are immutable and rejected if present. The merged result is validated against the schema. Pass <code>expectedVersion</code> to make the patch conditional (optimistic concurrency, 409 on conflict). Requires the <code>records:u:&lt;type&gt;</code> scope.
+   * Partially updates a record using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged into the existing payload: keys you send overwrite (recursing into nested objects), a key set to null is deleted, and keys you omit are left unchanged — so you can change a single field without re-sending the rest (unlike the full-replacement PUT). Top-level fields (<code>status</code>, <code>folderId</code>, <code>userId</code>, <code>scopes</code>) are set when present and left unchanged when omitted; sending a top-level field as null is rejected (clearing a top-level field is not supported — omit it instead). Any other field except <code>expectedVersion</code> is rejected: <code>typeName</code>, <code>schemaId</code>, <code>externalId</code>, and <code>indexMode</code>, which are immutable; <code>expiresAt</code>, which you change with <code>PUT /v1/records/{id}</code>; and the fields only a response carries, such as <code>id</code> and <code>version</code>. The merged result is validated against the schema. Pass <code>expectedVersion</code> to make the patch conditional (optimistic concurrency, 409 on conflict). Requires the <code>records:u:&lt;type&gt;</code> scope.
    */
   public CompletableFuture<RecordResponse> patchRecord(String id, PatchRecordRequest request) {
-    return this.rawClient.patchRecord(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.patchRecord(id, request);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Partially updates a record using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged into the existing payload: keys you send overwrite (recursing into nested objects), a key set to null is deleted, and keys you omit are left unchanged — so you can change a single field without re-sending the rest (unlike the full-replacement PUT). Top-level fields (<code>status</code>, <code>folderId</code>, <code>userId</code>, <code>scopes</code>) are set when present and left unchanged when omitted; sending a top-level field as null is rejected (clearing a top-level field is not supported — omit it instead). <code>typeName</code>, <code>schemaId</code>, <code>externalId</code>, and <code>indexMode</code> are immutable and rejected if present. The merged result is validated against the schema. Pass <code>expectedVersion</code> to make the patch conditional (optimistic concurrency, 409 on conflict). Requires the <code>records:u:&lt;type&gt;</code> scope.
+   * Partially updates a record using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged into the existing payload: keys you send overwrite (recursing into nested objects), a key set to null is deleted, and keys you omit are left unchanged — so you can change a single field without re-sending the rest (unlike the full-replacement PUT). Top-level fields (<code>status</code>, <code>folderId</code>, <code>userId</code>, <code>scopes</code>) are set when present and left unchanged when omitted; sending a top-level field as null is rejected (clearing a top-level field is not supported — omit it instead). Any other field except <code>expectedVersion</code> is rejected: <code>typeName</code>, <code>schemaId</code>, <code>externalId</code>, and <code>indexMode</code>, which are immutable; <code>expiresAt</code>, which you change with <code>PUT /v1/records/{id}</code>; and the fields only a response carries, such as <code>id</code> and <code>version</code>. The merged result is validated against the schema. Pass <code>expectedVersion</code> to make the patch conditional (optimistic concurrency, 409 on conflict). Requires the <code>records:u:&lt;type&gt;</code> scope.
    */
   public CompletableFuture<RecordResponse> patchRecord(String id, PatchRecordRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.patchRecord(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordResponse>> rawFuture = this.rawClient.patchRecord(id, request, requestOptions);
+    CompletableFuture<RecordResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Counts the records of a type, optionally narrowed by a lookup match (the same fields and rules as <code>POST /v1/records/lookup</code>) or by owner (<code>userId</code>, <code>scope</code>, as on <code>GET /v1/records</code>), and can compute <code>sum</code>, <code>min</code>, <code>max</code> and <code>avg</code> of a field and a count grouped by a field in the same call. Only records you can read are counted, exactly the records paging the equivalent lookup or list would return.
+   * <p>One call examines at most 10,000 records, 20 MB of data or 10 seconds, whichever comes first. When it stops before the end, <code>complete</code> is false, <code>count</code> is a lower bound, and <code>nextCursor</code> continues the aggregate: pass it back as <code>startFrom</code> with the rest of the request unchanged, and combine the results (counts and sums add, take the smallest <code>min</code> and the largest <code>max</code>, recompute <code>avg</code> from <code>sum</code> and <code>valueCount</code>; group counts add exactly while every call's <code>groups.complete</code> is true). The result is exact or a stated lower bound, never an estimate. It is not a snapshot: a record written while an aggregate is being continued can be counted twice or not at all, since each call counts the records as it reads them.</p>
+   * <p>A field you aggregate or group by must be kept inline by the type's schema (a lookup field, a <code>sortBy</code> target, or a field marked <code>filterable</code> or <code>inline</code>), and must not be sensitive. Each call is billed as one read for each started 1,000 records it examines or each started 1 MB of data it processes, whichever is larger, and at least one. With an <code>owner</code> filter, the records examined include the owner's records of other types. Requires the <code>records:r:&lt;type&gt;</code> scope.</p>
+   */
+  public CompletableFuture<RecordAggregateResponse> aggregateRecords(
+      RecordAggregateRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<RecordAggregateResponse>> rawFuture = this.rawClient.aggregateRecords(request);
+    CompletableFuture<RecordAggregateResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Counts the records of a type, optionally narrowed by a lookup match (the same fields and rules as <code>POST /v1/records/lookup</code>) or by owner (<code>userId</code>, <code>scope</code>, as on <code>GET /v1/records</code>), and can compute <code>sum</code>, <code>min</code>, <code>max</code> and <code>avg</code> of a field and a count grouped by a field in the same call. Only records you can read are counted, exactly the records paging the equivalent lookup or list would return.
+   * <p>One call examines at most 10,000 records, 20 MB of data or 10 seconds, whichever comes first. When it stops before the end, <code>complete</code> is false, <code>count</code> is a lower bound, and <code>nextCursor</code> continues the aggregate: pass it back as <code>startFrom</code> with the rest of the request unchanged, and combine the results (counts and sums add, take the smallest <code>min</code> and the largest <code>max</code>, recompute <code>avg</code> from <code>sum</code> and <code>valueCount</code>; group counts add exactly while every call's <code>groups.complete</code> is true). The result is exact or a stated lower bound, never an estimate. It is not a snapshot: a record written while an aggregate is being continued can be counted twice or not at all, since each call counts the records as it reads them.</p>
+   * <p>A field you aggregate or group by must be kept inline by the type's schema (a lookup field, a <code>sortBy</code> target, or a field marked <code>filterable</code> or <code>inline</code>), and must not be sensitive. Each call is billed as one read for each started 1,000 records it examines or each started 1 MB of data it processes, whichever is larger, and at least one. With an <code>owner</code> filter, the records examined include the owner's records of other types. Requires the <code>records:r:&lt;type&gt;</code> scope.</p>
+   */
+  public CompletableFuture<RecordAggregateResponse> aggregateRecords(RecordAggregateRequest request,
+      RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<RecordAggregateResponse>> rawFuture = this.rawClient.aggregateRecords(request, requestOptions);
+    CompletableFuture<RecordAggregateResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -324,7 +540,14 @@ public class AsyncRecordsClient {
    * <p>Results are paginated: set <code>limit</code> for the page size and pass the returned <code>nextCursor</code> back as <code>startFrom</code> for the next page. <strong>Keep paging until <code>nextCursor</code> is null</strong> — a page can come back empty or shorter than <code>limit</code> while more results remain, so an empty page is not the end of the results. Requires the <code>records:r:&lt;type&gt;</code> scope.</p>
    */
   public CompletableFuture<RecordLookupPage> lookupRecords(LookupRecordsRequest request) {
-    return this.rawClient.lookupRecords(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordLookupPage>> rawFuture = this.rawClient.lookupRecords(request);
+    CompletableFuture<RecordLookupPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -336,14 +559,28 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<RecordLookupPage> lookupRecords(LookupRecordsRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.lookupRecords(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordLookupPage>> rawFuture = this.rawClient.lookupRecords(request, requestOptions);
+    CompletableFuture<RecordLookupPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Body-based equivalent of <code>GET /v1/records/lookup</code>. Use this when looking up by a sensitive field: the value travels in the request body (and is blind-indexed server-side) instead of in the URL query string, so it never lands in access, CDN, or proxy logs. The GET variant rejects an exact-value lookup on a sensitive field and directs you here. Non-sensitive exact-value, range (<code>from</code>+<code>to</code>), and prefix lookups also work here, as does narrowing a <code>value</code> lookup by the field's sort key with <code>sortFrom</code>/<code>sortTo</code> — see the GET variant for what the sort key is and when narrowing by it is available. Returns the same <code>{data, nextCursor}</code> envelope and uses the same pagination as the GET variant; keep paging until <code>nextCursor</code> is null rather than stopping on an empty page. Requires the <code>records:r:&lt;type&gt;</code> scope.
    */
   public CompletableFuture<RecordLookupPage> lookupRecordsByBody(RecordLookupRequest request) {
-    return this.rawClient.lookupRecordsByBody(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordLookupPage>> rawFuture = this.rawClient.lookupRecordsByBody(request);
+    CompletableFuture<RecordLookupPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -351,7 +588,14 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<RecordLookupPage> lookupRecordsByBody(RecordLookupRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.lookupRecordsByBody(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordLookupPage>> rawFuture = this.rawClient.lookupRecordsByBody(request, requestOptions);
+    CompletableFuture<RecordLookupPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -359,7 +603,14 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<GeocodeQueuedResponse> geocodeRecord(String id,
       GeocodeRequestBody request) {
-    return this.rawClient.geocodeRecord(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<GeocodeQueuedResponse>> rawFuture = this.rawClient.geocodeRecord(id, request);
+    CompletableFuture<GeocodeQueuedResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -367,14 +618,28 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<GeocodeQueuedResponse> geocodeRecord(String id,
       GeocodeRequestBody request, RequestOptions requestOptions) {
-    return this.rawClient.geocodeRecord(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<GeocodeQueuedResponse>> rawFuture = this.rawClient.geocodeRecord(id, request, requestOptions);
+    CompletableFuture<GeocodeQueuedResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * For a record whose type has a <code>publicView</code> in <code>projection</code> mode: what the public sees of it, which is the fields the type lists, as last copied from the record. <code>published</code> is false when the record is not public now. Requires the <code>records:r:&lt;type&gt;</code> scope, with ownership checked as for reading the record.
    */
   public CompletableFuture<PublicViewCopyResponse> getRecordPublicView(String id) {
-    return this.rawClient.getRecordPublicView(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<PublicViewCopyResponse>> rawFuture = this.rawClient.getRecordPublicView(id);
+    CompletableFuture<PublicViewCopyResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -382,7 +647,14 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<PublicViewCopyResponse> getRecordPublicView(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getRecordPublicView(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<PublicViewCopyResponse>> rawFuture = this.rawClient.getRecordPublicView(id, requestOptions);
+    CompletableFuture<PublicViewCopyResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -390,7 +662,14 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<PublicViewCopyResponse> getRecordPublicView(String id,
       GetRecordPublicViewRequest request) {
-    return this.rawClient.getRecordPublicView(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<PublicViewCopyResponse>> rawFuture = this.rawClient.getRecordPublicView(id, request);
+    CompletableFuture<PublicViewCopyResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -398,14 +677,28 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<PublicViewCopyResponse> getRecordPublicView(String id,
       GetRecordPublicViewRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getRecordPublicView(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<PublicViewCopyResponse>> rawFuture = this.rawClient.getRecordPublicView(id, request, requestOptions);
+    CompletableFuture<PublicViewCopyResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the tombstone left behind when a record was hard-deleted, confirming the deletion and recording when it happened. Look it up using the deleted record's original ID. Requires the <code>records:r:&lt;type&gt;</code> scope, granted without a <code>data_scope</code> restriction: the owner of a deleted record cannot be checked, so a credential confined to an ownership compartment (e.g. <code>data_scope: {scope:org: [org_A]}</code>) cannot read tombstones, including for records it owned.
    */
   public CompletableFuture<TombstoneResponse> getRecordTombstone(String id) {
-    return this.rawClient.getRecordTombstone(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TombstoneResponse>> rawFuture = this.rawClient.getRecordTombstone(id);
+    CompletableFuture<TombstoneResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -413,7 +706,14 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<TombstoneResponse> getRecordTombstone(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getRecordTombstone(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TombstoneResponse>> rawFuture = this.rawClient.getRecordTombstone(id, requestOptions);
+    CompletableFuture<TombstoneResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -421,7 +721,14 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<TombstoneResponse> getRecordTombstone(String id,
       GetRecordTombstoneRequest request) {
-    return this.rawClient.getRecordTombstone(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TombstoneResponse>> rawFuture = this.rawClient.getRecordTombstone(id, request);
+    CompletableFuture<TombstoneResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -429,38 +736,73 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<TombstoneResponse> getRecordTombstone(String id,
       GetRecordTombstoneRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getRecordTombstone(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<TombstoneResponse>> rawFuture = this.rawClient.getRecordTombstone(id, request, requestOptions);
+    CompletableFuture<TombstoneResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope.
+   * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
    */
   public CompletableFuture<ModelDataVersionPage> getRecordVersions(String id) {
-    return this.rawClient.getRecordVersions(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getRecordVersions(id);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope.
+   * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
    */
   public CompletableFuture<ModelDataVersionPage> getRecordVersions(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getRecordVersions(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getRecordVersions(id, requestOptions);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope.
+   * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
    */
   public CompletableFuture<ModelDataVersionPage> getRecordVersions(String id,
       GetRecordVersionsRequest request) {
-    return this.rawClient.getRecordVersions(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getRecordVersions(id, request);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope.
+   * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
    */
   public CompletableFuture<ModelDataVersionPage> getRecordVersions(String id,
       GetRecordVersionsRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getRecordVersions(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getRecordVersions(id, request, requestOptions);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -468,7 +810,14 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<RecordIncrementResponse> incrementRecord(String id,
       RecordIncrementRequest request) {
-    return this.rawClient.incrementRecord(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordIncrementResponse>> rawFuture = this.rawClient.incrementRecord(id, request);
+    CompletableFuture<RecordIncrementResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -476,6 +825,81 @@ public class AsyncRecordsClient {
    */
   public CompletableFuture<RecordIncrementResponse> incrementRecord(String id,
       RecordIncrementRequest request, RequestOptions requestOptions) {
-    return this.rawClient.incrementRecord(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<RecordIncrementResponse>> rawFuture = this.rawClient.incrementRecord(id, request, requestOptions);
+    CompletableFuture<RecordIncrementResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Puts a record back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/records/{id}/versions</code>). The restore is an ordinary update of the record's <code>payload</code>: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a record's ownership, scopes, folder, type or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+   * <p>A record that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW record, with a new <code>id</code>, created in the same app context through the normal create path (charged as one create), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you, as for any create. Restoring it again from the same version returns the record already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). References to the old <code>id</code> are not updated. Restoring a deleted record requires the <code>records:c:&lt;type&gt;</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough).</p>
+   * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>records:r:&lt;type&gt;</code> and <code>records:u:&lt;type&gt;</code> scopes. The record type's schema must have audit history enabled (the default). Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+   */
+  public CompletableFuture<RecordRestoreResponse> restoreRecordVersion(String id,
+      VersionRestoreRequest body) {
+    CompletableFuture<VectrosApiHttpResponse<RecordRestoreResponse>> rawFuture = this.rawClient.restoreRecordVersion(id, body);
+    CompletableFuture<RecordRestoreResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Puts a record back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/records/{id}/versions</code>). The restore is an ordinary update of the record's <code>payload</code>: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a record's ownership, scopes, folder, type or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+   * <p>A record that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW record, with a new <code>id</code>, created in the same app context through the normal create path (charged as one create), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you, as for any create. Restoring it again from the same version returns the record already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). References to the old <code>id</code> are not updated. Restoring a deleted record requires the <code>records:c:&lt;type&gt;</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough).</p>
+   * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>records:r:&lt;type&gt;</code> and <code>records:u:&lt;type&gt;</code> scopes. The record type's schema must have audit history enabled (the default). Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+   */
+  public CompletableFuture<RecordRestoreResponse> restoreRecordVersion(String id,
+      VersionRestoreRequest body, RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<RecordRestoreResponse>> rawFuture = this.rawClient.restoreRecordVersion(id, body, requestOptions);
+    CompletableFuture<RecordRestoreResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Puts a record back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/records/{id}/versions</code>). The restore is an ordinary update of the record's <code>payload</code>: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a record's ownership, scopes, folder, type or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+   * <p>A record that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW record, with a new <code>id</code>, created in the same app context through the normal create path (charged as one create), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you, as for any create. Restoring it again from the same version returns the record already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). References to the old <code>id</code> are not updated. Restoring a deleted record requires the <code>records:c:&lt;type&gt;</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough).</p>
+   * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>records:r:&lt;type&gt;</code> and <code>records:u:&lt;type&gt;</code> scopes. The record type's schema must have audit history enabled (the default). Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+   */
+  public CompletableFuture<RecordRestoreResponse> restoreRecordVersion(String id,
+      RestoreRecordVersionRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<RecordRestoreResponse>> rawFuture = this.rawClient.restoreRecordVersion(id, request);
+    CompletableFuture<RecordRestoreResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Puts a record back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/records/{id}/versions</code>). The restore is an ordinary update of the record's <code>payload</code>: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a record's ownership, scopes, folder, type or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+   * <p>A record that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW record, with a new <code>id</code>, created in the same app context through the normal create path (charged as one create), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you, as for any create. Restoring it again from the same version returns the record already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). References to the old <code>id</code> are not updated. Restoring a deleted record requires the <code>records:c:&lt;type&gt;</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough).</p>
+   * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>records:r:&lt;type&gt;</code> and <code>records:u:&lt;type&gt;</code> scopes. The record type's schema must have audit history enabled (the default). Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+   */
+  public CompletableFuture<RecordRestoreResponse> restoreRecordVersion(String id,
+      RestoreRecordVersionRequest request, RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<RecordRestoreResponse>> rawFuture = this.rawClient.restoreRecordVersion(id, request, requestOptions);
+    CompletableFuture<RecordRestoreResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 }

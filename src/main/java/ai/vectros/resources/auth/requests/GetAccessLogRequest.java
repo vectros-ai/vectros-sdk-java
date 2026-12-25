@@ -47,6 +47,8 @@ public final class GetAccessLogRequest {
 
   private final Optional<Boolean> revealedSensitive;
 
+  private final Optional<String> actingViaKind;
+
   private final Optional<String> startFrom;
 
   private final Optional<Integer> limit;
@@ -56,8 +58,9 @@ public final class GetAccessLogRequest {
   private GetAccessLogRequest(Optional<String> subjectType, Optional<String> subjectId,
       Optional<String> contextId, Optional<String> from, Optional<String> to,
       Optional<String> action, Optional<String> callerKeyId, Optional<String> resourceType,
-      Optional<String> resourceId, Optional<Boolean> revealedSensitive, Optional<String> startFrom,
-      Optional<Integer> limit, Map<String, Object> additionalProperties) {
+      Optional<String> resourceId, Optional<Boolean> revealedSensitive,
+      Optional<String> actingViaKind, Optional<String> startFrom, Optional<Integer> limit,
+      Map<String, Object> additionalProperties) {
     this.subjectType = subjectType;
     this.subjectId = subjectId;
     this.contextId = contextId;
@@ -68,6 +71,7 @@ public final class GetAccessLogRequest {
     this.resourceType = resourceType;
     this.resourceId = resourceId;
     this.revealedSensitive = revealedSensitive;
+    this.actingViaKind = actingViaKind;
     this.startFrom = startFrom;
     this.limit = limit;
     this.additionalProperties = additionalProperties;
@@ -114,7 +118,7 @@ public final class GetAccessLogRequest {
   }
 
   /**
-   * @return Restrict to a single action: <code>read</code>, <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code>.
+   * @return Restrict to a single action: <code>read</code>, <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, <code>export</code>, or <code>aggregate</code>.
    */
   @JsonProperty("action")
   public Optional<String> getAction() {
@@ -154,6 +158,14 @@ public final class GetAccessLogRequest {
   }
 
   /**
+   * @return Return only reads made through this kind of execution: <code>agent-run</code>, <code>script</code> or <code>mcp-connector</code> (a session of one of your hosted MCP connectors). Like the other filters, it can make a page shorter than <code>limit</code>; keep paging until <code>nextCursor</code> is null.
+   */
+  @JsonProperty("actingViaKind")
+  public Optional<String> getActingViaKind() {
+    return actingViaKind;
+  }
+
+  /**
    * @return Opaque cursor from a previous page's <code>nextCursor</code>; pass it back to fetch the next page.
    */
   @JsonProperty("startFrom")
@@ -181,12 +193,12 @@ public final class GetAccessLogRequest {
   }
 
   private boolean equalTo(GetAccessLogRequest other) {
-    return subjectType.equals(other.subjectType) && subjectId.equals(other.subjectId) && contextId.equals(other.contextId) && from.equals(other.from) && to.equals(other.to) && action.equals(other.action) && callerKeyId.equals(other.callerKeyId) && resourceType.equals(other.resourceType) && resourceId.equals(other.resourceId) && revealedSensitive.equals(other.revealedSensitive) && startFrom.equals(other.startFrom) && limit.equals(other.limit);
+    return subjectType.equals(other.subjectType) && subjectId.equals(other.subjectId) && contextId.equals(other.contextId) && from.equals(other.from) && to.equals(other.to) && action.equals(other.action) && callerKeyId.equals(other.callerKeyId) && resourceType.equals(other.resourceType) && resourceId.equals(other.resourceId) && revealedSensitive.equals(other.revealedSensitive) && actingViaKind.equals(other.actingViaKind) && startFrom.equals(other.startFrom) && limit.equals(other.limit);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.subjectType, this.subjectId, this.contextId, this.from, this.to, this.action, this.callerKeyId, this.resourceType, this.resourceId, this.revealedSensitive, this.startFrom, this.limit);
+    return Objects.hash(this.subjectType, this.subjectId, this.contextId, this.from, this.to, this.action, this.callerKeyId, this.resourceType, this.resourceId, this.revealedSensitive, this.actingViaKind, this.startFrom, this.limit);
   }
 
   @java.lang.Override
@@ -222,11 +234,12 @@ public final class GetAccessLogRequest {
 
     private Optional<Boolean> revealedSensitive = Optional.empty();
 
+    private Optional<String> actingViaKind = Optional.empty();
+
     private Optional<String> startFrom = Optional.empty();
 
     private Optional<Integer> limit = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -243,6 +256,7 @@ public final class GetAccessLogRequest {
       resourceType(other.getResourceType());
       resourceId(other.getResourceId());
       revealedSensitive(other.getRevealedSensitive());
+      actingViaKind(other.getActingViaKind());
       startFrom(other.getStartFrom());
       limit(other.getLimit());
       return this;
@@ -334,7 +348,7 @@ public final class GetAccessLogRequest {
     }
 
     /**
-     * <p>Restrict to a single action: <code>read</code>, <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code>.</p>
+     * <p>Restrict to a single action: <code>read</code>, <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, <code>export</code>, or <code>aggregate</code>.</p>
      */
     @JsonSetter(
         value = "action",
@@ -419,6 +433,23 @@ public final class GetAccessLogRequest {
     }
 
     /**
+     * <p>Return only reads made through this kind of execution: <code>agent-run</code>, <code>script</code> or <code>mcp-connector</code> (a session of one of your hosted MCP connectors). Like the other filters, it can make a page shorter than <code>limit</code>; keep paging until <code>nextCursor</code> is null.</p>
+     */
+    @JsonSetter(
+        value = "actingViaKind",
+        nulls = Nulls.SKIP
+    )
+    public Builder actingViaKind(Optional<String> actingViaKind) {
+      this.actingViaKind = actingViaKind;
+      return this;
+    }
+
+    public Builder actingViaKind(String actingViaKind) {
+      this.actingViaKind = Optional.ofNullable(actingViaKind);
+      return this;
+    }
+
+    /**
      * <p>Opaque cursor from a previous page's <code>nextCursor</code>; pass it back to fetch the next page.</p>
      */
     @JsonSetter(
@@ -453,7 +484,15 @@ public final class GetAccessLogRequest {
     }
 
     public GetAccessLogRequest build() {
-      return new GetAccessLogRequest(subjectType, subjectId, contextId, from, to, action, callerKeyId, resourceType, resourceId, revealedSensitive, startFrom, limit, additionalProperties);
+      return new GetAccessLogRequest(subjectType, subjectId, contextId, from, to, action, callerKeyId, resourceType, resourceId, revealedSensitive, actingViaKind, startFrom, limit, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("subjectType") || key.equalsIgnoreCase("subjectId") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("from") || key.equalsIgnoreCase("to") || key.equalsIgnoreCase("action") || key.equalsIgnoreCase("callerKeyId") || key.equalsIgnoreCase("resourceType") || key.equalsIgnoreCase("resourceId") || key.equalsIgnoreCase("revealedSensitive") || key.equalsIgnoreCase("actingViaKind") || key.equalsIgnoreCase("startFrom") || key.equalsIgnoreCase("limit")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

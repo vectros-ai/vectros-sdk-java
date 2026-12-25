@@ -78,7 +78,6 @@ public final class GetNamespaceRequest {
   public static final class Builder {
     private Optional<String> contextId = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -108,6 +107,14 @@ public final class GetNamespaceRequest {
 
     public GetNamespaceRequest build() {
       return new GetNamespaceRequest(contextId, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("contextId")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

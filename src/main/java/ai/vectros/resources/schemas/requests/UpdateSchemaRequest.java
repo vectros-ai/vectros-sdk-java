@@ -88,7 +88,6 @@ public final class UpdateSchemaRequest {
   public static final class Builder implements BodyStage, _FinalStage {
     private SchemaRequest body;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -110,6 +109,14 @@ public final class UpdateSchemaRequest {
     @java.lang.Override
     public UpdateSchemaRequest build() {
       return new UpdateSchemaRequest(body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

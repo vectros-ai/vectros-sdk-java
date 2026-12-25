@@ -226,7 +226,6 @@ public final class RunErrorBody {
 
     private Optional<String> limitName = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -454,6 +453,14 @@ public final class RunErrorBody {
 
     public RunErrorBody build() {
       return new RunErrorBody(message, errorCode, statusCode, runId, status, period, resetsAt, limit, meterId, currentUsage, limitType, limitName, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("message") || key.equalsIgnoreCase("errorCode") || key.equalsIgnoreCase("statusCode") || key.equalsIgnoreCase("runId") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("period") || key.equalsIgnoreCase("resetsAt") || key.equalsIgnoreCase("limit") || key.equalsIgnoreCase("meterId") || key.equalsIgnoreCase("currentUsage") || key.equalsIgnoreCase("limitType") || key.equalsIgnoreCase("limitName")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

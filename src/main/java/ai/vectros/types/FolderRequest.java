@@ -160,7 +160,6 @@ public final class FolderRequest {
 
     private Optional<Long> expectedVersion = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -298,6 +297,14 @@ public final class FolderRequest {
 
     public FolderRequest build() {
       return new FolderRequest(name, description, parentFolderId, slug, userId, scopes, expectedVersion, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("name") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("parentFolderId") || key.equalsIgnoreCase("slug") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("expectedVersion")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -52,7 +52,7 @@ public final class AgentBudget {
   }
 
   /**
-   * @return Optional caps on what all runs of this agent may spend on model calls in a calendar period, at most one per period. Absent or empty means no period cap. Each run counts in the periods it STARTS in: it reserves its whole per-run budget against them when it starts and gets back what it did not spend when it ends, so the runs started in a period never commit more than the cap in force when each one started. A run that would go over is refused with errorCode <code>AGENT_BUDGET_EXHAUSTED</code>; a run whose budget is larger than a cap (a run of an older version, or a caller's budget) with <code>BUDGET_EXCEEDS_PERIOD_CAP</code>. Lowering a cap stops new runs; it does not undo what was already spent or reserved. Spending is counted from the release that introduced period caps. The caps of the agent's newest version apply to every run of the agent, whichever version the run uses.
+   * @return Optional caps on what all runs of this agent may spend on model calls in a calendar period, at most one per period. Absent or empty means no period cap. Each run counts in the periods it STARTS in: it reserves its whole per-run budget against them when it starts and gets back what it did not spend when it ends, so the runs started in a period never commit more than the cap in force when each one started. A run that would go over is refused with errorCode <code>AGENT_BUDGET_EXHAUSTED</code>; a run whose budget is larger than a cap (a run of an older version, or a caller's budget) with <code>BUDGET_EXCEEDS_PERIOD_CAP</code>. Lowering a cap stops new runs; it does not undo what was already spent or reserved. The caps of the agent's newest version apply to every run of the agent, whichever version the run uses.
    */
   @JsonProperty("periods")
   public Optional<List<AgentBudgetPeriod>> getPeriods() {
@@ -106,7 +106,6 @@ public final class AgentBudget {
 
     private Optional<Long> ragMaxInferenceCents = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -137,7 +136,7 @@ public final class AgentBudget {
     }
 
     /**
-     * <p>Optional caps on what all runs of this agent may spend on model calls in a calendar period, at most one per period. Absent or empty means no period cap. Each run counts in the periods it STARTS in: it reserves its whole per-run budget against them when it starts and gets back what it did not spend when it ends, so the runs started in a period never commit more than the cap in force when each one started. A run that would go over is refused with errorCode <code>AGENT_BUDGET_EXHAUSTED</code>; a run whose budget is larger than a cap (a run of an older version, or a caller's budget) with <code>BUDGET_EXCEEDS_PERIOD_CAP</code>. Lowering a cap stops new runs; it does not undo what was already spent or reserved. Spending is counted from the release that introduced period caps. The caps of the agent's newest version apply to every run of the agent, whichever version the run uses.</p>
+     * <p>Optional caps on what all runs of this agent may spend on model calls in a calendar period, at most one per period. Absent or empty means no period cap. Each run counts in the periods it STARTS in: it reserves its whole per-run budget against them when it starts and gets back what it did not spend when it ends, so the runs started in a period never commit more than the cap in force when each one started. A run that would go over is refused with errorCode <code>AGENT_BUDGET_EXHAUSTED</code>; a run whose budget is larger than a cap (a run of an older version, or a caller's budget) with <code>BUDGET_EXCEEDS_PERIOD_CAP</code>. Lowering a cap stops new runs; it does not undo what was already spent or reserved. The caps of the agent's newest version apply to every run of the agent, whichever version the run uses.</p>
      */
     @JsonSetter(
         value = "periods",
@@ -172,6 +171,14 @@ public final class AgentBudget {
 
     public AgentBudget build() {
       return new AgentBudget(maxInferenceCents, periods, ragMaxInferenceCents, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("maxInferenceCents") || key.equalsIgnoreCase("periods") || key.equalsIgnoreCase("ragMaxInferenceCents")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

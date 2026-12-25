@@ -241,7 +241,6 @@ public final class FolderResponse {
 
     private Optional<Long> version = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -487,6 +486,14 @@ public final class FolderResponse {
 
     public FolderResponse build() {
       return new FolderResponse(created, id, name, description, parentFolderId, slug, depth, isProtected, userId, scopes, createdAt, lastModified, version, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("parentFolderId") || key.equalsIgnoreCase("slug") || key.equalsIgnoreCase("depth") || key.equalsIgnoreCase("isProtected") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("lastModified") || key.equalsIgnoreCase("version")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

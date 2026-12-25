@@ -32,13 +32,20 @@ public final class GeocodingSection {
 
   private final Optional<Long> creditsMilli;
 
+  private final Optional<Long> lookupsTodayLive;
+
+  private final Optional<Long> lookupsTodayTest;
+
   private final Map<String, Object> additionalProperties;
 
   private GeocodingSection(Optional<Long> geocodes, Optional<Long> credits,
-      Optional<Long> creditsMilli, Map<String, Object> additionalProperties) {
+      Optional<Long> creditsMilli, Optional<Long> lookupsTodayLive, Optional<Long> lookupsTodayTest,
+      Map<String, Object> additionalProperties) {
     this.geocodes = geocodes;
     this.credits = credits;
     this.creditsMilli = creditsMilli;
+    this.lookupsTodayLive = lookupsTodayLive;
+    this.lookupsTodayTest = lookupsTodayTest;
     this.additionalProperties = additionalProperties;
   }
 
@@ -66,6 +73,22 @@ public final class GeocodingSection {
     return creditsMilli;
   }
 
+  /**
+   * @return Addresses the geocoding provider has looked up so far today (UTC) in the live environment, counted against <code>limits.geocodeLookupsPerDay</code>. Absent for a token confined to one app context, and when the count could not be read.
+   */
+  @JsonProperty("lookupsTodayLive")
+  public Optional<Long> getLookupsTodayLive() {
+    return lookupsTodayLive;
+  }
+
+  /**
+   * @return Addresses the geocoding provider has looked up so far today (UTC) in the test environment, counted against <code>limits.geocodeLookupsPerDay</code>. Absent for a token confined to one app context, and when the count could not be read.
+   */
+  @JsonProperty("lookupsTodayTest")
+  public Optional<Long> getLookupsTodayTest() {
+    return lookupsTodayTest;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -78,12 +101,12 @@ public final class GeocodingSection {
   }
 
   private boolean equalTo(GeocodingSection other) {
-    return geocodes.equals(other.geocodes) && credits.equals(other.credits) && creditsMilli.equals(other.creditsMilli);
+    return geocodes.equals(other.geocodes) && credits.equals(other.credits) && creditsMilli.equals(other.creditsMilli) && lookupsTodayLive.equals(other.lookupsTodayLive) && lookupsTodayTest.equals(other.lookupsTodayTest);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.geocodes, this.credits, this.creditsMilli);
+    return Objects.hash(this.geocodes, this.credits, this.creditsMilli, this.lookupsTodayLive, this.lookupsTodayTest);
   }
 
   @java.lang.Override
@@ -105,7 +128,10 @@ public final class GeocodingSection {
 
     private Optional<Long> creditsMilli = Optional.empty();
 
-    @JsonAnySetter
+    private Optional<Long> lookupsTodayLive = Optional.empty();
+
+    private Optional<Long> lookupsTodayTest = Optional.empty();
+
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -115,6 +141,8 @@ public final class GeocodingSection {
       geocodes(other.getGeocodes());
       credits(other.getCredits());
       creditsMilli(other.getCreditsMilli());
+      lookupsTodayLive(other.getLookupsTodayLive());
+      lookupsTodayTest(other.getLookupsTodayTest());
       return this;
     }
 
@@ -169,8 +197,50 @@ public final class GeocodingSection {
       return this;
     }
 
+    /**
+     * <p>Addresses the geocoding provider has looked up so far today (UTC) in the live environment, counted against <code>limits.geocodeLookupsPerDay</code>. Absent for a token confined to one app context, and when the count could not be read.</p>
+     */
+    @JsonSetter(
+        value = "lookupsTodayLive",
+        nulls = Nulls.SKIP
+    )
+    public Builder lookupsTodayLive(Optional<Long> lookupsTodayLive) {
+      this.lookupsTodayLive = lookupsTodayLive;
+      return this;
+    }
+
+    public Builder lookupsTodayLive(Long lookupsTodayLive) {
+      this.lookupsTodayLive = Optional.ofNullable(lookupsTodayLive);
+      return this;
+    }
+
+    /**
+     * <p>Addresses the geocoding provider has looked up so far today (UTC) in the test environment, counted against <code>limits.geocodeLookupsPerDay</code>. Absent for a token confined to one app context, and when the count could not be read.</p>
+     */
+    @JsonSetter(
+        value = "lookupsTodayTest",
+        nulls = Nulls.SKIP
+    )
+    public Builder lookupsTodayTest(Optional<Long> lookupsTodayTest) {
+      this.lookupsTodayTest = lookupsTodayTest;
+      return this;
+    }
+
+    public Builder lookupsTodayTest(Long lookupsTodayTest) {
+      this.lookupsTodayTest = Optional.ofNullable(lookupsTodayTest);
+      return this;
+    }
+
     public GeocodingSection build() {
-      return new GeocodingSection(geocodes, credits, creditsMilli, additionalProperties);
+      return new GeocodingSection(geocodes, credits, creditsMilli, lookupsTodayLive, lookupsTodayTest, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("geocodes") || key.equalsIgnoreCase("credits") || key.equalsIgnoreCase("creditsMilli") || key.equalsIgnoreCase("lookupsTodayLive") || key.equalsIgnoreCase("lookupsTodayTest")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

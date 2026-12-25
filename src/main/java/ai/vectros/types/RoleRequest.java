@@ -132,7 +132,6 @@ public final class RoleRequest {
 
     private Optional<Map<String, Object>> assumable = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -234,6 +233,14 @@ public final class RoleRequest {
 
     public RoleRequest build() {
       return new RoleRequest(roleId, name, description, scopes, assumable, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("roleId") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("assumable")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

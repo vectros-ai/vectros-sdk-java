@@ -132,7 +132,6 @@ public final class ScriptExecuteRequest {
 
     private Optional<String> idempotencyKey = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -198,6 +197,14 @@ public final class ScriptExecuteRequest {
     @java.lang.Override
     public ScriptExecuteRequest build() {
       return new ScriptExecuteRequest(idempotencyKey, scriptRef, input, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("scriptRef") || key.equalsIgnoreCase("input")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

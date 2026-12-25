@@ -25,7 +25,7 @@ import java.util.Optional;
     builder = GeocodeStatusView.Builder.class
 )
 public final class GeocodeStatusView {
-  private final Optional<GeocodeStatusViewStatus> status;
+  private final Optional<String> status;
 
   private final Optional<String> reason;
 
@@ -37,7 +37,7 @@ public final class GeocodeStatusView {
 
   private final Map<String, Object> additionalProperties;
 
-  private GeocodeStatusView(Optional<GeocodeStatusViewStatus> status, Optional<String> reason,
+  private GeocodeStatusView(Optional<String> status, Optional<String> reason,
       Optional<String> provider, Optional<String> attribution, Optional<String> geocodedAt,
       Map<String, Object> additionalProperties) {
     this.status = status;
@@ -52,7 +52,7 @@ public final class GeocodeStatusView {
    * @return SUPPLIED: you sent the coordinates with this address. PENDING: the address is being geocoded; the field is empty until it is done (<code>reason</code> DAILY_LIMIT: the tenant's daily geocoding limit is reached, and it is retried on a later day). OK: the field holds the address's coordinates. NOT_FOUND: the address could not be located; it is tried again when the address changes. LOW_CONFIDENCE: the address was found only as an uncertain match, so the field gets no coordinates; it is tried again when the address changes, or on request (<code>POST /v1/records/{id}/geocode</code>). FAILED: no coordinates could be obtained; <code>reason</code> says why.
    */
   @JsonProperty("status")
-  public Optional<GeocodeStatusViewStatus> getStatus() {
+  public Optional<String> getStatus() {
     return status;
   }
 
@@ -121,7 +121,7 @@ public final class GeocodeStatusView {
       ignoreUnknown = true
   )
   public static final class Builder {
-    private Optional<GeocodeStatusViewStatus> status = Optional.empty();
+    private Optional<String> status = Optional.empty();
 
     private Optional<String> reason = Optional.empty();
 
@@ -131,7 +131,6 @@ public final class GeocodeStatusView {
 
     private Optional<String> geocodedAt = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -153,12 +152,12 @@ public final class GeocodeStatusView {
         value = "status",
         nulls = Nulls.SKIP
     )
-    public Builder status(Optional<GeocodeStatusViewStatus> status) {
+    public Builder status(Optional<String> status) {
       this.status = status;
       return this;
     }
 
-    public Builder status(GeocodeStatusViewStatus status) {
+    public Builder status(String status) {
       this.status = Optional.ofNullable(status);
       return this;
     }
@@ -233,6 +232,14 @@ public final class GeocodeStatusView {
 
     public GeocodeStatusView build() {
       return new GeocodeStatusView(status, reason, provider, attribution, geocodedAt, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("status") || key.equalsIgnoreCase("reason") || key.equalsIgnoreCase("provider") || key.equalsIgnoreCase("attribution") || key.equalsIgnoreCase("geocodedAt")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

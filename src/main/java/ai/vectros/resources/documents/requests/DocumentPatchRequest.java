@@ -73,7 +73,7 @@ public final class DocumentPatchRequest {
   }
 
   /**
-   * @return Raw text content. Supply it to re-ingest and replace the stored text; omit it to leave the existing text unchanged.
+   * @return Raw text content. Supply it to re-ingest and replace the stored text; omit it to leave the existing text unchanged. Refused with <code>400</code> on a document created by file upload.
    */
   @JsonProperty("text")
   public Optional<String> getText() {
@@ -89,7 +89,7 @@ public final class DocumentPatchRequest {
   }
 
   /**
-   * @return The document's structured data, as a flat key/value object. Deep-merged into the existing payload: keys you send overwrite existing values, a key set to <code>null</code> is deleted, and keys you omit are preserved. Omit the field entirely to leave the payload unchanged.
+   * @return The document's structured data, as a flat key/value object. Deep-merged into the existing payload: keys you send overwrite existing values, a key set to <code>null</code> is deleted, and keys you omit are preserved. Omit the field entirely to leave the payload unchanged. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.
    */
   @JsonProperty("payload")
   public Optional<Map<String, Object>> getPayload() {
@@ -187,7 +187,6 @@ public final class DocumentPatchRequest {
 
     private Optional<DocumentPatchRequestStatus> status = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -224,7 +223,7 @@ public final class DocumentPatchRequest {
     }
 
     /**
-     * <p>Raw text content. Supply it to re-ingest and replace the stored text; omit it to leave the existing text unchanged.</p>
+     * <p>Raw text content. Supply it to re-ingest and replace the stored text; omit it to leave the existing text unchanged. Refused with <code>400</code> on a document created by file upload.</p>
      */
     @JsonSetter(
         value = "text",
@@ -258,7 +257,7 @@ public final class DocumentPatchRequest {
     }
 
     /**
-     * <p>The document's structured data, as a flat key/value object. Deep-merged into the existing payload: keys you send overwrite existing values, a key set to <code>null</code> is deleted, and keys you omit are preserved. Omit the field entirely to leave the payload unchanged.</p>
+     * <p>The document's structured data, as a flat key/value object. Deep-merged into the existing payload: keys you send overwrite existing values, a key set to <code>null</code> is deleted, and keys you omit are preserved. Omit the field entirely to leave the payload unchanged. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.</p>
      */
     @JsonSetter(
         value = "payload",
@@ -361,6 +360,14 @@ public final class DocumentPatchRequest {
 
     public DocumentPatchRequest build() {
       return new DocumentPatchRequest(title, text, folderId, payload, schemaId, userId, scopes, expectedVersion, status, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("title") || key.equalsIgnoreCase("text") || key.equalsIgnoreCase("folderId") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("expectedVersion") || key.equalsIgnoreCase("status")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

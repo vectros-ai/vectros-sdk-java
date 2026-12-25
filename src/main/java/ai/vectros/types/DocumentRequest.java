@@ -79,7 +79,7 @@ public final class DocumentRequest {
   }
 
   /**
-   * @return Raw text content to ingest. Required when creating a document via the text-ingest path. On update, supply it to replace the stored text; omit it to leave the existing text unchanged.
+   * @return Raw text content to ingest. Required when creating a document via the text-ingest path. On update, supply it to replace the stored text; omit it to leave the existing text unchanged. Refused with <code>400</code> on a document created by file upload.
    */
   @JsonProperty("text")
   public Optional<String> getText() {
@@ -95,7 +95,7 @@ public final class DocumentRequest {
   }
 
   /**
-   * @return ID of the folder to place this document in. On create, omit to use your account's default root folder. On update, omit to leave unchanged — this field cannot be cleared once set.
+   * @return ID of the folder to place this document in. On create, omit to use your context's default root folder. On update, omit to leave unchanged — this field cannot be cleared once set.
    */
   @JsonProperty("folderId")
   public Optional<String> getFolderId() {
@@ -103,7 +103,7 @@ public final class DocumentRequest {
   }
 
   /**
-   * @return The document's structured data, as a flat key/value object. When <code>schemaId</code> is set, declared fields are validated against the schema and its lookup fields become directly queryable via <code>GET /v1/documents?type=&amp;field=&amp;value=</code> (sensitive fields are blind-indexed); undeclared keys pass through as free-form and are searchable via the <code>filters</code> parameter on <code>POST /v1/search</code>. A strict schema rejects undeclared keys. On update, the supplied object replaces the stored payload in full (it is not key-merged); omit to leave it unchanged.
+   * @return The document's structured data, as a flat key/value object. When <code>schemaId</code> is set, declared fields are validated against the schema and its lookup fields become directly queryable via <code>GET /v1/documents/lookup?type=&amp;field=&amp;value=</code> (sensitive fields are blind-indexed); undeclared keys pass through as free-form and are searchable via the <code>filters</code> parameter on <code>POST /v1/search</code>. A strict schema rejects undeclared keys. On update, the supplied object replaces the stored payload in full (it is not key-merged); omit to leave it unchanged. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.
    */
   @JsonProperty("payload")
   public Optional<Map<String, Object>> getPayload() {
@@ -111,7 +111,7 @@ public final class DocumentRequest {
   }
 
   /**
-   * @return Optional ID of a record schema to bind this document to. When set, the document's <code>payload</code> is validated against the schema's fields on save, and the schema's lookup fields become directly queryable (the same behavior as records). On update, omit to leave unchanged.
+   * @return Optional ID of a record schema to bind this document to. When set, the document's <code>payload</code> is validated against the schema's fields on save, and the schema's lookup fields become directly queryable (the same behavior as records). On update, omit to leave unchanged. It can only change to a schema that marks as sensitive every field the current schema marks as sensitive; otherwise the update is refused with a <code>400</code>.
    */
   @JsonProperty("schemaId")
   public Optional<String> getSchemaId() {
@@ -135,7 +135,7 @@ public final class DocumentRequest {
   }
 
   /**
-   * @return Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your account and context: posting again with the same <code>externalId</code> returns the existing document (idempotent ingest), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.
+   * @return Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your context among documents of the same type (untyped documents share one set of their own): posting again with the same <code>externalId</code> and type returns the existing document (idempotent ingest), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.
    */
   @JsonProperty("externalId")
   public Optional<String> getExternalId() {
@@ -213,7 +213,6 @@ public final class DocumentRequest {
 
     private Optional<DocumentRequestStatus> status = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -252,7 +251,7 @@ public final class DocumentRequest {
     }
 
     /**
-     * <p>Raw text content to ingest. Required when creating a document via the text-ingest path. On update, supply it to replace the stored text; omit it to leave the existing text unchanged.</p>
+     * <p>Raw text content to ingest. Required when creating a document via the text-ingest path. On update, supply it to replace the stored text; omit it to leave the existing text unchanged. Refused with <code>400</code> on a document created by file upload.</p>
      */
     @JsonSetter(
         value = "text",
@@ -286,7 +285,7 @@ public final class DocumentRequest {
     }
 
     /**
-     * <p>ID of the folder to place this document in. On create, omit to use your account's default root folder. On update, omit to leave unchanged — this field cannot be cleared once set.</p>
+     * <p>ID of the folder to place this document in. On create, omit to use your context's default root folder. On update, omit to leave unchanged — this field cannot be cleared once set.</p>
      */
     @JsonSetter(
         value = "folderId",
@@ -303,7 +302,7 @@ public final class DocumentRequest {
     }
 
     /**
-     * <p>The document's structured data, as a flat key/value object. When <code>schemaId</code> is set, declared fields are validated against the schema and its lookup fields become directly queryable via <code>GET /v1/documents?type=&amp;field=&amp;value=</code> (sensitive fields are blind-indexed); undeclared keys pass through as free-form and are searchable via the <code>filters</code> parameter on <code>POST /v1/search</code>. A strict schema rejects undeclared keys. On update, the supplied object replaces the stored payload in full (it is not key-merged); omit to leave it unchanged.</p>
+     * <p>The document's structured data, as a flat key/value object. When <code>schemaId</code> is set, declared fields are validated against the schema and its lookup fields become directly queryable via <code>GET /v1/documents/lookup?type=&amp;field=&amp;value=</code> (sensitive fields are blind-indexed); undeclared keys pass through as free-form and are searchable via the <code>filters</code> parameter on <code>POST /v1/search</code>. A strict schema rejects undeclared keys. On update, the supplied object replaces the stored payload in full (it is not key-merged); omit to leave it unchanged. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.</p>
      */
     @JsonSetter(
         value = "payload",
@@ -320,7 +319,7 @@ public final class DocumentRequest {
     }
 
     /**
-     * <p>Optional ID of a record schema to bind this document to. When set, the document's <code>payload</code> is validated against the schema's fields on save, and the schema's lookup fields become directly queryable (the same behavior as records). On update, omit to leave unchanged.</p>
+     * <p>Optional ID of a record schema to bind this document to. When set, the document's <code>payload</code> is validated against the schema's fields on save, and the schema's lookup fields become directly queryable (the same behavior as records). On update, omit to leave unchanged. It can only change to a schema that marks as sensitive every field the current schema marks as sensitive; otherwise the update is refused with a <code>400</code>.</p>
      */
     @JsonSetter(
         value = "schemaId",
@@ -371,7 +370,7 @@ public final class DocumentRequest {
     }
 
     /**
-     * <p>Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your account and context: posting again with the same <code>externalId</code> returns the existing document (idempotent ingest), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.</p>
+     * <p>Stable, caller-supplied identifier for this document. Optional. Immutable after create. Unique within your context among documents of the same type (untyped documents share one set of their own): posting again with the same <code>externalId</code> and type returns the existing document (idempotent ingest), and it is the key other records use to reference this one. Max 256 characters. Matched exactly, case included: <code>Ab-1</code> and <code>ab-1</code> are different values, and nothing is trimmed, so lowercase a human-typed value such as an email address before using it here.</p>
      */
     @JsonSetter(
         value = "externalId",
@@ -423,6 +422,14 @@ public final class DocumentRequest {
 
     public DocumentRequest build() {
       return new DocumentRequest(title, text, indexMode, folderId, payload, schemaId, userId, scopes, externalId, expectedVersion, status, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("title") || key.equalsIgnoreCase("text") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("folderId") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("expectedVersion") || key.equalsIgnoreCase("status")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

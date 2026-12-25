@@ -45,7 +45,7 @@ public final class CreateRecordRequest {
   }
 
   /**
-   * @return When <code>true</code>, if a record with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code> and mutable fields are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code>, <code>schemaId</code>/<code>typeName</code>, and ownership are never changed. A re-applied upsert whose content matches is a no-op (no version bump). Defaults to <code>false</code>. Requires the <code>records:u:&lt;type&gt;</code> scope in addition to <code>records:c:&lt;type&gt;</code>.
+   * @return When <code>true</code>, if a record with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code> and mutable fields are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code> and <code>schemaId</code>/<code>typeName</code> are never changed. <code>userId</code> and <code>scopes</code>, when you send them, are applied under the same rules as <code>PUT /v1/records/{id}</code>. A re-applied upsert whose content matches is a no-op (no version bump, no charge), with one exception: when you send a value for a sensitive field without the <code>records:s:&lt;type&gt;</code> scope, it is always an ordinary update (charged, one more version, triggers run, a stale <code>expectedVersion</code> gives a 409). To avoid that, send the field back as <code>[redacted]</code>, which keeps the stored value, or change single fields with <code>PATCH</code>. Defaults to <code>false</code>. Requires the <code>records:u:&lt;type&gt;</code> scope in addition to <code>records:c:&lt;type&gt;</code>.
    */
   @JsonProperty("upsert")
   public Optional<Boolean> getUpsert() {
@@ -108,7 +108,7 @@ public final class CreateRecordRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>When <code>true</code>, if a record with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code> and mutable fields are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code>, <code>schemaId</code>/<code>typeName</code>, and ownership are never changed. A re-applied upsert whose content matches is a no-op (no version bump). Defaults to <code>false</code>. Requires the <code>records:u:&lt;type&gt;</code> scope in addition to <code>records:c:&lt;type&gt;</code>.</p>
+     * <p>When <code>true</code>, if a record with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code> and mutable fields are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code> and <code>schemaId</code>/<code>typeName</code> are never changed. <code>userId</code> and <code>scopes</code>, when you send them, are applied under the same rules as <code>PUT /v1/records/{id}</code>. A re-applied upsert whose content matches is a no-op (no version bump, no charge), with one exception: when you send a value for a sensitive field without the <code>records:s:&lt;type&gt;</code> scope, it is always an ordinary update (charged, one more version, triggers run, a stale <code>expectedVersion</code> gives a 409). To avoid that, send the field back as <code>[redacted]</code>, which keeps the stored value, or change single fields with <code>PATCH</code>. Defaults to <code>false</code>. Requires the <code>records:u:&lt;type&gt;</code> scope in addition to <code>records:c:&lt;type&gt;</code>.</p>
      */
     _FinalStage upsert(Optional<Boolean> upsert);
 
@@ -132,7 +132,6 @@ public final class CreateRecordRequest {
 
     private Optional<Boolean> upsert = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -177,7 +176,7 @@ public final class CreateRecordRequest {
     }
 
     /**
-     * <p>When <code>true</code>, if a record with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code> and mutable fields are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code>, <code>schemaId</code>/<code>typeName</code>, and ownership are never changed. A re-applied upsert whose content matches is a no-op (no version bump). Defaults to <code>false</code>. Requires the <code>records:u:&lt;type&gt;</code> scope in addition to <code>records:c:&lt;type&gt;</code>.</p>
+     * <p>When <code>true</code>, if a record with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code> and mutable fields are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code> and <code>schemaId</code>/<code>typeName</code> are never changed. <code>userId</code> and <code>scopes</code>, when you send them, are applied under the same rules as <code>PUT /v1/records/{id}</code>. A re-applied upsert whose content matches is a no-op (no version bump, no charge), with one exception: when you send a value for a sensitive field without the <code>records:s:&lt;type&gt;</code> scope, it is always an ordinary update (charged, one more version, triggers run, a stale <code>expectedVersion</code> gives a 409). To avoid that, send the field back as <code>[redacted]</code>, which keeps the stored value, or change single fields with <code>PATCH</code>. Defaults to <code>false</code>. Requires the <code>records:u:&lt;type&gt;</code> scope in addition to <code>records:c:&lt;type&gt;</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -187,7 +186,7 @@ public final class CreateRecordRequest {
     }
 
     /**
-     * <p>When <code>true</code>, if a record with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code> and mutable fields are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code>, <code>schemaId</code>/<code>typeName</code>, and ownership are never changed. A re-applied upsert whose content matches is a no-op (no version bump). Defaults to <code>false</code>. Requires the <code>records:u:&lt;type&gt;</code> scope in addition to <code>records:c:&lt;type&gt;</code>.</p>
+     * <p>When <code>true</code>, if a record with the same <code>externalId</code> already exists its content is overwritten (the submitted <code>payload</code> and mutable fields are applied and the version is bumped) instead of being returned unchanged; the immutable <code>externalId</code> and <code>schemaId</code>/<code>typeName</code> are never changed. <code>userId</code> and <code>scopes</code>, when you send them, are applied under the same rules as <code>PUT /v1/records/{id}</code>. A re-applied upsert whose content matches is a no-op (no version bump, no charge), with one exception: when you send a value for a sensitive field without the <code>records:s:&lt;type&gt;</code> scope, it is always an ordinary update (charged, one more version, triggers run, a stale <code>expectedVersion</code> gives a 409). To avoid that, send the field back as <code>[redacted]</code>, which keeps the stored value, or change single fields with <code>PATCH</code>. Defaults to <code>false</code>. Requires the <code>records:u:&lt;type&gt;</code> scope in addition to <code>records:c:&lt;type&gt;</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -202,6 +201,14 @@ public final class CreateRecordRequest {
     @java.lang.Override
     public CreateRecordRequest build() {
       return new CreateRecordRequest(upsert, allowClear, body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("upsert") || key.equalsIgnoreCase("allowClear") || key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

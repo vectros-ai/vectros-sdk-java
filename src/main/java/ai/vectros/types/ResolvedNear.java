@@ -105,7 +105,6 @@ public final class ResolvedNear {
 
     private Optional<String> attribution = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -171,6 +170,14 @@ public final class ResolvedNear {
 
     public ResolvedNear build() {
       return new ResolvedNear(lat, lon, attribution, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("lat") || key.equalsIgnoreCase("lon") || key.equalsIgnoreCase("attribution")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

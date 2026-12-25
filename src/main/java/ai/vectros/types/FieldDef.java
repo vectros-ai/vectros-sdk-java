@@ -62,6 +62,8 @@ public final class FieldDef {
 
   private final Optional<FieldDefItemType> itemType;
 
+  private final Optional<List<FieldDef>> fields;
+
   private final Map<String, Object> additionalProperties;
 
   private FieldDef(String fieldId, FieldDefFieldType fieldType, Optional<Boolean> required,
@@ -70,7 +72,8 @@ public final class FieldDef {
       Optional<String> targetTypeName, Optional<String> targetField, Optional<String> cardinality,
       Optional<String> targetSurface, Optional<Boolean> sensitive, Optional<Boolean> inline,
       Optional<List<String>> documentTypes, Optional<GeocodeDef> geocode,
-      Optional<FieldDefItemType> itemType, Map<String, Object> additionalProperties) {
+      Optional<FieldDefItemType> itemType, Optional<List<FieldDef>> fields,
+      Map<String, Object> additionalProperties) {
     this.fieldId = fieldId;
     this.fieldType = fieldType;
     this.required = required;
@@ -88,6 +91,7 @@ public final class FieldDef {
     this.documentTypes = documentTypes;
     this.geocode = geocode;
     this.itemType = itemType;
+    this.fields = fields;
     this.additionalProperties = additionalProperties;
   }
 
@@ -100,7 +104,7 @@ public final class FieldDef {
   }
 
   /**
-   * @return Data type of the field. Use <code>reference</code> for a foreign-key field that points at another type — then set <code>targetTypeName</code>, <code>targetField</code>, <code>targetSurface</code>, and <code>cardinality</code> below. Use <code>geo</code> for a location: its value is <code>{&quot;lat&quot;: &lt;number&gt;, &quot;lon&quot;: &lt;number&gt;}</code> in WGS84 decimal degrees (<code>lat</code> -90 to 90, <code>lon</code> -180 to 180, no other keys). A <code>geo</code> field cannot be <code>sensitive</code> or <code>searchable</code>, cannot be a lookup or a <code>sortBy</code> target, and an existing field cannot be changed to or from <code>geo</code>. Declaring as <code>geo</code> a key that existing records already hold leaves a value that is not a valid point as it was: it is not indexed as a location, and a later write of that record that keeps it is refused until it is replaced with a point. <code>geo</code> is refused on the Free plan, and until an owner of the account signs the Geocoding waiver for the tenant in the developer portal. Use <code>asset</code> for one image and <code>assets</code> for an array of up to 20 images: each value is the <code>id</code> of a document of a type with <code>fileProfile: PUBLIC_MEDIA</code>, and <code>documentTypes</code> lists the types it accepts (<code>validation.maxItems</code> may set a lower limit for <code>assets</code>). A record holds at most 25 images across its asset fields. An <code>asset</code> or <code>assets</code> field can be declared on any base schema; its images are public only while the record is public under a <code>publicView</code> that serves the field, and are otherwise kept private. Setting an image that another record holds moves it to this record when you may read and update that record and its type's write policy allows the update; the other record keeps the id, which no longer shows the image. To take an image back onto a record that still names it, remove it from that record, then set it again. An asset field cannot be <code>sensitive</code> or <code>searchable</code>, and an existing field cannot be changed to or from either type. A filter naming one value matches an <code>array</code> field when any of its <code>string</code>, <code>number</code> or <code>boolean</code> elements equals it; <code>itemType</code> sets the type of its elements. Use <code>instant</code> for a moment in time, sent as an RFC 3339 date-time with a time zone offset (<code>Z</code>, or <code>±hh:mm</code> up to ±18:00), for example <code>2027-01-06T17:00:00.000Z</code>, in years 0001 to 9999 once in UTC. It is stored and returned in UTC with millisecond precision (digits below the millisecond must be zeros, or the write is <code>400</code>), and lookups, range lookups, sorting and search filters compare it by time. A lookup field cannot be changed to or from <code>instant</code>, and a <code>rangeEnabled</code> lookup field cannot change type at all.
+   * @return Data type of the field. Use <code>reference</code> for a foreign-key field that points at another type — then set <code>targetTypeName</code>, <code>targetField</code>, <code>targetSurface</code>, and <code>cardinality</code> below. Use <code>geo</code> for a location: its value is <code>{&quot;lat&quot;: &lt;number&gt;, &quot;lon&quot;: &lt;number&gt;}</code> in WGS84 decimal degrees (<code>lat</code> -90 to 90, <code>lon</code> -180 to 180, no other keys). A <code>geo</code> field cannot be <code>sensitive</code> or <code>searchable</code>, cannot be a lookup or a <code>sortBy</code> target, and an existing field cannot be changed to or from <code>geo</code>. Declaring as <code>geo</code> a key that existing records already hold leaves a value that is not a valid point as it was: it is not indexed as a location, and a later write of that record that keeps it is refused until it is replaced with a point. <code>geo</code> is refused on the Free plan, and until an owner of the account signs the Geocoding waiver for the tenant in the developer portal. Use <code>asset</code> for one image and <code>assets</code> for an array of up to 20 images: each value is the <code>id</code> of a document of a type with <code>fileProfile: PUBLIC_MEDIA</code>, and <code>documentTypes</code> lists the types it accepts (<code>validation.maxItems</code> may set a lower limit for <code>assets</code>). A record holds at most 25 images across its asset fields. An <code>asset</code> or <code>assets</code> field can be declared on any base schema; its images are public only while the record is public under a <code>publicView</code> that serves the field, and are otherwise kept private. Setting an image that another record holds moves it to this record when you may read and update that record and its type's write policy allows the update; the other record keeps the id, which no longer shows the image. To take an image back onto a record that still names it, remove it from that record, then set it again. An asset field cannot be <code>sensitive</code> or <code>searchable</code>, and an existing field cannot be changed to or from either type. A filter naming one value matches an <code>array</code> field when any of its <code>string</code>, <code>number</code> or <code>boolean</code> elements equals it; <code>itemType</code> sets the type of its elements. Use <code>instant</code> for a moment in time, sent as an RFC 3339 date-time with a time zone offset (<code>Z</code>, or <code>±hh:mm</code> up to ±18:00), for example <code>2027-01-06T17:00:00.000Z</code>, in years 0001 to 9999 once in UTC. It is stored and returned in UTC with millisecond precision (digits below the millisecond must be zeros, or the write is <code>400</code>), and lookups, range lookups, sorting and search filters compare it by time. A lookup field cannot be changed to or from <code>instant</code>, and a <code>rangeEnabled</code> lookup field cannot change type at all. The API also accepts <code>string[]</code>, <code>number[]</code>, <code>boolean[]</code>, <code>date[]</code>, <code>instant[]</code> and <code>object[]</code>, and stores and returns each as an <code>array</code> with that <code>itemType</code>; the SDKs send <code>array</code> with <code>itemType</code>.
    */
   @JsonProperty("fieldType")
   public FieldDefFieldType getFieldType() {
@@ -124,7 +128,7 @@ public final class FieldDef {
   }
 
   /**
-   * @return Whether this field can be used as a filter in queries. Defaults to <code>false</code>, except for a <code>geo</code> field, where it defaults to <code>true</code>: a <code>geo</code> field with <code>filterable: false</code> stores its value without indexing it for location search. The default applies whenever the flag is omitted, so an update that omits it for a <code>geo</code> field stored with <code>filterable: false</code> turns indexing on; existing records are indexed when they are next written.
+   * @return Whether this field can be used as a filter in queries. Defaults to <code>false</code>, except for a <code>geo</code> field, where it defaults to <code>true</code>: a <code>geo</code> field with <code>filterable: false</code> stores its value without indexing it for location search. The default applies whenever the flag is omitted, so an update that omits it for a <code>geo</code> field stored with <code>filterable: false</code> turns indexing on; existing records are indexed when a backfill (<code>POST /v1/schemas/{id}/backfill</code>) runs or when they are next written.
    */
   @JsonProperty("filterable")
   public Optional<Boolean> getFilterable() {
@@ -132,7 +136,7 @@ public final class FieldDef {
   }
 
   /**
-   * @return Human-readable description of the field.
+   * @return Human-readable description of the field. At most 4,000 characters.
    */
   @JsonProperty("description")
   public Optional<String> getDescription() {
@@ -140,7 +144,7 @@ public final class FieldDef {
   }
 
   /**
-   * @return Validation rules for this field's value (such as minimum/maximum length or a regex pattern).
+   * @return Validation rules for this field's value (such as minimum/maximum length or a regex pattern). <code>minLength</code>, <code>maxLength</code>, <code>min</code>, <code>max</code>, <code>step</code>, <code>multipleOf</code>, <code>minItems</code> and <code>maxItems</code> are whole numbers. A <code>pattern</code> has at most 4,000 characters.
    */
   @JsonProperty("validation")
   public Optional<Map<String, Object>> getValidation() {
@@ -148,7 +152,7 @@ public final class FieldDef {
   }
 
   /**
-   * @return The set of allowed values, for an enum-type field.
+   * @return The set of allowed values, for an enum-type field. Each entry is an object: <code>value</code> is the allowed value, and <code>label</code> and <code>description</code> are optional text for display. At most 1,000 values; <code>label</code> and <code>description</code> have at most 4,000 characters each.
    */
   @JsonProperty("enumValues")
   public Optional<List<Map<String, Object>>> getEnumValues() {
@@ -188,7 +192,7 @@ public final class FieldDef {
   }
 
   /**
-   * @return Marks the field as sensitive (PHI/PII). Sensitive fields are redacted in logs, audit trails, and errors; blind-indexed for lookups; excluded from search; and masked in responses unless the token carries the <code>s</code> reveal scope for this record type.
+   * @return Marks the field as sensitive (PHI/PII). Sensitive fields are redacted in logs, audit trails, and errors; blind-indexed for lookups; excluded from search; and masked in responses unless the token carries the <code>s</code> reveal scope for this record type. Cannot be changed on an existing field. After a sensitive field is removed, its stored values stay masked, and the same <code>fieldId</code> can only be added again as sensitive. To keep the values unmasked, declare a field with a new <code>fieldId</code> and copy them into it.
    */
   @JsonProperty("sensitive")
   public Optional<Boolean> getSensitive() {
@@ -217,11 +221,19 @@ public final class FieldDef {
   }
 
   /**
-   * @return For an <code>array</code> field: the type of each element: <code>string</code>, <code>number</code>, <code>boolean</code>, <code>date</code> or <code>instant</code>. An <code>instant</code> element follows the rules of an <code>instant</code> field and is stored in its UTC form. When set, each element of a value must be of this type; when omitted, elements are not checked and are indexed as text. Only the type is checked: <code>validation</code> rules do not apply to each element. Adding or changing <code>itemType</code> does not change values already stored, so a later write that keeps an element of another type can be refused.
+   * @return For an <code>array</code> field: the type of each element: <code>string</code>, <code>number</code>, <code>boolean</code>, <code>date</code>, <code>instant</code> or <code>object</code>. An <code>instant</code> element follows the rules of an <code>instant</code> field and is stored in its UTC form. An <code>object</code> element is typed inside by <code>fields</code>. When set, each element of a value must be of this type; when omitted, elements are not checked and are indexed as text. Only the type is checked: <code>validation</code> rules do not apply to each element. Adding or changing <code>itemType</code> does not change values already stored, so a later write that keeps an element of another type can be refused.
    */
   @JsonProperty("itemType")
   public Optional<FieldDefItemType> getItemType() {
     return itemType;
+  }
+
+  /**
+   * @return For an <code>object</code> field, or an <code>array</code> field with <code>itemType</code> <code>object</code>: the typed fields inside the value, or inside each element. Each is declared like a top-level field, and an <code>object</code> or <code>array</code> field among them can declare <code>fields</code> of its own, up to 4 levels deep, with at most 100 nested fields inside one top-level field. A nested field's type is <code>string</code>, <code>number</code>, <code>boolean</code>, <code>date</code>, <code>instant</code>, <code>enum</code>, <code>object</code> or <code>array</code>. It cannot be <code>searchable</code>, <code>filterable</code>, <code>inline</code> or a reference, cannot declare <code>documentTypes</code>, <code>geocode</code>, <code>validation.minItems</code> or <code>validation.maxItems</code>, and cannot be <code>sensitive</code>: a value inside another value is not masked in a response. Each declared value is checked on write and is read back in its declared type however the record is stored; a key that is not declared here is kept as sent. Adding or changing <code>fields</code> does not change values already stored, so a later write that keeps a value of another type can be refused.
+   */
+  @JsonProperty("fields")
+  public Optional<List<FieldDef>> getFields() {
+    return fields;
   }
 
   @java.lang.Override
@@ -236,12 +248,12 @@ public final class FieldDef {
   }
 
   private boolean equalTo(FieldDef other) {
-    return fieldId.equals(other.fieldId) && fieldType.equals(other.fieldType) && required.equals(other.required) && searchable.equals(other.searchable) && filterable.equals(other.filterable) && description.equals(other.description) && validation.equals(other.validation) && enumValues.equals(other.enumValues) && targetTypeName.equals(other.targetTypeName) && targetField.equals(other.targetField) && cardinality.equals(other.cardinality) && targetSurface.equals(other.targetSurface) && sensitive.equals(other.sensitive) && inline.equals(other.inline) && documentTypes.equals(other.documentTypes) && geocode.equals(other.geocode) && itemType.equals(other.itemType);
+    return fieldId.equals(other.fieldId) && fieldType.equals(other.fieldType) && required.equals(other.required) && searchable.equals(other.searchable) && filterable.equals(other.filterable) && description.equals(other.description) && validation.equals(other.validation) && enumValues.equals(other.enumValues) && targetTypeName.equals(other.targetTypeName) && targetField.equals(other.targetField) && cardinality.equals(other.cardinality) && targetSurface.equals(other.targetSurface) && sensitive.equals(other.sensitive) && inline.equals(other.inline) && documentTypes.equals(other.documentTypes) && geocode.equals(other.geocode) && itemType.equals(other.itemType) && fields.equals(other.fields);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.fieldId, this.fieldType, this.required, this.searchable, this.filterable, this.description, this.validation, this.enumValues, this.targetTypeName, this.targetField, this.cardinality, this.targetSurface, this.sensitive, this.inline, this.documentTypes, this.geocode, this.itemType);
+    return Objects.hash(this.fieldId, this.fieldType, this.required, this.searchable, this.filterable, this.description, this.validation, this.enumValues, this.targetTypeName, this.targetField, this.cardinality, this.targetSurface, this.sensitive, this.inline, this.documentTypes, this.geocode, this.itemType, this.fields);
   }
 
   @java.lang.Override
@@ -264,7 +276,7 @@ public final class FieldDef {
 
   public interface FieldTypeStage {
     /**
-     * <p>Data type of the field. Use <code>reference</code> for a foreign-key field that points at another type — then set <code>targetTypeName</code>, <code>targetField</code>, <code>targetSurface</code>, and <code>cardinality</code> below. Use <code>geo</code> for a location: its value is <code>{&quot;lat&quot;: &lt;number&gt;, &quot;lon&quot;: &lt;number&gt;}</code> in WGS84 decimal degrees (<code>lat</code> -90 to 90, <code>lon</code> -180 to 180, no other keys). A <code>geo</code> field cannot be <code>sensitive</code> or <code>searchable</code>, cannot be a lookup or a <code>sortBy</code> target, and an existing field cannot be changed to or from <code>geo</code>. Declaring as <code>geo</code> a key that existing records already hold leaves a value that is not a valid point as it was: it is not indexed as a location, and a later write of that record that keeps it is refused until it is replaced with a point. <code>geo</code> is refused on the Free plan, and until an owner of the account signs the Geocoding waiver for the tenant in the developer portal. Use <code>asset</code> for one image and <code>assets</code> for an array of up to 20 images: each value is the <code>id</code> of a document of a type with <code>fileProfile: PUBLIC_MEDIA</code>, and <code>documentTypes</code> lists the types it accepts (<code>validation.maxItems</code> may set a lower limit for <code>assets</code>). A record holds at most 25 images across its asset fields. An <code>asset</code> or <code>assets</code> field can be declared on any base schema; its images are public only while the record is public under a <code>publicView</code> that serves the field, and are otherwise kept private. Setting an image that another record holds moves it to this record when you may read and update that record and its type's write policy allows the update; the other record keeps the id, which no longer shows the image. To take an image back onto a record that still names it, remove it from that record, then set it again. An asset field cannot be <code>sensitive</code> or <code>searchable</code>, and an existing field cannot be changed to or from either type. A filter naming one value matches an <code>array</code> field when any of its <code>string</code>, <code>number</code> or <code>boolean</code> elements equals it; <code>itemType</code> sets the type of its elements. Use <code>instant</code> for a moment in time, sent as an RFC 3339 date-time with a time zone offset (<code>Z</code>, or <code>±hh:mm</code> up to ±18:00), for example <code>2027-01-06T17:00:00.000Z</code>, in years 0001 to 9999 once in UTC. It is stored and returned in UTC with millisecond precision (digits below the millisecond must be zeros, or the write is <code>400</code>), and lookups, range lookups, sorting and search filters compare it by time. A lookup field cannot be changed to or from <code>instant</code>, and a <code>rangeEnabled</code> lookup field cannot change type at all.</p>
+     * <p>Data type of the field. Use <code>reference</code> for a foreign-key field that points at another type — then set <code>targetTypeName</code>, <code>targetField</code>, <code>targetSurface</code>, and <code>cardinality</code> below. Use <code>geo</code> for a location: its value is <code>{&quot;lat&quot;: &lt;number&gt;, &quot;lon&quot;: &lt;number&gt;}</code> in WGS84 decimal degrees (<code>lat</code> -90 to 90, <code>lon</code> -180 to 180, no other keys). A <code>geo</code> field cannot be <code>sensitive</code> or <code>searchable</code>, cannot be a lookup or a <code>sortBy</code> target, and an existing field cannot be changed to or from <code>geo</code>. Declaring as <code>geo</code> a key that existing records already hold leaves a value that is not a valid point as it was: it is not indexed as a location, and a later write of that record that keeps it is refused until it is replaced with a point. <code>geo</code> is refused on the Free plan, and until an owner of the account signs the Geocoding waiver for the tenant in the developer portal. Use <code>asset</code> for one image and <code>assets</code> for an array of up to 20 images: each value is the <code>id</code> of a document of a type with <code>fileProfile: PUBLIC_MEDIA</code>, and <code>documentTypes</code> lists the types it accepts (<code>validation.maxItems</code> may set a lower limit for <code>assets</code>). A record holds at most 25 images across its asset fields. An <code>asset</code> or <code>assets</code> field can be declared on any base schema; its images are public only while the record is public under a <code>publicView</code> that serves the field, and are otherwise kept private. Setting an image that another record holds moves it to this record when you may read and update that record and its type's write policy allows the update; the other record keeps the id, which no longer shows the image. To take an image back onto a record that still names it, remove it from that record, then set it again. An asset field cannot be <code>sensitive</code> or <code>searchable</code>, and an existing field cannot be changed to or from either type. A filter naming one value matches an <code>array</code> field when any of its <code>string</code>, <code>number</code> or <code>boolean</code> elements equals it; <code>itemType</code> sets the type of its elements. Use <code>instant</code> for a moment in time, sent as an RFC 3339 date-time with a time zone offset (<code>Z</code>, or <code>±hh:mm</code> up to ±18:00), for example <code>2027-01-06T17:00:00.000Z</code>, in years 0001 to 9999 once in UTC. It is stored and returned in UTC with millisecond precision (digits below the millisecond must be zeros, or the write is <code>400</code>), and lookups, range lookups, sorting and search filters compare it by time. A lookup field cannot be changed to or from <code>instant</code>, and a <code>rangeEnabled</code> lookup field cannot change type at all. The API also accepts <code>string[]</code>, <code>number[]</code>, <code>boolean[]</code>, <code>date[]</code>, <code>instant[]</code> and <code>object[]</code>, and stores and returns each as an <code>array</code> with that <code>itemType</code>; the SDKs send <code>array</code> with <code>itemType</code>.</p>
      */
     _FinalStage fieldType(@NotNull FieldDefFieldType fieldType);
   }
@@ -291,28 +303,28 @@ public final class FieldDef {
     _FinalStage searchable(Boolean searchable);
 
     /**
-     * <p>Whether this field can be used as a filter in queries. Defaults to <code>false</code>, except for a <code>geo</code> field, where it defaults to <code>true</code>: a <code>geo</code> field with <code>filterable: false</code> stores its value without indexing it for location search. The default applies whenever the flag is omitted, so an update that omits it for a <code>geo</code> field stored with <code>filterable: false</code> turns indexing on; existing records are indexed when they are next written.</p>
+     * <p>Whether this field can be used as a filter in queries. Defaults to <code>false</code>, except for a <code>geo</code> field, where it defaults to <code>true</code>: a <code>geo</code> field with <code>filterable: false</code> stores its value without indexing it for location search. The default applies whenever the flag is omitted, so an update that omits it for a <code>geo</code> field stored with <code>filterable: false</code> turns indexing on; existing records are indexed when a backfill (<code>POST /v1/schemas/{id}/backfill</code>) runs or when they are next written.</p>
      */
     _FinalStage filterable(Optional<Boolean> filterable);
 
     _FinalStage filterable(Boolean filterable);
 
     /**
-     * <p>Human-readable description of the field.</p>
+     * <p>Human-readable description of the field. At most 4,000 characters.</p>
      */
     _FinalStage description(Optional<String> description);
 
     _FinalStage description(String description);
 
     /**
-     * <p>Validation rules for this field's value (such as minimum/maximum length or a regex pattern).</p>
+     * <p>Validation rules for this field's value (such as minimum/maximum length or a regex pattern). <code>minLength</code>, <code>maxLength</code>, <code>min</code>, <code>max</code>, <code>step</code>, <code>multipleOf</code>, <code>minItems</code> and <code>maxItems</code> are whole numbers. A <code>pattern</code> has at most 4,000 characters.</p>
      */
     _FinalStage validation(Optional<Map<String, Object>> validation);
 
     _FinalStage validation(Map<String, Object> validation);
 
     /**
-     * <p>The set of allowed values, for an enum-type field.</p>
+     * <p>The set of allowed values, for an enum-type field. Each entry is an object: <code>value</code> is the allowed value, and <code>label</code> and <code>description</code> are optional text for display. At most 1,000 values; <code>label</code> and <code>description</code> have at most 4,000 characters each.</p>
      */
     _FinalStage enumValues(Optional<List<Map<String, Object>>> enumValues);
 
@@ -347,7 +359,7 @@ public final class FieldDef {
     _FinalStage targetSurface(String targetSurface);
 
     /**
-     * <p>Marks the field as sensitive (PHI/PII). Sensitive fields are redacted in logs, audit trails, and errors; blind-indexed for lookups; excluded from search; and masked in responses unless the token carries the <code>s</code> reveal scope for this record type.</p>
+     * <p>Marks the field as sensitive (PHI/PII). Sensitive fields are redacted in logs, audit trails, and errors; blind-indexed for lookups; excluded from search; and masked in responses unless the token carries the <code>s</code> reveal scope for this record type. Cannot be changed on an existing field. After a sensitive field is removed, its stored values stay masked, and the same <code>fieldId</code> can only be added again as sensitive. To keep the values unmasked, declare a field with a new <code>fieldId</code> and copy them into it.</p>
      */
     _FinalStage sensitive(Optional<Boolean> sensitive);
 
@@ -372,11 +384,18 @@ public final class FieldDef {
     _FinalStage geocode(GeocodeDef geocode);
 
     /**
-     * <p>For an <code>array</code> field: the type of each element: <code>string</code>, <code>number</code>, <code>boolean</code>, <code>date</code> or <code>instant</code>. An <code>instant</code> element follows the rules of an <code>instant</code> field and is stored in its UTC form. When set, each element of a value must be of this type; when omitted, elements are not checked and are indexed as text. Only the type is checked: <code>validation</code> rules do not apply to each element. Adding or changing <code>itemType</code> does not change values already stored, so a later write that keeps an element of another type can be refused.</p>
+     * <p>For an <code>array</code> field: the type of each element: <code>string</code>, <code>number</code>, <code>boolean</code>, <code>date</code>, <code>instant</code> or <code>object</code>. An <code>instant</code> element follows the rules of an <code>instant</code> field and is stored in its UTC form. An <code>object</code> element is typed inside by <code>fields</code>. When set, each element of a value must be of this type; when omitted, elements are not checked and are indexed as text. Only the type is checked: <code>validation</code> rules do not apply to each element. Adding or changing <code>itemType</code> does not change values already stored, so a later write that keeps an element of another type can be refused.</p>
      */
     _FinalStage itemType(Optional<FieldDefItemType> itemType);
 
     _FinalStage itemType(FieldDefItemType itemType);
+
+    /**
+     * <p>For an <code>object</code> field, or an <code>array</code> field with <code>itemType</code> <code>object</code>: the typed fields inside the value, or inside each element. Each is declared like a top-level field, and an <code>object</code> or <code>array</code> field among them can declare <code>fields</code> of its own, up to 4 levels deep, with at most 100 nested fields inside one top-level field. A nested field's type is <code>string</code>, <code>number</code>, <code>boolean</code>, <code>date</code>, <code>instant</code>, <code>enum</code>, <code>object</code> or <code>array</code>. It cannot be <code>searchable</code>, <code>filterable</code>, <code>inline</code> or a reference, cannot declare <code>documentTypes</code>, <code>geocode</code>, <code>validation.minItems</code> or <code>validation.maxItems</code>, and cannot be <code>sensitive</code>: a value inside another value is not masked in a response. Each declared value is checked on write and is read back in its declared type however the record is stored; a key that is not declared here is kept as sent. Adding or changing <code>fields</code> does not change values already stored, so a later write that keeps a value of another type can be refused.</p>
+     */
+    _FinalStage fields(Optional<List<FieldDef>> fields);
+
+    _FinalStage fields(List<FieldDef> fields);
   }
 
   @JsonIgnoreProperties(
@@ -386,6 +405,8 @@ public final class FieldDef {
     private String fieldId;
 
     private FieldDefFieldType fieldType;
+
+    private Optional<List<FieldDef>> fields = Optional.empty();
 
     private Optional<FieldDefItemType> itemType = Optional.empty();
 
@@ -417,7 +438,6 @@ public final class FieldDef {
 
     private Optional<Boolean> required = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -442,11 +462,11 @@ public final class FieldDef {
       documentTypes(other.getDocumentTypes());
       geocode(other.getGeocode());
       itemType(other.getItemType());
+      fields(other.getFields());
       return this;
     }
 
     /**
-     * <p>Unique identifier for this field within the schema.</p>
      * <p>Unique identifier for this field within the schema.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -458,8 +478,7 @@ public final class FieldDef {
     }
 
     /**
-     * <p>Data type of the field. Use <code>reference</code> for a foreign-key field that points at another type — then set <code>targetTypeName</code>, <code>targetField</code>, <code>targetSurface</code>, and <code>cardinality</code> below. Use <code>geo</code> for a location: its value is <code>{&quot;lat&quot;: &lt;number&gt;, &quot;lon&quot;: &lt;number&gt;}</code> in WGS84 decimal degrees (<code>lat</code> -90 to 90, <code>lon</code> -180 to 180, no other keys). A <code>geo</code> field cannot be <code>sensitive</code> or <code>searchable</code>, cannot be a lookup or a <code>sortBy</code> target, and an existing field cannot be changed to or from <code>geo</code>. Declaring as <code>geo</code> a key that existing records already hold leaves a value that is not a valid point as it was: it is not indexed as a location, and a later write of that record that keeps it is refused until it is replaced with a point. <code>geo</code> is refused on the Free plan, and until an owner of the account signs the Geocoding waiver for the tenant in the developer portal. Use <code>asset</code> for one image and <code>assets</code> for an array of up to 20 images: each value is the <code>id</code> of a document of a type with <code>fileProfile: PUBLIC_MEDIA</code>, and <code>documentTypes</code> lists the types it accepts (<code>validation.maxItems</code> may set a lower limit for <code>assets</code>). A record holds at most 25 images across its asset fields. An <code>asset</code> or <code>assets</code> field can be declared on any base schema; its images are public only while the record is public under a <code>publicView</code> that serves the field, and are otherwise kept private. Setting an image that another record holds moves it to this record when you may read and update that record and its type's write policy allows the update; the other record keeps the id, which no longer shows the image. To take an image back onto a record that still names it, remove it from that record, then set it again. An asset field cannot be <code>sensitive</code> or <code>searchable</code>, and an existing field cannot be changed to or from either type. A filter naming one value matches an <code>array</code> field when any of its <code>string</code>, <code>number</code> or <code>boolean</code> elements equals it; <code>itemType</code> sets the type of its elements. Use <code>instant</code> for a moment in time, sent as an RFC 3339 date-time with a time zone offset (<code>Z</code>, or <code>±hh:mm</code> up to ±18:00), for example <code>2027-01-06T17:00:00.000Z</code>, in years 0001 to 9999 once in UTC. It is stored and returned in UTC with millisecond precision (digits below the millisecond must be zeros, or the write is <code>400</code>), and lookups, range lookups, sorting and search filters compare it by time. A lookup field cannot be changed to or from <code>instant</code>, and a <code>rangeEnabled</code> lookup field cannot change type at all.</p>
-     * <p>Data type of the field. Use <code>reference</code> for a foreign-key field that points at another type — then set <code>targetTypeName</code>, <code>targetField</code>, <code>targetSurface</code>, and <code>cardinality</code> below. Use <code>geo</code> for a location: its value is <code>{&quot;lat&quot;: &lt;number&gt;, &quot;lon&quot;: &lt;number&gt;}</code> in WGS84 decimal degrees (<code>lat</code> -90 to 90, <code>lon</code> -180 to 180, no other keys). A <code>geo</code> field cannot be <code>sensitive</code> or <code>searchable</code>, cannot be a lookup or a <code>sortBy</code> target, and an existing field cannot be changed to or from <code>geo</code>. Declaring as <code>geo</code> a key that existing records already hold leaves a value that is not a valid point as it was: it is not indexed as a location, and a later write of that record that keeps it is refused until it is replaced with a point. <code>geo</code> is refused on the Free plan, and until an owner of the account signs the Geocoding waiver for the tenant in the developer portal. Use <code>asset</code> for one image and <code>assets</code> for an array of up to 20 images: each value is the <code>id</code> of a document of a type with <code>fileProfile: PUBLIC_MEDIA</code>, and <code>documentTypes</code> lists the types it accepts (<code>validation.maxItems</code> may set a lower limit for <code>assets</code>). A record holds at most 25 images across its asset fields. An <code>asset</code> or <code>assets</code> field can be declared on any base schema; its images are public only while the record is public under a <code>publicView</code> that serves the field, and are otherwise kept private. Setting an image that another record holds moves it to this record when you may read and update that record and its type's write policy allows the update; the other record keeps the id, which no longer shows the image. To take an image back onto a record that still names it, remove it from that record, then set it again. An asset field cannot be <code>sensitive</code> or <code>searchable</code>, and an existing field cannot be changed to or from either type. A filter naming one value matches an <code>array</code> field when any of its <code>string</code>, <code>number</code> or <code>boolean</code> elements equals it; <code>itemType</code> sets the type of its elements. Use <code>instant</code> for a moment in time, sent as an RFC 3339 date-time with a time zone offset (<code>Z</code>, or <code>±hh:mm</code> up to ±18:00), for example <code>2027-01-06T17:00:00.000Z</code>, in years 0001 to 9999 once in UTC. It is stored and returned in UTC with millisecond precision (digits below the millisecond must be zeros, or the write is <code>400</code>), and lookups, range lookups, sorting and search filters compare it by time. A lookup field cannot be changed to or from <code>instant</code>, and a <code>rangeEnabled</code> lookup field cannot change type at all.</p>
+     * <p>Data type of the field. Use <code>reference</code> for a foreign-key field that points at another type — then set <code>targetTypeName</code>, <code>targetField</code>, <code>targetSurface</code>, and <code>cardinality</code> below. Use <code>geo</code> for a location: its value is <code>{&quot;lat&quot;: &lt;number&gt;, &quot;lon&quot;: &lt;number&gt;}</code> in WGS84 decimal degrees (<code>lat</code> -90 to 90, <code>lon</code> -180 to 180, no other keys). A <code>geo</code> field cannot be <code>sensitive</code> or <code>searchable</code>, cannot be a lookup or a <code>sortBy</code> target, and an existing field cannot be changed to or from <code>geo</code>. Declaring as <code>geo</code> a key that existing records already hold leaves a value that is not a valid point as it was: it is not indexed as a location, and a later write of that record that keeps it is refused until it is replaced with a point. <code>geo</code> is refused on the Free plan, and until an owner of the account signs the Geocoding waiver for the tenant in the developer portal. Use <code>asset</code> for one image and <code>assets</code> for an array of up to 20 images: each value is the <code>id</code> of a document of a type with <code>fileProfile: PUBLIC_MEDIA</code>, and <code>documentTypes</code> lists the types it accepts (<code>validation.maxItems</code> may set a lower limit for <code>assets</code>). A record holds at most 25 images across its asset fields. An <code>asset</code> or <code>assets</code> field can be declared on any base schema; its images are public only while the record is public under a <code>publicView</code> that serves the field, and are otherwise kept private. Setting an image that another record holds moves it to this record when you may read and update that record and its type's write policy allows the update; the other record keeps the id, which no longer shows the image. To take an image back onto a record that still names it, remove it from that record, then set it again. An asset field cannot be <code>sensitive</code> or <code>searchable</code>, and an existing field cannot be changed to or from either type. A filter naming one value matches an <code>array</code> field when any of its <code>string</code>, <code>number</code> or <code>boolean</code> elements equals it; <code>itemType</code> sets the type of its elements. Use <code>instant</code> for a moment in time, sent as an RFC 3339 date-time with a time zone offset (<code>Z</code>, or <code>±hh:mm</code> up to ±18:00), for example <code>2027-01-06T17:00:00.000Z</code>, in years 0001 to 9999 once in UTC. It is stored and returned in UTC with millisecond precision (digits below the millisecond must be zeros, or the write is <code>400</code>), and lookups, range lookups, sorting and search filters compare it by time. A lookup field cannot be changed to or from <code>instant</code>, and a <code>rangeEnabled</code> lookup field cannot change type at all. The API also accepts <code>string[]</code>, <code>number[]</code>, <code>boolean[]</code>, <code>date[]</code>, <code>instant[]</code> and <code>object[]</code>, and stores and returns each as an <code>array</code> with that <code>itemType</code>; the SDKs send <code>array</code> with <code>itemType</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -470,7 +489,30 @@ public final class FieldDef {
     }
 
     /**
-     * <p>For an <code>array</code> field: the type of each element: <code>string</code>, <code>number</code>, <code>boolean</code>, <code>date</code> or <code>instant</code>. An <code>instant</code> element follows the rules of an <code>instant</code> field and is stored in its UTC form. When set, each element of a value must be of this type; when omitted, elements are not checked and are indexed as text. Only the type is checked: <code>validation</code> rules do not apply to each element. Adding or changing <code>itemType</code> does not change values already stored, so a later write that keeps an element of another type can be refused.</p>
+     * <p>For an <code>object</code> field, or an <code>array</code> field with <code>itemType</code> <code>object</code>: the typed fields inside the value, or inside each element. Each is declared like a top-level field, and an <code>object</code> or <code>array</code> field among them can declare <code>fields</code> of its own, up to 4 levels deep, with at most 100 nested fields inside one top-level field. A nested field's type is <code>string</code>, <code>number</code>, <code>boolean</code>, <code>date</code>, <code>instant</code>, <code>enum</code>, <code>object</code> or <code>array</code>. It cannot be <code>searchable</code>, <code>filterable</code>, <code>inline</code> or a reference, cannot declare <code>documentTypes</code>, <code>geocode</code>, <code>validation.minItems</code> or <code>validation.maxItems</code>, and cannot be <code>sensitive</code>: a value inside another value is not masked in a response. Each declared value is checked on write and is read back in its declared type however the record is stored; a key that is not declared here is kept as sent. Adding or changing <code>fields</code> does not change values already stored, so a later write that keeps a value of another type can be refused.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage fields(List<FieldDef> fields) {
+      this.fields = Optional.ofNullable(fields);
+      return this;
+    }
+
+    /**
+     * <p>For an <code>object</code> field, or an <code>array</code> field with <code>itemType</code> <code>object</code>: the typed fields inside the value, or inside each element. Each is declared like a top-level field, and an <code>object</code> or <code>array</code> field among them can declare <code>fields</code> of its own, up to 4 levels deep, with at most 100 nested fields inside one top-level field. A nested field's type is <code>string</code>, <code>number</code>, <code>boolean</code>, <code>date</code>, <code>instant</code>, <code>enum</code>, <code>object</code> or <code>array</code>. It cannot be <code>searchable</code>, <code>filterable</code>, <code>inline</code> or a reference, cannot declare <code>documentTypes</code>, <code>geocode</code>, <code>validation.minItems</code> or <code>validation.maxItems</code>, and cannot be <code>sensitive</code>: a value inside another value is not masked in a response. Each declared value is checked on write and is read back in its declared type however the record is stored; a key that is not declared here is kept as sent. Adding or changing <code>fields</code> does not change values already stored, so a later write that keeps a value of another type can be refused.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "fields",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage fields(Optional<List<FieldDef>> fields) {
+      this.fields = fields;
+      return this;
+    }
+
+    /**
+     * <p>For an <code>array</code> field: the type of each element: <code>string</code>, <code>number</code>, <code>boolean</code>, <code>date</code>, <code>instant</code> or <code>object</code>. An <code>instant</code> element follows the rules of an <code>instant</code> field and is stored in its UTC form. An <code>object</code> element is typed inside by <code>fields</code>. When set, each element of a value must be of this type; when omitted, elements are not checked and are indexed as text. Only the type is checked: <code>validation</code> rules do not apply to each element. Adding or changing <code>itemType</code> does not change values already stored, so a later write that keeps an element of another type can be refused.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -480,7 +522,7 @@ public final class FieldDef {
     }
 
     /**
-     * <p>For an <code>array</code> field: the type of each element: <code>string</code>, <code>number</code>, <code>boolean</code>, <code>date</code> or <code>instant</code>. An <code>instant</code> element follows the rules of an <code>instant</code> field and is stored in its UTC form. When set, each element of a value must be of this type; when omitted, elements are not checked and are indexed as text. Only the type is checked: <code>validation</code> rules do not apply to each element. Adding or changing <code>itemType</code> does not change values already stored, so a later write that keeps an element of another type can be refused.</p>
+     * <p>For an <code>array</code> field: the type of each element: <code>string</code>, <code>number</code>, <code>boolean</code>, <code>date</code>, <code>instant</code> or <code>object</code>. An <code>instant</code> element follows the rules of an <code>instant</code> field and is stored in its UTC form. An <code>object</code> element is typed inside by <code>fields</code>. When set, each element of a value must be of this type; when omitted, elements are not checked and are indexed as text. Only the type is checked: <code>validation</code> rules do not apply to each element. Adding or changing <code>itemType</code> does not change values already stored, so a later write that keeps an element of another type can be refused.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -555,7 +597,7 @@ public final class FieldDef {
     }
 
     /**
-     * <p>Marks the field as sensitive (PHI/PII). Sensitive fields are redacted in logs, audit trails, and errors; blind-indexed for lookups; excluded from search; and masked in responses unless the token carries the <code>s</code> reveal scope for this record type.</p>
+     * <p>Marks the field as sensitive (PHI/PII). Sensitive fields are redacted in logs, audit trails, and errors; blind-indexed for lookups; excluded from search; and masked in responses unless the token carries the <code>s</code> reveal scope for this record type. Cannot be changed on an existing field. After a sensitive field is removed, its stored values stay masked, and the same <code>fieldId</code> can only be added again as sensitive. To keep the values unmasked, declare a field with a new <code>fieldId</code> and copy them into it.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -565,7 +607,7 @@ public final class FieldDef {
     }
 
     /**
-     * <p>Marks the field as sensitive (PHI/PII). Sensitive fields are redacted in logs, audit trails, and errors; blind-indexed for lookups; excluded from search; and masked in responses unless the token carries the <code>s</code> reveal scope for this record type.</p>
+     * <p>Marks the field as sensitive (PHI/PII). Sensitive fields are redacted in logs, audit trails, and errors; blind-indexed for lookups; excluded from search; and masked in responses unless the token carries the <code>s</code> reveal scope for this record type. Cannot be changed on an existing field. After a sensitive field is removed, its stored values stay masked, and the same <code>fieldId</code> can only be added again as sensitive. To keep the values unmasked, declare a field with a new <code>fieldId</code> and copy them into it.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -670,7 +712,7 @@ public final class FieldDef {
     }
 
     /**
-     * <p>The set of allowed values, for an enum-type field.</p>
+     * <p>The set of allowed values, for an enum-type field. Each entry is an object: <code>value</code> is the allowed value, and <code>label</code> and <code>description</code> are optional text for display. At most 1,000 values; <code>label</code> and <code>description</code> have at most 4,000 characters each.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -680,7 +722,7 @@ public final class FieldDef {
     }
 
     /**
-     * <p>The set of allowed values, for an enum-type field.</p>
+     * <p>The set of allowed values, for an enum-type field. Each entry is an object: <code>value</code> is the allowed value, and <code>label</code> and <code>description</code> are optional text for display. At most 1,000 values; <code>label</code> and <code>description</code> have at most 4,000 characters each.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -693,7 +735,7 @@ public final class FieldDef {
     }
 
     /**
-     * <p>Validation rules for this field's value (such as minimum/maximum length or a regex pattern).</p>
+     * <p>Validation rules for this field's value (such as minimum/maximum length or a regex pattern). <code>minLength</code>, <code>maxLength</code>, <code>min</code>, <code>max</code>, <code>step</code>, <code>multipleOf</code>, <code>minItems</code> and <code>maxItems</code> are whole numbers. A <code>pattern</code> has at most 4,000 characters.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -703,7 +745,7 @@ public final class FieldDef {
     }
 
     /**
-     * <p>Validation rules for this field's value (such as minimum/maximum length or a regex pattern).</p>
+     * <p>Validation rules for this field's value (such as minimum/maximum length or a regex pattern). <code>minLength</code>, <code>maxLength</code>, <code>min</code>, <code>max</code>, <code>step</code>, <code>multipleOf</code>, <code>minItems</code> and <code>maxItems</code> are whole numbers. A <code>pattern</code> has at most 4,000 characters.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -716,7 +758,7 @@ public final class FieldDef {
     }
 
     /**
-     * <p>Human-readable description of the field.</p>
+     * <p>Human-readable description of the field. At most 4,000 characters.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -726,7 +768,7 @@ public final class FieldDef {
     }
 
     /**
-     * <p>Human-readable description of the field.</p>
+     * <p>Human-readable description of the field. At most 4,000 characters.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -739,7 +781,7 @@ public final class FieldDef {
     }
 
     /**
-     * <p>Whether this field can be used as a filter in queries. Defaults to <code>false</code>, except for a <code>geo</code> field, where it defaults to <code>true</code>: a <code>geo</code> field with <code>filterable: false</code> stores its value without indexing it for location search. The default applies whenever the flag is omitted, so an update that omits it for a <code>geo</code> field stored with <code>filterable: false</code> turns indexing on; existing records are indexed when they are next written.</p>
+     * <p>Whether this field can be used as a filter in queries. Defaults to <code>false</code>, except for a <code>geo</code> field, where it defaults to <code>true</code>: a <code>geo</code> field with <code>filterable: false</code> stores its value without indexing it for location search. The default applies whenever the flag is omitted, so an update that omits it for a <code>geo</code> field stored with <code>filterable: false</code> turns indexing on; existing records are indexed when a backfill (<code>POST /v1/schemas/{id}/backfill</code>) runs or when they are next written.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -749,7 +791,7 @@ public final class FieldDef {
     }
 
     /**
-     * <p>Whether this field can be used as a filter in queries. Defaults to <code>false</code>, except for a <code>geo</code> field, where it defaults to <code>true</code>: a <code>geo</code> field with <code>filterable: false</code> stores its value without indexing it for location search. The default applies whenever the flag is omitted, so an update that omits it for a <code>geo</code> field stored with <code>filterable: false</code> turns indexing on; existing records are indexed when they are next written.</p>
+     * <p>Whether this field can be used as a filter in queries. Defaults to <code>false</code>, except for a <code>geo</code> field, where it defaults to <code>true</code>: a <code>geo</code> field with <code>filterable: false</code> stores its value without indexing it for location search. The default applies whenever the flag is omitted, so an update that omits it for a <code>geo</code> field stored with <code>filterable: false</code> turns indexing on; existing records are indexed when a backfill (<code>POST /v1/schemas/{id}/backfill</code>) runs or when they are next written.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -809,7 +851,15 @@ public final class FieldDef {
 
     @java.lang.Override
     public FieldDef build() {
-      return new FieldDef(fieldId, fieldType, required, searchable, filterable, description, validation, enumValues, targetTypeName, targetField, cardinality, targetSurface, sensitive, inline, documentTypes, geocode, itemType, additionalProperties);
+      return new FieldDef(fieldId, fieldType, required, searchable, filterable, description, validation, enumValues, targetTypeName, targetField, cardinality, targetSurface, sensitive, inline, documentTypes, geocode, itemType, fields, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("fieldId") || key.equalsIgnoreCase("fieldType") || key.equalsIgnoreCase("required") || key.equalsIgnoreCase("searchable") || key.equalsIgnoreCase("filterable") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("validation") || key.equalsIgnoreCase("enumValues") || key.equalsIgnoreCase("targetTypeName") || key.equalsIgnoreCase("targetField") || key.equalsIgnoreCase("cardinality") || key.equalsIgnoreCase("targetSurface") || key.equalsIgnoreCase("sensitive") || key.equalsIgnoreCase("inline") || key.equalsIgnoreCase("documentTypes") || key.equalsIgnoreCase("geocode") || key.equalsIgnoreCase("itemType") || key.equalsIgnoreCase("fields")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

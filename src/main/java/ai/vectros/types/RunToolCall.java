@@ -65,7 +65,7 @@ public final class RunToolCall {
   }
 
   /**
-   * @return How the call ended: <code>OK</code>, <code>TOOL_ERROR</code>, <code>UNKNOWN</code> (a change whose result was lost: check before repeating it) <code>ABANDONED</code> (it never finished) or <code>NOT_STARTED</code> (a script tool refused before it ran, for example by a rate or credit limit: nothing ran); absent while it runs. A call the run refused is not listed. Other values may be added.
+   * @return How the call ended: <code>OK</code>, <code>TOOL_ERROR</code>, <code>UNKNOWN</code> (a change whose result was lost: check before repeating it), <code>ABANDONED</code> (it never finished) or <code>NOT_STARTED</code> (a script tool refused before it ran, for example by a rate or credit limit: nothing ran); absent while it runs. A call the run refused is not listed. Other values may be added.
    */
   @JsonProperty("outcome")
   public Optional<String> getOutcome() {
@@ -128,7 +128,6 @@ public final class RunToolCall {
 
     private Optional<ScriptRefRequest> script = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -178,7 +177,7 @@ public final class RunToolCall {
     }
 
     /**
-     * <p>How the call ended: <code>OK</code>, <code>TOOL_ERROR</code>, <code>UNKNOWN</code> (a change whose result was lost: check before repeating it) <code>ABANDONED</code> (it never finished) or <code>NOT_STARTED</code> (a script tool refused before it ran, for example by a rate or credit limit: nothing ran); absent while it runs. A call the run refused is not listed. Other values may be added.</p>
+     * <p>How the call ended: <code>OK</code>, <code>TOOL_ERROR</code>, <code>UNKNOWN</code> (a change whose result was lost: check before repeating it), <code>ABANDONED</code> (it never finished) or <code>NOT_STARTED</code> (a script tool refused before it ran, for example by a rate or credit limit: nothing ran); absent while it runs. A call the run refused is not listed. Other values may be added.</p>
      */
     @JsonSetter(
         value = "outcome",
@@ -227,6 +226,14 @@ public final class RunToolCall {
 
     public RunToolCall build() {
       return new RunToolCall(toolCallId, tool, outcome, at, script, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("toolCallId") || key.equalsIgnoreCase("tool") || key.equalsIgnoreCase("outcome") || key.equalsIgnoreCase("at") || key.equalsIgnoreCase("script")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

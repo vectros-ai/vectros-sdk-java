@@ -262,7 +262,6 @@ public final class RunFailedEvent {
 
     private Optional<String> status = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -284,7 +283,6 @@ public final class RunFailedEvent {
 
     /**
      * <p>The run.</p>
-     * <p>The run.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -296,7 +294,6 @@ public final class RunFailedEvent {
 
     /**
      * <p>The event's place in the stream; a delta carries the number of the block it belongs to.</p>
-     * <p>The event's place in the stream; a delta carries the number of the block it belongs to.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -307,7 +304,6 @@ public final class RunFailedEvent {
     }
 
     /**
-     * <p><code>true</code> on the one event that ends the stream.</p>
      * <p><code>true</code> on the one event that ends the stream.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -461,6 +457,14 @@ public final class RunFailedEvent {
     @java.lang.Override
     public RunFailedEvent build() {
       return new RunFailedEvent(runId, seq, terminal, status, reason, settled, inferenceBalanceCentsChargedMilli, inferenceBalanceCentsRefundedMilli, errorCode, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("runId") || key.equalsIgnoreCase("seq") || key.equalsIgnoreCase("terminal") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("reason") || key.equalsIgnoreCase("settled") || key.equalsIgnoreCase("inferenceBalanceCentsChargedMilli") || key.equalsIgnoreCase("inferenceBalanceCentsRefundedMilli") || key.equalsIgnoreCase("errorCode")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

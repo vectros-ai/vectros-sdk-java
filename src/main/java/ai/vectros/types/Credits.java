@@ -79,7 +79,7 @@ public final class Credits {
   }
 
   /**
-   * @return The monthly credit limit that applied this period: your plan's limit, or a limit set for your account, adjusted for a plan change during the period. Requests past it are refused unless overage applies (see <code>admissionLimit</code>); where a limit is set for your account, requests made with a scoped token are held to the higher of it and your plan's limit. For a closed month it is the limit that held in that month once the month's billing is final (normally within a week of its end); until then, and for months before this behaviour, it is computed from today's plan. For a token confined to some app contexts it is your plan's limit, or the limit set for your account, without the plan-change adjustment. Null when the account has no monthly limit.
+   * @return The monthly credit limit that applied this period: your plan's limit, or a limit set for your account, adjusted for a plan change during the period. Requests past it are refused unless overage applies (see <code>admissionLimit</code>); where a limit is set for your account, requests made with a scoped token are held to the higher of it and your plan's limit. For a closed month it is the limit that held in that month once the month's billing is final (normally within a week of its end); until then, and for earlier months with no recorded limit, it is computed from today's plan. For a token confined to some app contexts it is your plan's limit, or the limit set for your account, without the plan-change adjustment. Null when the account has no monthly limit.
    */
   @JsonIgnore
   public Optional<Long> getLimit() {
@@ -123,7 +123,7 @@ public final class Credits {
   }
 
   /**
-   * @return Credits of overage for the period. With self-service overage it is the overage billed, at most your monthly budget, in whole credits rounded up as billed; for the current month it is what has been billed so far, so <code>used</code> can be past <code>limit</code> by more than it while recent usage is still being billed. With an overage agreement it is the usage past <code>includedCredits</code>, up to <code>admissionLimit</code> (without an upper bound when <code>admissionLimit</code> is null). Zero without overage. Not reported (null) to a token confined to some app contexts.
+   * @return Credits of overage for the period. With self-service overage it is the overage billed, up to your monthly budget, which requests already in flight can exceed by a small amount, in whole credits rounded up as billed; for the current month it is what has been billed so far, so <code>used</code> can be past <code>limit</code> by more than it while recent usage is still being billed. With an overage agreement it is the usage past <code>includedCredits</code>, up to <code>admissionLimit</code> (without an upper bound when <code>admissionLimit</code> is null). Zero without overage. Not reported (null) to a token confined to some app contexts.
    */
   @JsonIgnore
   public Optional<Long> getOverage() {
@@ -232,7 +232,6 @@ public final class Credits {
 
     private Optional<CreditBreakdown> breakdown = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -285,7 +284,7 @@ public final class Credits {
     }
 
     /**
-     * <p>The monthly credit limit that applied this period: your plan's limit, or a limit set for your account, adjusted for a plan change during the period. Requests past it are refused unless overage applies (see <code>admissionLimit</code>); where a limit is set for your account, requests made with a scoped token are held to the higher of it and your plan's limit. For a closed month it is the limit that held in that month once the month's billing is final (normally within a week of its end); until then, and for months before this behaviour, it is computed from today's plan. For a token confined to some app contexts it is your plan's limit, or the limit set for your account, without the plan-change adjustment. Null when the account has no monthly limit.</p>
+     * <p>The monthly credit limit that applied this period: your plan's limit, or a limit set for your account, adjusted for a plan change during the period. Requests past it are refused unless overage applies (see <code>admissionLimit</code>); where a limit is set for your account, requests made with a scoped token are held to the higher of it and your plan's limit. For a closed month it is the limit that held in that month once the month's billing is final (normally within a week of its end); until then, and for earlier months with no recorded limit, it is computed from today's plan. For a token confined to some app contexts it is your plan's limit, or the limit set for your account, without the plan-change adjustment. Null when the account has no monthly limit.</p>
      */
     @JsonSetter(
         value = "limit",
@@ -405,7 +404,7 @@ public final class Credits {
     }
 
     /**
-     * <p>Credits of overage for the period. With self-service overage it is the overage billed, at most your monthly budget, in whole credits rounded up as billed; for the current month it is what has been billed so far, so <code>used</code> can be past <code>limit</code> by more than it while recent usage is still being billed. With an overage agreement it is the usage past <code>includedCredits</code>, up to <code>admissionLimit</code> (without an upper bound when <code>admissionLimit</code> is null). Zero without overage. Not reported (null) to a token confined to some app contexts.</p>
+     * <p>Credits of overage for the period. With self-service overage it is the overage billed, up to your monthly budget, which requests already in flight can exceed by a small amount, in whole credits rounded up as billed; for the current month it is what has been billed so far, so <code>used</code> can be past <code>limit</code> by more than it while recent usage is still being billed. With an overage agreement it is the usage past <code>includedCredits</code>, up to <code>admissionLimit</code> (without an upper bound when <code>admissionLimit</code> is null). Zero without overage. Not reported (null) to a token confined to some app contexts.</p>
      */
     @JsonSetter(
         value = "overage",
@@ -450,6 +449,14 @@ public final class Credits {
 
     public Credits build() {
       return new Credits(used, usedMilli, limit, remaining, admissionLimit, includedCredits, overage, breakdown, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("used") || key.equalsIgnoreCase("usedMilli") || key.equalsIgnoreCase("limit") || key.equalsIgnoreCase("remaining") || key.equalsIgnoreCase("admissionLimit") || key.equalsIgnoreCase("includedCredits") || key.equalsIgnoreCase("overage") || key.equalsIgnoreCase("breakdown")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

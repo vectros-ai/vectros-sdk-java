@@ -92,7 +92,6 @@ public final class RunUsage {
 
     private Optional<Long> inferenceBalanceCentsRefundedMilli = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -142,6 +141,14 @@ public final class RunUsage {
 
     public RunUsage build() {
       return new RunUsage(inferenceBalanceCentsChargedMilli, inferenceBalanceCentsRefundedMilli, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("inferenceBalanceCentsChargedMilli") || key.equalsIgnoreCase("inferenceBalanceCentsRefundedMilli")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

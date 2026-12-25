@@ -11,27 +11,26 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
-import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
+import org.jetbrains.annotations.NotNull;
 
 @JsonInclude(JsonInclude.Include.NON_ABSENT)
 @JsonDeserialize(
     builder = UserExistsByEmailRequest.Builder.class
 )
 public final class UserExistsByEmailRequest {
-  private final Optional<String> email;
+  private final String email;
 
-  private final Optional<String> contextId;
+  private final String contextId;
 
   private final Map<String, Object> additionalProperties;
 
-  private UserExistsByEmailRequest(Optional<String> email, Optional<String> contextId,
+  private UserExistsByEmailRequest(String email, String contextId,
       Map<String, Object> additionalProperties) {
     this.email = email;
     this.contextId = contextId;
@@ -42,7 +41,7 @@ public final class UserExistsByEmailRequest {
    * @return The email address to check. Matched case-insensitively.
    */
   @JsonProperty("email")
-  public Optional<String> getEmail() {
+  public String getEmail() {
     return email;
   }
 
@@ -50,7 +49,7 @@ public final class UserExistsByEmailRequest {
    * @return The app context to check membership in. A context-confined credential (a scoped token or key bound to one context) may only name its own bound context — naming any other context is rejected with a uniform 403, before the existence check runs.
    */
   @JsonProperty("contextId")
-  public Optional<String> getContextId() {
+  public String getContextId() {
     return contextId;
   }
 
@@ -79,24 +78,48 @@ public final class UserExistsByEmailRequest {
     return ObjectMappers.stringify(this);
   }
 
-  public static Builder builder() {
+  public static EmailStage builder() {
     return new Builder();
+  }
+
+  public interface EmailStage {
+    /**
+     * <p>The email address to check. Matched case-insensitively.</p>
+     */
+    ContextIdStage email(@NotNull String email);
+
+    Builder from(UserExistsByEmailRequest other);
+  }
+
+  public interface ContextIdStage {
+    /**
+     * <p>The app context to check membership in. A context-confined credential (a scoped token or key bound to one context) may only name its own bound context — naming any other context is rejected with a uniform 403, before the existence check runs.</p>
+     */
+    _FinalStage contextId(@NotNull String contextId);
+  }
+
+  public interface _FinalStage {
+    UserExistsByEmailRequest build();
+
+    _FinalStage additionalProperty(String key, Object value);
+
+    _FinalStage additionalProperties(Map<String, Object> additionalProperties);
   }
 
   @JsonIgnoreProperties(
       ignoreUnknown = true
   )
-  public static final class Builder {
-    private Optional<String> email = Optional.empty();
+  public static final class Builder implements EmailStage, ContextIdStage, _FinalStage {
+    private String email;
 
-    private Optional<String> contextId = Optional.empty();
+    private String contextId;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
     }
 
+    @java.lang.Override
     public Builder from(UserExistsByEmailRequest other) {
       email(other.getEmail());
       contextId(other.getContextId());
@@ -105,47 +128,46 @@ public final class UserExistsByEmailRequest {
 
     /**
      * <p>The email address to check. Matched case-insensitively.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
      */
-    @JsonSetter(
-        value = "email",
-        nulls = Nulls.SKIP
-    )
-    public Builder email(Optional<String> email) {
-      this.email = email;
-      return this;
-    }
-
-    public Builder email(String email) {
-      this.email = Optional.ofNullable(email);
+    @java.lang.Override
+    @JsonSetter("email")
+    public ContextIdStage email(@NotNull String email) {
+      this.email = Objects.requireNonNull(email, "email must not be null");
       return this;
     }
 
     /**
      * <p>The app context to check membership in. A context-confined credential (a scoped token or key bound to one context) may only name its own bound context — naming any other context is rejected with a uniform 403, before the existence check runs.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
      */
-    @JsonSetter(
-        value = "contextId",
-        nulls = Nulls.SKIP
-    )
-    public Builder contextId(Optional<String> contextId) {
-      this.contextId = contextId;
+    @java.lang.Override
+    @JsonSetter("contextId")
+    public _FinalStage contextId(@NotNull String contextId) {
+      this.contextId = Objects.requireNonNull(contextId, "contextId must not be null");
       return this;
     }
 
-    public Builder contextId(String contextId) {
-      this.contextId = Optional.ofNullable(contextId);
-      return this;
-    }
-
+    @java.lang.Override
     public UserExistsByEmailRequest build() {
       return new UserExistsByEmailRequest(email, contextId, additionalProperties);
     }
 
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("email") || key.equalsIgnoreCase("contextId")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
+    }
+
+    @java.lang.Override
     public Builder additionalProperty(String key, Object value) {
       this.additionalProperties.put(key, value);
       return this;
     }
 
+    @java.lang.Override
     public Builder additionalProperties(Map<String, Object> additionalProperties) {
       this.additionalProperties.putAll(additionalProperties);
       return this;

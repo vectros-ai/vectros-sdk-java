@@ -118,7 +118,6 @@ public final class RecordIncrementResponse {
 
     private Optional<String> status = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -202,6 +201,14 @@ public final class RecordIncrementResponse {
 
     public RecordIncrementResponse build() {
       return new RecordIncrementResponse(recordId, field, by, status, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("recordId") || key.equalsIgnoreCase("field") || key.equalsIgnoreCase("by") || key.equalsIgnoreCase("status")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

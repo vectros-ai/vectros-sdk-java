@@ -42,7 +42,7 @@ public final class CreateAccessProfileRequest {
   }
 
   /**
-   * @return When <code>true</code>, if a profile with the same <code>principalId</code> already exists its grant source (<code>scopes</code> or <code>roleId</code>), <code>identityOverrides</code>, and <code>status</code> are updated to the submitted values instead of being returned unchanged. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.
+   * @return When <code>true</code>, if a profile with the same <code>principalId</code> already exists its grant source (<code>scopes</code> or <code>roleIds</code>), <code>identityOverrides</code>, <code>assumable</code>, and <code>status</code> are updated to the submitted values instead of being returned unchanged. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.
    */
   @JsonProperty("upsert")
   public Optional<Boolean> getUpsert() {
@@ -97,7 +97,7 @@ public final class CreateAccessProfileRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>When <code>true</code>, if a profile with the same <code>principalId</code> already exists its grant source (<code>scopes</code> or <code>roleId</code>), <code>identityOverrides</code>, and <code>status</code> are updated to the submitted values instead of being returned unchanged. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.</p>
+     * <p>When <code>true</code>, if a profile with the same <code>principalId</code> already exists its grant source (<code>scopes</code> or <code>roleIds</code>), <code>identityOverrides</code>, <code>assumable</code>, and <code>status</code> are updated to the submitted values instead of being returned unchanged. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.</p>
      */
     _FinalStage upsert(Optional<Boolean> upsert);
 
@@ -112,7 +112,6 @@ public final class CreateAccessProfileRequest {
 
     private Optional<Boolean> upsert = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -133,7 +132,7 @@ public final class CreateAccessProfileRequest {
     }
 
     /**
-     * <p>When <code>true</code>, if a profile with the same <code>principalId</code> already exists its grant source (<code>scopes</code> or <code>roleId</code>), <code>identityOverrides</code>, and <code>status</code> are updated to the submitted values instead of being returned unchanged. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.</p>
+     * <p>When <code>true</code>, if a profile with the same <code>principalId</code> already exists its grant source (<code>scopes</code> or <code>roleIds</code>), <code>identityOverrides</code>, <code>assumable</code>, and <code>status</code> are updated to the submitted values instead of being returned unchanged. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -143,7 +142,7 @@ public final class CreateAccessProfileRequest {
     }
 
     /**
-     * <p>When <code>true</code>, if a profile with the same <code>principalId</code> already exists its grant source (<code>scopes</code> or <code>roleId</code>), <code>identityOverrides</code>, and <code>status</code> are updated to the submitted values instead of being returned unchanged. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.</p>
+     * <p>When <code>true</code>, if a profile with the same <code>principalId</code> already exists its grant source (<code>scopes</code> or <code>roleIds</code>), <code>identityOverrides</code>, <code>assumable</code>, and <code>status</code> are updated to the submitted values instead of being returned unchanged. Defaults to <code>false</code>. Requires the <code>profiles:u</code> scope in addition to <code>profiles:c</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -158,6 +157,14 @@ public final class CreateAccessProfileRequest {
     @java.lang.Override
     public CreateAccessProfileRequest build() {
       return new CreateAccessProfileRequest(upsert, body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("upsert") || key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

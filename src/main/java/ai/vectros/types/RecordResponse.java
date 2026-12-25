@@ -49,7 +49,7 @@ public final class RecordResponse {
 
   private final Optional<Boolean> payloadPartial;
 
-  private final Optional<RecordResponseStatus> status;
+  private final Optional<String> status;
 
   private final Optional<String> folderId;
 
@@ -57,11 +57,11 @@ public final class RecordResponse {
 
   private final Optional<List<String>> scopes;
 
-  private final Optional<RecordResponseIndexStatus> indexStatus;
+  private final Optional<String> indexStatus;
 
   private final Optional<IndexFailure> indexFailure;
 
-  private final Optional<RecordResponseIndexMode> indexMode;
+  private final Optional<String> indexMode;
 
   private final Optional<Map<String, GeocodeStatusView>> geocodeStatus;
 
@@ -84,10 +84,9 @@ public final class RecordResponse {
   private RecordResponse(Optional<Boolean> created, Optional<String> id, Optional<String> typeName,
       Optional<String> schemaId, Optional<Integer> schemaVersion, Optional<String> externalId,
       Optional<Map<String, Object>> payload, Optional<Boolean> payloadExternalized,
-      Optional<Long> payloadBytes, Optional<Boolean> payloadPartial,
-      Optional<RecordResponseStatus> status, Optional<String> folderId, Optional<String> userId,
-      Optional<List<String>> scopes, Optional<RecordResponseIndexStatus> indexStatus,
-      Optional<IndexFailure> indexFailure, Optional<RecordResponseIndexMode> indexMode,
+      Optional<Long> payloadBytes, Optional<Boolean> payloadPartial, Optional<String> status,
+      Optional<String> folderId, Optional<String> userId, Optional<List<String>> scopes,
+      Optional<String> indexStatus, Optional<IndexFailure> indexFailure, Optional<String> indexMode,
       Optional<Map<String, GeocodeStatusView>> geocodeStatus, Optional<String> createdBy,
       Optional<String> createdAt, Optional<String> updatedAt, Optional<Long> version,
       Optional<String> expiresAt, Optional<String> publicId, Optional<String> publicState,
@@ -153,7 +152,7 @@ public final class RecordResponse {
   }
 
   /**
-   * @return The version of the governing schema at the moment this record was written. The schema version increments on every schema edit, but a record keeps the version it was stamped with at write time even after the schema evolves — so you always know which schema shape the payload conforms to. Null for a record created without a schema.
+   * @return The version of the governing schema at the moment this record was written. The schema version increments on every schema edit, but a record keeps the version it was stamped with at write time even after the schema evolves — so you always know which schema shape the payload conforms to.
    */
   @JsonProperty("schemaVersion")
   public Optional<Integer> getSchemaVersion() {
@@ -204,7 +203,7 @@ public final class RecordResponse {
    * @return Record lifecycle status. <code>ACTIVE</code> records are live and searchable; <code>ARCHIVED</code> records are retracted from search and recall while kept stored, retrievable by id, findable by structured-field lookup, and listed by <code>GET /v1/records</code> (set <code>status</code> back to <code>ACTIVE</code> to restore).
    */
   @JsonProperty("status")
-  public Optional<RecordResponseStatus> getStatus() {
+  public Optional<String> getStatus() {
     return status;
   }
 
@@ -236,7 +235,7 @@ public final class RecordResponse {
    * @return Search-index status. PENDING_INDEX means the record is queued for indexing. INDEXED means indexing is complete and it is searchable via <code>POST /v1/search</code>. Keyword (TEXT) matching is immediate the moment a record is INDEXED. In practice the semantic (vector) index is normally immediately queryable too — if a search still misses a record you just wrote, suspect your account's rate limit before indexing lag: a rate-limited request (including a retry the SDK made on your behalf) can silently take some time to actually run, which looks identical to &quot;my data isn't there yet.&quot; A freshly indexed record that matches a HYBRID or RAG query's keywords can surface without waiting on the vector index, on a best-effort basis that is not guaranteed. A query that can only match a record semantically (a <code>mode: SEMANTIC</code> search, or a HYBRID/RAG query sharing no words with the record) has no such fallback. SKIPPED means the record had no indexable text (e.g. only non-searchable fields populated) so there was nothing to index — it is stored and retrievable, just not full-text/semantic searchable until a searchable field is filled in; not an error. A record with no indexable text but a readable <code>geo</code> location is indexed by its location and ends INDEXED; a <code>$near</code> search finds it (it has no text for a query to match). This does not apply when its <code>indexMode</code> is SEMANTIC: such a record ends SKIPPED and no search finds it. FAILED means indexing hit an error — the record is still readable but not searchable. Null for a store-only record (<code>indexMode</code> NONE), which has no indexing to track.
    */
   @JsonProperty("indexStatus")
-  public Optional<RecordResponseIndexStatus> getIndexStatus() {
+  public Optional<String> getIndexStatus() {
     return indexStatus;
   }
 
@@ -249,7 +248,7 @@ public final class RecordResponse {
    * @return The record's resolved search-index mode: the per-record override if set, otherwise the schema's type-level default, otherwise NONE. HYBRID, SEMANTIC, and TEXT make the record searchable; NONE is store-only.
    */
   @JsonProperty("indexMode")
-  public Optional<RecordResponseIndexMode> getIndexMode() {
+  public Optional<String> getIndexMode() {
     return indexMode;
   }
 
@@ -294,7 +293,7 @@ public final class RecordResponse {
   }
 
   /**
-   * @return The record's absolute expiry as an ISO-8601 UTC timestamp, when a TTL is set — the record is automatically deleted at (or shortly after) this time. Null when the record has no expiry.
+   * @return The record's absolute expiry as an ISO-8601 UTC timestamp, when a TTL is set — the record is automatically deleted some time after that moment. Null when the record has no expiry.
    */
   @JsonProperty("expiresAt")
   public Optional<String> getExpiresAt() {
@@ -370,7 +369,7 @@ public final class RecordResponse {
 
     private Optional<Boolean> payloadPartial = Optional.empty();
 
-    private Optional<RecordResponseStatus> status = Optional.empty();
+    private Optional<String> status = Optional.empty();
 
     private Optional<String> folderId = Optional.empty();
 
@@ -378,11 +377,11 @@ public final class RecordResponse {
 
     private Optional<List<String>> scopes = Optional.empty();
 
-    private Optional<RecordResponseIndexStatus> indexStatus = Optional.empty();
+    private Optional<String> indexStatus = Optional.empty();
 
     private Optional<IndexFailure> indexFailure = Optional.empty();
 
-    private Optional<RecordResponseIndexMode> indexMode = Optional.empty();
+    private Optional<String> indexMode = Optional.empty();
 
     private Optional<Map<String, GeocodeStatusView>> geocodeStatus = Optional.empty();
 
@@ -400,7 +399,6 @@ public final class RecordResponse {
 
     private Optional<String> publicState = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -504,7 +502,7 @@ public final class RecordResponse {
     }
 
     /**
-     * <p>The version of the governing schema at the moment this record was written. The schema version increments on every schema edit, but a record keeps the version it was stamped with at write time even after the schema evolves — so you always know which schema shape the payload conforms to. Null for a record created without a schema.</p>
+     * <p>The version of the governing schema at the moment this record was written. The schema version increments on every schema edit, but a record keeps the version it was stamped with at write time even after the schema evolves — so you always know which schema shape the payload conforms to.</p>
      */
     @JsonSetter(
         value = "schemaVersion",
@@ -612,12 +610,12 @@ public final class RecordResponse {
         value = "status",
         nulls = Nulls.SKIP
     )
-    public Builder status(Optional<RecordResponseStatus> status) {
+    public Builder status(Optional<String> status) {
       this.status = status;
       return this;
     }
 
-    public Builder status(RecordResponseStatus status) {
+    public Builder status(String status) {
       this.status = Optional.ofNullable(status);
       return this;
     }
@@ -680,12 +678,12 @@ public final class RecordResponse {
         value = "indexStatus",
         nulls = Nulls.SKIP
     )
-    public Builder indexStatus(Optional<RecordResponseIndexStatus> indexStatus) {
+    public Builder indexStatus(Optional<String> indexStatus) {
       this.indexStatus = indexStatus;
       return this;
     }
 
-    public Builder indexStatus(RecordResponseIndexStatus indexStatus) {
+    public Builder indexStatus(String indexStatus) {
       this.indexStatus = Optional.ofNullable(indexStatus);
       return this;
     }
@@ -711,12 +709,12 @@ public final class RecordResponse {
         value = "indexMode",
         nulls = Nulls.SKIP
     )
-    public Builder indexMode(Optional<RecordResponseIndexMode> indexMode) {
+    public Builder indexMode(Optional<String> indexMode) {
       this.indexMode = indexMode;
       return this;
     }
 
-    public Builder indexMode(RecordResponseIndexMode indexMode) {
+    public Builder indexMode(String indexMode) {
       this.indexMode = Optional.ofNullable(indexMode);
       return this;
     }
@@ -807,7 +805,7 @@ public final class RecordResponse {
     }
 
     /**
-     * <p>The record's absolute expiry as an ISO-8601 UTC timestamp, when a TTL is set — the record is automatically deleted at (or shortly after) this time. Null when the record has no expiry.</p>
+     * <p>The record's absolute expiry as an ISO-8601 UTC timestamp, when a TTL is set — the record is automatically deleted some time after that moment. Null when the record has no expiry.</p>
      */
     @JsonSetter(
         value = "expiresAt",
@@ -859,6 +857,14 @@ public final class RecordResponse {
 
     public RecordResponse build() {
       return new RecordResponse(created, id, typeName, schemaId, schemaVersion, externalId, payload, payloadExternalized, payloadBytes, payloadPartial, status, folderId, userId, scopes, indexStatus, indexFailure, indexMode, geocodeStatus, createdBy, createdAt, updatedAt, version, expiresAt, publicId, publicState, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("typeName") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("schemaVersion") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("payloadExternalized") || key.equalsIgnoreCase("payloadBytes") || key.equalsIgnoreCase("payloadPartial") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("folderId") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("indexStatus") || key.equalsIgnoreCase("indexFailure") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("geocodeStatus") || key.equalsIgnoreCase("createdBy") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("updatedAt") || key.equalsIgnoreCase("version") || key.equalsIgnoreCase("expiresAt") || key.equalsIgnoreCase("publicId") || key.equalsIgnoreCase("publicState")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

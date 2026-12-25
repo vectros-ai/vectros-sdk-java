@@ -26,7 +26,7 @@ import java.util.Optional;
     builder = DocumentExtraction.Builder.class
 )
 public final class DocumentExtraction {
-  private final Optional<DocumentExtractionOutcome> outcome;
+  private final Optional<String> outcome;
 
   private final Optional<Boolean> truncated;
 
@@ -34,9 +34,8 @@ public final class DocumentExtraction {
 
   private final Map<String, Object> additionalProperties;
 
-  private DocumentExtraction(Optional<DocumentExtractionOutcome> outcome,
-      Optional<Boolean> truncated, Optional<String> message,
-      Map<String, Object> additionalProperties) {
+  private DocumentExtraction(Optional<String> outcome, Optional<Boolean> truncated,
+      Optional<String> message, Map<String, Object> additionalProperties) {
     this.outcome = outcome;
     this.truncated = truncated;
     this.message = message;
@@ -44,10 +43,10 @@ public final class DocumentExtraction {
   }
 
   /**
-   * @return A stable, machine-readable extraction outcome. Branch on this value rather than on <code>message</code>. <code>OK</code> — the full text was extracted. <code>TRUNCATED</code> — text was extracted, but not all of it: only the first 1,000,000 characters are kept, or the file holds more than 1,000 embedded documents (attachments and embedded objects; images do not count) and the rest were not read. What was kept is searchable and readable. <code>NO_TEXT</code> — the file holds no extractable text, for example a scanned page or an empty file. <code>ENCRYPTED</code> — the file is password-protected. <code>UNSUPPORTED</code> — the file format cannot be read. <code>TOO_LARGE</code> — the file is larger than 100 MiB (104,857,600 bytes). Uploads are limited to that size, so only a file stored before the limit was enforced reports it. <code>UNREADABLE</code> — the file is corrupt or could not be read, including an Office file whose zip structure is damaged, or one of whose larger parts expands more than 500 times when unpacked (a zip bomb). An Office file embedded in another file that does so is skipped, and the rest of the file is read. <code>NOT_EXTRACTED</code> — the file was stored but not read, because text is not extracted from its type: audio, video, images, archives (zip, rar and other compressed or bundled files), executables and unrecognized formats, or because it is over 51,000,000 bytes, the largest file whose text is extracted. The type is decided from the file's content, not from the type it was uploaded with; <code>detectedType</code> on the document says what it was detected as. <code>CUT_SHORT</code> — reading the file took longer than the time allowed for a file of its size, or more memory than reading one file may use, and was stopped. The text read before it stopped, if any, is kept like <code>TRUNCATED</code>'s. For every outcome other than <code>OK</code>, <code>TRUNCATED</code> and a <code>CUT_SHORT</code> that kept text, the document has no text: <code>GET /v1/documents/{id}/text</code> returns 404, <code>POST /v1/documents/{id}/ask</code> returns 409, and the document is searchable only by the values of its schema's declared-searchable fields: its <code>indexStatus</code> is SKIPPED when it has none (STORED for <code>indexMode: NONE</code>), and INDEXED on those values when it has them. The original file remains available via <code>GET /v1/documents/{id}/download</code>. New values may be added: treat an unrecognized value as no text.
+   * @return A stable, machine-readable extraction outcome. Branch on this value rather than on <code>message</code>. <code>OK</code> — the full text was extracted. <code>TRUNCATED</code> — text was extracted, but not all of it: only the first 1,000,000 characters are kept, or the file holds more than 1,000 embedded documents (attachments and embedded objects; images do not count) and the rest were not read. What was kept is searchable and readable. <code>NO_TEXT</code> — the file holds no extractable text, for example a scanned page or an empty file. <code>ENCRYPTED</code> — the file is password-protected. <code>UNSUPPORTED</code> — the file format cannot be read. <code>TOO_LARGE</code> — the file is larger than 100 MiB (104,857,600 bytes). Uploads are limited to that size, so only a file stored before the limit was enforced reports it. <code>UNREADABLE</code> — the file is corrupt or could not be read, including an Office file whose zip structure is damaged, or one of whose larger parts expands more than 500 times when unpacked (a zip bomb). An Office file embedded in another file that is damaged or expands in this way is skipped, and the rest of the file is read. A file that holds documents embedded more than 8 levels deep is also <code>UNREADABLE</code>. <code>NOT_EXTRACTED</code> — the file was stored but not read, because text is not extracted from its type: audio, video, images, archives (zip, rar and other compressed or bundled files), executables and unrecognized formats, or because it is over 51,000,000 bytes, the largest file whose text is extracted. The type is decided from the file's content, not from the type it was uploaded with; <code>detectedType</code> on the document says what it was detected as. <code>CUT_SHORT</code> — reading the file took longer than the time allowed for a file of its size, or more memory than reading one file may use, and was stopped. The text read before it stopped, if any, is kept like <code>TRUNCATED</code>'s. For every outcome other than <code>OK</code>, <code>TRUNCATED</code> and a <code>CUT_SHORT</code> that kept text, the document has no text: <code>GET /v1/documents/{id}/text</code> returns 404, <code>POST /v1/documents/{id}/ask</code> returns 409, and the document is searchable only by the values of its schema's declared-searchable fields: its <code>indexStatus</code> is SKIPPED when it has none (STORED for <code>indexMode: NONE</code>), and INDEXED on those values when it has them. The original file remains available via <code>GET /v1/documents/{id}/download</code>. New values may be added: treat an unrecognized value as no text.
    */
   @JsonProperty("outcome")
-  public Optional<DocumentExtractionOutcome> getOutcome() {
+  public Optional<String> getOutcome() {
     return outcome;
   }
 
@@ -100,13 +99,12 @@ public final class DocumentExtraction {
       ignoreUnknown = true
   )
   public static final class Builder {
-    private Optional<DocumentExtractionOutcome> outcome = Optional.empty();
+    private Optional<String> outcome = Optional.empty();
 
     private Optional<Boolean> truncated = Optional.empty();
 
     private Optional<String> message = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -120,18 +118,18 @@ public final class DocumentExtraction {
     }
 
     /**
-     * <p>A stable, machine-readable extraction outcome. Branch on this value rather than on <code>message</code>. <code>OK</code> — the full text was extracted. <code>TRUNCATED</code> — text was extracted, but not all of it: only the first 1,000,000 characters are kept, or the file holds more than 1,000 embedded documents (attachments and embedded objects; images do not count) and the rest were not read. What was kept is searchable and readable. <code>NO_TEXT</code> — the file holds no extractable text, for example a scanned page or an empty file. <code>ENCRYPTED</code> — the file is password-protected. <code>UNSUPPORTED</code> — the file format cannot be read. <code>TOO_LARGE</code> — the file is larger than 100 MiB (104,857,600 bytes). Uploads are limited to that size, so only a file stored before the limit was enforced reports it. <code>UNREADABLE</code> — the file is corrupt or could not be read, including an Office file whose zip structure is damaged, or one of whose larger parts expands more than 500 times when unpacked (a zip bomb). An Office file embedded in another file that does so is skipped, and the rest of the file is read. <code>NOT_EXTRACTED</code> — the file was stored but not read, because text is not extracted from its type: audio, video, images, archives (zip, rar and other compressed or bundled files), executables and unrecognized formats, or because it is over 51,000,000 bytes, the largest file whose text is extracted. The type is decided from the file's content, not from the type it was uploaded with; <code>detectedType</code> on the document says what it was detected as. <code>CUT_SHORT</code> — reading the file took longer than the time allowed for a file of its size, or more memory than reading one file may use, and was stopped. The text read before it stopped, if any, is kept like <code>TRUNCATED</code>'s. For every outcome other than <code>OK</code>, <code>TRUNCATED</code> and a <code>CUT_SHORT</code> that kept text, the document has no text: <code>GET /v1/documents/{id}/text</code> returns 404, <code>POST /v1/documents/{id}/ask</code> returns 409, and the document is searchable only by the values of its schema's declared-searchable fields: its <code>indexStatus</code> is SKIPPED when it has none (STORED for <code>indexMode: NONE</code>), and INDEXED on those values when it has them. The original file remains available via <code>GET /v1/documents/{id}/download</code>. New values may be added: treat an unrecognized value as no text.</p>
+     * <p>A stable, machine-readable extraction outcome. Branch on this value rather than on <code>message</code>. <code>OK</code> — the full text was extracted. <code>TRUNCATED</code> — text was extracted, but not all of it: only the first 1,000,000 characters are kept, or the file holds more than 1,000 embedded documents (attachments and embedded objects; images do not count) and the rest were not read. What was kept is searchable and readable. <code>NO_TEXT</code> — the file holds no extractable text, for example a scanned page or an empty file. <code>ENCRYPTED</code> — the file is password-protected. <code>UNSUPPORTED</code> — the file format cannot be read. <code>TOO_LARGE</code> — the file is larger than 100 MiB (104,857,600 bytes). Uploads are limited to that size, so only a file stored before the limit was enforced reports it. <code>UNREADABLE</code> — the file is corrupt or could not be read, including an Office file whose zip structure is damaged, or one of whose larger parts expands more than 500 times when unpacked (a zip bomb). An Office file embedded in another file that is damaged or expands in this way is skipped, and the rest of the file is read. A file that holds documents embedded more than 8 levels deep is also <code>UNREADABLE</code>. <code>NOT_EXTRACTED</code> — the file was stored but not read, because text is not extracted from its type: audio, video, images, archives (zip, rar and other compressed or bundled files), executables and unrecognized formats, or because it is over 51,000,000 bytes, the largest file whose text is extracted. The type is decided from the file's content, not from the type it was uploaded with; <code>detectedType</code> on the document says what it was detected as. <code>CUT_SHORT</code> — reading the file took longer than the time allowed for a file of its size, or more memory than reading one file may use, and was stopped. The text read before it stopped, if any, is kept like <code>TRUNCATED</code>'s. For every outcome other than <code>OK</code>, <code>TRUNCATED</code> and a <code>CUT_SHORT</code> that kept text, the document has no text: <code>GET /v1/documents/{id}/text</code> returns 404, <code>POST /v1/documents/{id}/ask</code> returns 409, and the document is searchable only by the values of its schema's declared-searchable fields: its <code>indexStatus</code> is SKIPPED when it has none (STORED for <code>indexMode: NONE</code>), and INDEXED on those values when it has them. The original file remains available via <code>GET /v1/documents/{id}/download</code>. New values may be added: treat an unrecognized value as no text.</p>
      */
     @JsonSetter(
         value = "outcome",
         nulls = Nulls.SKIP
     )
-    public Builder outcome(Optional<DocumentExtractionOutcome> outcome) {
+    public Builder outcome(Optional<String> outcome) {
       this.outcome = outcome;
       return this;
     }
 
-    public Builder outcome(DocumentExtractionOutcome outcome) {
+    public Builder outcome(String outcome) {
       this.outcome = Optional.ofNullable(outcome);
       return this;
     }
@@ -172,6 +170,14 @@ public final class DocumentExtraction {
 
     public DocumentExtraction build() {
       return new DocumentExtraction(outcome, truncated, message, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("outcome") || key.equalsIgnoreCase("truncated") || key.equalsIgnoreCase("message")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

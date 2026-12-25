@@ -37,9 +37,9 @@ public final class DocumentResponse {
 
   private final Optional<String> externalId;
 
-  private final Optional<DocumentResponseStatus> status;
+  private final Optional<String> status;
 
-  private final Optional<DocumentResponseIndexStatus> indexStatus;
+  private final Optional<String> indexStatus;
 
   private final Optional<IndexFailure> indexFailure;
 
@@ -47,7 +47,7 @@ public final class DocumentResponse {
 
   private final Optional<DocumentMedia> media;
 
-  private final Optional<DocumentResponseIndexMode> indexMode;
+  private final Optional<String> indexMode;
 
   private final Optional<Boolean> storeText;
 
@@ -84,10 +84,9 @@ public final class DocumentResponse {
   private final Map<String, Object> additionalProperties;
 
   private DocumentResponse(Optional<Boolean> created, Optional<String> id, Optional<String> title,
-      Optional<String> externalId, Optional<DocumentResponseStatus> status,
-      Optional<DocumentResponseIndexStatus> indexStatus, Optional<IndexFailure> indexFailure,
-      Optional<DocumentExtraction> extraction, Optional<DocumentMedia> media,
-      Optional<DocumentResponseIndexMode> indexMode, Optional<Boolean> storeText,
+      Optional<String> externalId, Optional<String> status, Optional<String> indexStatus,
+      Optional<IndexFailure> indexFailure, Optional<DocumentExtraction> extraction,
+      Optional<DocumentMedia> media, Optional<String> indexMode, Optional<Boolean> storeText,
       Optional<String> folderId, Optional<Map<String, Object>> payload,
       Optional<Boolean> payloadExternalized, Optional<Boolean> payloadPartial,
       Optional<String> schemaId, Optional<Integer> schemaVersion, Optional<Long> textBytes,
@@ -149,7 +148,7 @@ public final class DocumentResponse {
   }
 
   /**
-   * @return Your own stable identifier for this document (immutable, and unique within your context). Null if the document was created without one.
+   * @return Your own stable identifier for this document (immutable, and unique within your context among documents of the same type). Null if the document was created without one.
    */
   @JsonProperty("externalId")
   public Optional<String> getExternalId() {
@@ -160,7 +159,7 @@ public final class DocumentResponse {
    * @return Lifecycle status you control. <code>ACTIVE</code> (the default) means the document is live and returned in search/recall; <code>ARCHIVED</code> means you have soft-retracted it — it is pulled from search but kept and recoverable (set it back to <code>ACTIVE</code> to restore). Set via the document update endpoint. Distinct from <code>indexStatus</code>, which reports the processing pipeline.
    */
   @JsonProperty("status")
-  public Optional<DocumentResponseStatus> getStatus() {
+  public Optional<String> getStatus() {
     return status;
   }
 
@@ -168,7 +167,7 @@ public final class DocumentResponse {
    * @return Processing status of the document (system-managed, read-only). PENDING_UPLOAD, UPLOADED, EXTRACTING, and PENDING_INDEX are in-flight states; INDEXED means indexing is complete and the document is searchable. Keyword (TEXT) matching is immediate the moment a document is INDEXED. In practice the semantic (vector) index is normally immediately queryable too — if a search still misses a document you just wrote, suspect your account's rate limit before indexing lag: a rate-limited request (including a retry the SDK made on your behalf) can silently take some time to actually run, which looks identical to &quot;my data isn't there yet.&quot; A freshly indexed document that matches a HYBRID or RAG query's keywords can surface without waiting on the vector index, on a best-effort basis that is not guaranteed. A query that can only match a document semantically (a <code>mode: SEMANTIC</code> search, or a HYBRID/RAG query sharing no words with the document) has no such fallback. SKIPPED means there was no indexable text, so there was nothing to index — the document is stored and retrievable, just not searchable (not an error). A schema-typed document with no indexable text but a readable <code>geo</code> location is indexed by its location and ends INDEXED; a <code>$near</code> search finds it. This does not apply when its <code>indexMode</code> is SEMANTIC: such a document ends SKIPPED and no search finds it. For a file document, <code>extraction</code> says why its file yielded no text, including a file whose type text is not extracted from (<code>NOT_EXTRACTED</code>); STORED means it is store-only (indexMode=NONE) — persisted and retrievable but by design not searchable; FAILED means processing failed.
    */
   @JsonProperty("indexStatus")
-  public Optional<DocumentResponseIndexStatus> getIndexStatus() {
+  public Optional<String> getIndexStatus() {
     return indexStatus;
   }
 
@@ -191,7 +190,7 @@ public final class DocumentResponse {
    * @return How this document is indexed. HYBRID, SEMANTIC, and TEXT are searchable; NONE is store-only (not indexed for search).
    */
   @JsonProperty("indexMode")
-  public Optional<DocumentResponseIndexMode> getIndexMode() {
+  public Optional<String> getIndexMode() {
     return indexMode;
   }
 
@@ -228,7 +227,7 @@ public final class DocumentResponse {
   }
 
   /**
-   * @return True when THIS response returned only a PARTIAL structured payload — a large document's bulk fields are omitted from <code>payload</code> because you did not request them (a list or lookup without <code>includePayload=true</code>). Unlike <code>payloadExternalized</code> (also true on a by-id read that DID return the full payload), this tells you the payload in hand is incomplete: fetch the full payload with a by-id GET or <code>includePayload=true</code>. To UPDATE such a document, use <code>PATCH</code> (which preserves omitted fields) — a <code>PUT</code> built from this response would clear them unless you pass <code>?allowClear=true</code>. Null when the payload is complete. It is also true when the full payload could not be read for this response (a by-id read, or a create that returns an existing document); read the document by id again to get it. (The document's text/body is always preserved on a <code>PUT</code> that omits <code>text</code>.)
+   * @return True when THIS response returned only a PARTIAL structured payload — a large document's bulk fields are omitted from <code>payload</code> because a list or lookup response does not carry them. Unlike <code>payloadExternalized</code> (also true on a by-id read that DID return the full payload), this tells you the payload in hand is incomplete: fetch the full payload with a by-id GET. To UPDATE such a document, use <code>PATCH</code> (which preserves omitted fields) — a <code>PUT</code> built from this response would clear them unless you pass <code>?allowClear=true</code>. Null when the payload is complete. It is also true when the full payload could not be read for this response (a by-id read, or a create that returns an existing document); read the document by id again to get it. (The document's text/body is always preserved on a <code>PUT</code> that omits <code>text</code>.)
    */
   @JsonProperty("payloadPartial")
   public Optional<Boolean> getPayloadPartial() {
@@ -284,7 +283,7 @@ public final class DocumentResponse {
   }
 
   /**
-   * @return The media type detected from the file's content when its text was extracted, which decides whether text is extracted from it at all. It can differ from <code>fileType</code>. Absent until extraction has run, for text-ingested documents, and for files extracted before this field existed.
+   * @return The media type detected from the file's content when its text was extracted, which decides whether text is extracted from it at all. It can differ from <code>fileType</code>. Absent until extraction has run, for text-ingested documents, and for some older files.
    */
   @JsonProperty("detectedType")
   public Optional<String> getDetectedType() {
@@ -364,9 +363,9 @@ public final class DocumentResponse {
 
     private Optional<String> externalId = Optional.empty();
 
-    private Optional<DocumentResponseStatus> status = Optional.empty();
+    private Optional<String> status = Optional.empty();
 
-    private Optional<DocumentResponseIndexStatus> indexStatus = Optional.empty();
+    private Optional<String> indexStatus = Optional.empty();
 
     private Optional<IndexFailure> indexFailure = Optional.empty();
 
@@ -374,7 +373,7 @@ public final class DocumentResponse {
 
     private Optional<DocumentMedia> media = Optional.empty();
 
-    private Optional<DocumentResponseIndexMode> indexMode = Optional.empty();
+    private Optional<String> indexMode = Optional.empty();
 
     private Optional<Boolean> storeText = Optional.empty();
 
@@ -408,7 +407,6 @@ public final class DocumentResponse {
 
     private Optional<Long> version = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -496,7 +494,7 @@ public final class DocumentResponse {
     }
 
     /**
-     * <p>Your own stable identifier for this document (immutable, and unique within your context). Null if the document was created without one.</p>
+     * <p>Your own stable identifier for this document (immutable, and unique within your context among documents of the same type). Null if the document was created without one.</p>
      */
     @JsonSetter(
         value = "externalId",
@@ -519,12 +517,12 @@ public final class DocumentResponse {
         value = "status",
         nulls = Nulls.SKIP
     )
-    public Builder status(Optional<DocumentResponseStatus> status) {
+    public Builder status(Optional<String> status) {
       this.status = status;
       return this;
     }
 
-    public Builder status(DocumentResponseStatus status) {
+    public Builder status(String status) {
       this.status = Optional.ofNullable(status);
       return this;
     }
@@ -536,12 +534,12 @@ public final class DocumentResponse {
         value = "indexStatus",
         nulls = Nulls.SKIP
     )
-    public Builder indexStatus(Optional<DocumentResponseIndexStatus> indexStatus) {
+    public Builder indexStatus(Optional<String> indexStatus) {
       this.indexStatus = indexStatus;
       return this;
     }
 
-    public Builder indexStatus(DocumentResponseIndexStatus indexStatus) {
+    public Builder indexStatus(String indexStatus) {
       this.indexStatus = Optional.ofNullable(indexStatus);
       return this;
     }
@@ -595,12 +593,12 @@ public final class DocumentResponse {
         value = "indexMode",
         nulls = Nulls.SKIP
     )
-    public Builder indexMode(Optional<DocumentResponseIndexMode> indexMode) {
+    public Builder indexMode(Optional<String> indexMode) {
       this.indexMode = indexMode;
       return this;
     }
 
-    public Builder indexMode(DocumentResponseIndexMode indexMode) {
+    public Builder indexMode(String indexMode) {
       this.indexMode = Optional.ofNullable(indexMode);
       return this;
     }
@@ -674,7 +672,7 @@ public final class DocumentResponse {
     }
 
     /**
-     * <p>True when THIS response returned only a PARTIAL structured payload — a large document's bulk fields are omitted from <code>payload</code> because you did not request them (a list or lookup without <code>includePayload=true</code>). Unlike <code>payloadExternalized</code> (also true on a by-id read that DID return the full payload), this tells you the payload in hand is incomplete: fetch the full payload with a by-id GET or <code>includePayload=true</code>. To UPDATE such a document, use <code>PATCH</code> (which preserves omitted fields) — a <code>PUT</code> built from this response would clear them unless you pass <code>?allowClear=true</code>. Null when the payload is complete. It is also true when the full payload could not be read for this response (a by-id read, or a create that returns an existing document); read the document by id again to get it. (The document's text/body is always preserved on a <code>PUT</code> that omits <code>text</code>.)</p>
+     * <p>True when THIS response returned only a PARTIAL structured payload — a large document's bulk fields are omitted from <code>payload</code> because a list or lookup response does not carry them. Unlike <code>payloadExternalized</code> (also true on a by-id read that DID return the full payload), this tells you the payload in hand is incomplete: fetch the full payload with a by-id GET. To UPDATE such a document, use <code>PATCH</code> (which preserves omitted fields) — a <code>PUT</code> built from this response would clear them unless you pass <code>?allowClear=true</code>. Null when the payload is complete. It is also true when the full payload could not be read for this response (a by-id read, or a create that returns an existing document); read the document by id again to get it. (The document's text/body is always preserved on a <code>PUT</code> that omits <code>text</code>.)</p>
      */
     @JsonSetter(
         value = "payloadPartial",
@@ -793,7 +791,7 @@ public final class DocumentResponse {
     }
 
     /**
-     * <p>The media type detected from the file's content when its text was extracted, which decides whether text is extracted from it at all. It can differ from <code>fileType</code>. Absent until extraction has run, for text-ingested documents, and for files extracted before this field existed.</p>
+     * <p>The media type detected from the file's content when its text was extracted, which decides whether text is extracted from it at all. It can differ from <code>fileType</code>. Absent until extraction has run, for text-ingested documents, and for some older files.</p>
      */
     @JsonSetter(
         value = "detectedType",
@@ -879,6 +877,14 @@ public final class DocumentResponse {
 
     public DocumentResponse build() {
       return new DocumentResponse(created, id, title, externalId, status, indexStatus, indexFailure, extraction, media, indexMode, storeText, folderId, payload, payloadExternalized, payloadPartial, schemaId, schemaVersion, textBytes, userId, scopes, fileType, detectedType, fileSize, createdAt, lastModified, version, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("title") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("indexStatus") || key.equalsIgnoreCase("indexFailure") || key.equalsIgnoreCase("extraction") || key.equalsIgnoreCase("media") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("storeText") || key.equalsIgnoreCase("folderId") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("payloadExternalized") || key.equalsIgnoreCase("payloadPartial") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("schemaVersion") || key.equalsIgnoreCase("textBytes") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("fileType") || key.equalsIgnoreCase("detectedType") || key.equalsIgnoreCase("fileSize") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("lastModified") || key.equalsIgnoreCase("version")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

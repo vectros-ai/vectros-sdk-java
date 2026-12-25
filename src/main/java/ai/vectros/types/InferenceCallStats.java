@@ -132,7 +132,6 @@ public final class InferenceCallStats {
 
     private Optional<Long> cacheCreateTokens = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -234,6 +233,14 @@ public final class InferenceCallStats {
 
     public InferenceCallStats build() {
       return new InferenceCallStats(calls, inputTokens, outputTokens, cacheReadTokens, cacheCreateTokens, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("calls") || key.equalsIgnoreCase("inputTokens") || key.equalsIgnoreCase("outputTokens") || key.equalsIgnoreCase("cacheReadTokens") || key.equalsIgnoreCase("cacheCreateTokens")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

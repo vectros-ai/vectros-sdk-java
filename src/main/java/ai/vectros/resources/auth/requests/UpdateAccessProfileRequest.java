@@ -89,7 +89,6 @@ public final class UpdateAccessProfileRequest {
   public static final class Builder implements BodyStage, _FinalStage {
     private AccessProfileRequest body;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -111,6 +110,14 @@ public final class UpdateAccessProfileRequest {
     @java.lang.Override
     public UpdateAccessProfileRequest build() {
       return new UpdateAccessProfileRequest(body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

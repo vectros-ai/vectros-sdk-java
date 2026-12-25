@@ -93,7 +93,6 @@ public final class IssuerVerifyRequest {
   public static final class Builder implements TokenStage, _FinalStage {
     private String token;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -107,7 +106,6 @@ public final class IssuerVerifyRequest {
 
     /**
      * <p>A JWT your IdP issued for a real login, carrying the issuer's <code>verificationClaim</code> with the registration's <code>verificationNonce</code>. It is checked against the issuer's own published key set, then discarded — it is never stored or used to sign anyone in.</p>
-     * <p>A JWT your IdP issued for a real login, carrying the issuer's <code>verificationClaim</code> with the registration's <code>verificationNonce</code>. It is checked against the issuer's own published key set, then discarded — it is never stored or used to sign anyone in.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -120,6 +118,14 @@ public final class IssuerVerifyRequest {
     @java.lang.Override
     public IssuerVerifyRequest build() {
       return new IssuerVerifyRequest(token, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("token")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

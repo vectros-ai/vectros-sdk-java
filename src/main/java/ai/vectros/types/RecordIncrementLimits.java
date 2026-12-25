@@ -145,7 +145,6 @@ public final class RecordIncrementLimits {
 
     private Optional<String> gteField = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -265,6 +264,14 @@ public final class RecordIncrementLimits {
 
     public RecordIncrementLimits build() {
       return new RecordIncrementLimits(lt, lte, gt, gte, lteField, gteField, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("lt") || key.equalsIgnoreCase("lte") || key.equalsIgnoreCase("gt") || key.equalsIgnoreCase("gte") || key.equalsIgnoreCase("lteField") || key.equalsIgnoreCase("gteField")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

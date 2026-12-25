@@ -14,7 +14,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import java.lang.Long;
+import java.lang.Integer;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -51,7 +51,7 @@ public final class ListEntitiesRequest {
 
   private final Optional<String> startFrom;
 
-  private final Optional<Long> limit;
+  private final Optional<Integer> limit;
 
   private final Map<String, Object> additionalProperties;
 
@@ -59,7 +59,7 @@ public final class ListEntitiesRequest {
       Optional<String> externalId, Optional<String> scope, Optional<String> type,
       Optional<String> field, Optional<String> value, Optional<String> from, Optional<String> to,
       Optional<String> prefix, Optional<ListEntitiesRequestOrder> order, Optional<String> startFrom,
-      Optional<Long> limit, Map<String, Object> additionalProperties) {
+      Optional<Integer> limit, Map<String, Object> additionalProperties) {
     this.contextId = contextId;
     this.userId = userId;
     this.externalId = externalId;
@@ -176,7 +176,7 @@ public final class ListEntitiesRequest {
    * @return Maximum entities per page (1-100; defaults to 20).
    */
   @JsonProperty("limit")
-  public Optional<Long> getLimit() {
+  public Optional<Integer> getLimit() {
     return limit;
   }
 
@@ -237,9 +237,8 @@ public final class ListEntitiesRequest {
 
     private Optional<String> startFrom = Optional.empty();
 
-    private Optional<Long> limit = Optional.empty();
+    private Optional<Integer> limit = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -473,18 +472,26 @@ public final class ListEntitiesRequest {
         value = "limit",
         nulls = Nulls.SKIP
     )
-    public Builder limit(Optional<Long> limit) {
+    public Builder limit(Optional<Integer> limit) {
       this.limit = limit;
       return this;
     }
 
-    public Builder limit(Long limit) {
+    public Builder limit(Integer limit) {
       this.limit = Optional.ofNullable(limit);
       return this;
     }
 
     public ListEntitiesRequest build() {
       return new ListEntitiesRequest(contextId, userId, externalId, scope, type, field, value, from, to, prefix, order, startFrom, limit, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("scope") || key.equalsIgnoreCase("type") || key.equalsIgnoreCase("field") || key.equalsIgnoreCase("value") || key.equalsIgnoreCase("from") || key.equalsIgnoreCase("to") || key.equalsIgnoreCase("prefix") || key.equalsIgnoreCase("order") || key.equalsIgnoreCase("startFrom") || key.equalsIgnoreCase("limit")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

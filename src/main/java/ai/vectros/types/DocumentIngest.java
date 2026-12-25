@@ -120,7 +120,6 @@ public final class DocumentIngest {
 
     private Optional<Long> fileRefused = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -210,6 +209,14 @@ public final class DocumentIngest {
 
     public DocumentIngest build() {
       return new DocumentIngest(text, file, fileStored, fileProcessed, fileRefused, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("text") || key.equalsIgnoreCase("file") || key.equalsIgnoreCase("fileStored") || key.equalsIgnoreCase("fileProcessed") || key.equalsIgnoreCase("fileRefused")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

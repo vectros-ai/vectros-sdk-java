@@ -85,7 +85,6 @@ public final class DocumentStorage {
 
     private Optional<StorageEntry> file = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -127,6 +126,14 @@ public final class DocumentStorage {
 
     public DocumentStorage build() {
       return new DocumentStorage(text, file, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("text") || key.equalsIgnoreCase("file")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

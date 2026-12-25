@@ -7,15 +7,19 @@ package ai.vectros.resources.compliance;
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.RequestOptions;
 import ai.vectros.resources.compliance.requests.CancelSelfErasureRequest;
+import ai.vectros.resources.compliance.requests.DownloadSelfExportRequest;
 import ai.vectros.resources.compliance.requests.ErasureRequest;
 import ai.vectros.resources.compliance.requests.ExportRequest;
 import ai.vectros.resources.compliance.requests.GetErasureRequestRequest;
 import ai.vectros.resources.compliance.requests.GetExportRequest;
 import ai.vectros.resources.compliance.requests.GetSelfErasureRequest;
+import ai.vectros.resources.compliance.requests.GetSelfExportRequest;
 import ai.vectros.types.ErasureRequestResponse;
 import ai.vectros.types.ExportRequestResponse;
 import ai.vectros.types.SelfErasureRequest;
 import ai.vectros.types.SelfErasureResponse;
+import ai.vectros.types.SelfExportRequest;
+import ai.vectros.types.SelfExportResponse;
 import java.lang.String;
 
 public class ComplianceClient {
@@ -36,14 +40,14 @@ public class ComplianceClient {
   }
 
   /**
-   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. Rows co-owned with another owner scope or principal are kept; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
+   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
    */
   public ErasureRequestResponse createErasureRequest(ErasureRequest request) {
     return this.rawClient.createErasureRequest(request).body();
   }
 
   /**
-   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. Rows co-owned with another owner scope or principal are kept; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
+   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
    */
   public ErasureRequestResponse createErasureRequest(ErasureRequest request,
       RequestOptions requestOptions) {
@@ -80,28 +84,28 @@ public class ComplianceClient {
   }
 
   /**
-   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Requires a root API key; a scoped credential is rejected with 403.
+   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files and the text of documents created from text, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Optionally, <code>includeTypes</code> limits an export to the records and documents of the named record types; leave it out to export every type. Requires a root API key; a scoped credential is rejected with 403.
    */
   public ExportRequestResponse createExport() {
     return this.rawClient.createExport().body();
   }
 
   /**
-   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Requires a root API key; a scoped credential is rejected with 403.
+   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files and the text of documents created from text, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Optionally, <code>includeTypes</code> limits an export to the records and documents of the named record types; leave it out to export every type. Requires a root API key; a scoped credential is rejected with 403.
    */
   public ExportRequestResponse createExport(RequestOptions requestOptions) {
     return this.rawClient.createExport(requestOptions).body();
   }
 
   /**
-   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Requires a root API key; a scoped credential is rejected with 403.
+   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files and the text of documents created from text, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Optionally, <code>includeTypes</code> limits an export to the records and documents of the named record types; leave it out to export every type. Requires a root API key; a scoped credential is rejected with 403.
    */
   public ExportRequestResponse createExport(ExportRequest request) {
     return this.rawClient.createExport(request).body();
   }
 
   /**
-   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Requires a root API key; a scoped credential is rejected with 403.
+   * Starts an asynchronous export of one environment's data, that of the API key's tenant (live or test; export each separately): every app context in it and its tenant-wide data (users, identity namespaces and entities, identity providers), or only the contexts you list in <code>contextScope</code>. Rows are written as gzipped NDJSON in the shape the API returns them, with your uploaded files and the text of documents created from text, in tar volumes, plus a <code>manifest.json</code> listing every file with its SHA-256. Version history is not exported. Sensitive field values are masked unless you set <code>revealSensitive</code>; an export that reveals them is recorded in the read-access log. Poll <code>GET /v1/admin/export/{id}</code> for the result. An export is not a point-in-time copy: rows written while it runs may or may not be in it. Exports are charged by size when they complete, and each download of a volume or the manifest as data-out, by the bytes it served. One tenant or context export runs at a time in each environment, and one subject export at a time per person; each kind has its own daily number for each environment, and every export a size limit, set by your plan; an export still running 2 days after it was accepted fails. With <code>scope: subject</code> it exports one person's data: every record, document and folder whose <code>userId</code> or <code>scopes</code> name the person, including rows they share with others, in every context or the ones you list, plus their identity row, a user's access profiles, and the ids of the rows that reference them. Configuration is not in a subject export. A person named only inside a field's value, not in <code>userId</code> or <code>scopes</code>, is not found. Optionally, <code>includeTypes</code> limits an export to the records and documents of the named record types; leave it out to export every type. Requires a root API key; a scoped credential is rejected with 403.
    */
   public ExportRequestResponse createExport(ExportRequest request, RequestOptions requestOptions) {
     return this.rawClient.createExport(request, requestOptions).body();
@@ -207,5 +211,78 @@ public class ComplianceClient {
   public SelfErasureResponse getSelfErasure(String id, GetSelfErasureRequest request,
       RequestOptions requestOptions) {
     return this.rawClient.getSelfErasure(id, request, requestOptions).body();
+  }
+
+  /**
+   * Returns links to the signed-in user's completed data export in this app: the manifest and each archive volume, valid for 5 minutes. Like starting the export, downloading it needs a fresh ID token proving the user just signed in (not the one that started the export), so an export cannot be collected with an API key alone; each download request needs its own. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public SelfExportResponse downloadSelfExport(String id, DownloadSelfExportRequest request) {
+    return this.rawClient.downloadSelfExport(id, request).body();
+  }
+
+  /**
+   * Returns links to the signed-in user's completed data export in this app: the manifest and each archive volume, valid for 5 minutes. Like starting the export, downloading it needs a fresh ID token proving the user just signed in (not the one that started the export), so an export cannot be collected with an API key alone; each download request needs its own. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public SelfExportResponse downloadSelfExport(String id, DownloadSelfExportRequest request,
+      RequestOptions requestOptions) {
+    return this.rawClient.downloadSelfExport(id, request, requestOptions).body();
+  }
+
+  /**
+   * Returns the signed-in user's most recent data export in this app, in any status, so the app can show its progress and offer the download. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public SelfExportResponse getLatestSelfExport() {
+    return this.rawClient.getLatestSelfExport().body();
+  }
+
+  /**
+   * Returns the signed-in user's most recent data export in this app, in any status, so the app can show its progress and offer the download. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public SelfExportResponse getLatestSelfExport(RequestOptions requestOptions) {
+    return this.rawClient.getLatestSelfExport(requestOptions).body();
+  }
+
+  /**
+   * Starts an export of the signed-in user's own data in this app: the records, documents and folders that deleting their account would remove from this app context, their profile and their access to this app. Data that account deletion would keep because it also belongs to someone else, and data the app leaves out of a person's export, is not included; the export then says that some data was withheld. Sensitive fields are included unless the app masks them (<code>selfExportMasksSensitive</code>). When the export is ready, the user is emailed at the verified email in the ID token, unless the app turned the email off (<code>selfExportReadyEmail: false</code> on the app context, or <code>readyEmail: false</code> in this request where the app context allows it; <code>readyNotice</code> <code>turned_off</code>); when the token carries no email, none is sent (<code>readyNotice</code> <code>no_address</code>). Without an email the app polls <code>GET /v1/me/export</code>. The user downloads it with <code>POST /v1/me/export/{id}/download</code> within 24 hours. One export per user per app every 24 hours. Requires the user's own scoped token, a fresh ID token proving they just signed in, and exporting turned on for this app (<code>allowSelfExport</code> on the app context). Optionally, <code>includeTypes</code> limits the export to the user's records and documents of the named types; folders and documents without a type are then left out. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
+   */
+  public SelfExportResponse requestSelfExport(SelfExportRequest request) {
+    return this.rawClient.requestSelfExport(request).body();
+  }
+
+  /**
+   * Starts an export of the signed-in user's own data in this app: the records, documents and folders that deleting their account would remove from this app context, their profile and their access to this app. Data that account deletion would keep because it also belongs to someone else, and data the app leaves out of a person's export, is not included; the export then says that some data was withheld. Sensitive fields are included unless the app masks them (<code>selfExportMasksSensitive</code>). When the export is ready, the user is emailed at the verified email in the ID token, unless the app turned the email off (<code>selfExportReadyEmail: false</code> on the app context, or <code>readyEmail: false</code> in this request where the app context allows it; <code>readyNotice</code> <code>turned_off</code>); when the token carries no email, none is sent (<code>readyNotice</code> <code>no_address</code>). Without an email the app polls <code>GET /v1/me/export</code>. The user downloads it with <code>POST /v1/me/export/{id}/download</code> within 24 hours. One export per user per app every 24 hours. Requires the user's own scoped token, a fresh ID token proving they just signed in, and exporting turned on for this app (<code>allowSelfExport</code> on the app context). Optionally, <code>includeTypes</code> limits the export to the user's records and documents of the named types; folders and documents without a type are then left out. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
+   */
+  public SelfExportResponse requestSelfExport(SelfExportRequest request,
+      RequestOptions requestOptions) {
+    return this.rawClient.requestSelfExport(request, requestOptions).body();
+  }
+
+  /**
+   * Returns one of the signed-in user's own data exports in this app, in any status. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public SelfExportResponse getSelfExport(String id) {
+    return this.rawClient.getSelfExport(id).body();
+  }
+
+  /**
+   * Returns one of the signed-in user's own data exports in this app, in any status. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public SelfExportResponse getSelfExport(String id, RequestOptions requestOptions) {
+    return this.rawClient.getSelfExport(id, requestOptions).body();
+  }
+
+  /**
+   * Returns one of the signed-in user's own data exports in this app, in any status. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public SelfExportResponse getSelfExport(String id, GetSelfExportRequest request) {
+    return this.rawClient.getSelfExport(id, request).body();
+  }
+
+  /**
+   * Returns one of the signed-in user's own data exports in this app, in any status. Carries no download links. Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token.
+   */
+  public SelfExportResponse getSelfExport(String id, GetSelfExportRequest request,
+      RequestOptions requestOptions) {
+    return this.rawClient.getSelfExport(id, request, requestOptions).body();
   }
 }

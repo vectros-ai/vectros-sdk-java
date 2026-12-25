@@ -101,7 +101,6 @@ public final class CachePricing {
 
     private CacheRates us;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -131,6 +130,14 @@ public final class CachePricing {
     @java.lang.Override
     public CachePricing build() {
       return new CachePricing(base, us, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("base") || key.equalsIgnoreCase("us")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

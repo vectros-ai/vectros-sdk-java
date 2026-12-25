@@ -167,7 +167,6 @@ public final class ContextDetail {
 
     private Optional<TenantInferenceSection> inference = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -323,6 +322,14 @@ public final class ContextDetail {
 
     public ContextDetail build() {
       return new ContextDetail(contextId, tenantId, tenantMode, credits, search, documents, records, history, inference, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("tenantId") || key.equalsIgnoreCase("tenantMode") || key.equalsIgnoreCase("credits") || key.equalsIgnoreCase("search") || key.equalsIgnoreCase("documents") || key.equalsIgnoreCase("records") || key.equalsIgnoreCase("history") || key.equalsIgnoreCase("inference")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

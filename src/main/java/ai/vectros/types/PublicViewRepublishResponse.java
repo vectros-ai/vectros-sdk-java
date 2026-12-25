@@ -212,7 +212,6 @@ public final class PublicViewRepublishResponse {
 
     private Optional<Long> finishedAt = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -422,6 +421,14 @@ public final class PublicViewRepublishResponse {
 
     public PublicViewRepublishResponse build() {
       return new PublicViewRepublishResponse(schemaId, publicViewVersion, status, written, removed, unchanged, oversize, unreadable, failureReason, startedAt, finishedAt, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("publicViewVersion") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("written") || key.equalsIgnoreCase("removed") || key.equalsIgnoreCase("unchanged") || key.equalsIgnoreCase("oversize") || key.equalsIgnoreCase("unreadable") || key.equalsIgnoreCase("failureReason") || key.equalsIgnoreCase("startedAt") || key.equalsIgnoreCase("finishedAt")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

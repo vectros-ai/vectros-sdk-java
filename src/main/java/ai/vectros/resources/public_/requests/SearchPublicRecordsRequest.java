@@ -16,8 +16,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import java.lang.Boolean;
 import java.lang.Integer;
-import java.lang.Long;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -65,9 +65,13 @@ public final class SearchPublicRecordsRequest {
 
   private final Optional<String> nearLon;
 
-  private final Optional<Long> nearRadius;
+  private final Optional<Integer> nearRadius;
 
   private final Optional<SearchPublicRecordsRequestUnlocated> unlocated;
+
+  private final Optional<Boolean> stemming;
+
+  private final Optional<Boolean> highlight;
 
   private final Map<String, Object> additionalProperties;
 
@@ -78,7 +82,8 @@ public final class SearchPublicRecordsRequest {
       Optional<SearchPublicRecordsRequestStopwords> stopwords, Optional<String> minSimilarity,
       Optional<String> minTextRelevance, Optional<String> publishedAfter,
       Optional<String> publishedBefore, Optional<String> nearLat, Optional<String> nearLon,
-      Optional<Long> nearRadius, Optional<SearchPublicRecordsRequestUnlocated> unlocated,
+      Optional<Integer> nearRadius, Optional<SearchPublicRecordsRequestUnlocated> unlocated,
+      Optional<Boolean> stemming, Optional<Boolean> highlight,
       Map<String, Object> additionalProperties) {
     this.k = k;
     this.type = type;
@@ -99,6 +104,8 @@ public final class SearchPublicRecordsRequest {
     this.nearLon = nearLon;
     this.nearRadius = nearRadius;
     this.unlocated = unlocated;
+    this.stemming = stemming;
+    this.highlight = highlight;
     this.additionalProperties = additionalProperties;
   }
 
@@ -242,7 +249,7 @@ public final class SearchPublicRecordsRequest {
    * @return The search radius in whole metres, 1 to 200000. Send with <code>near.lat</code> and <code>near.lon</code>.
    */
   @JsonProperty("near.radius")
-  public Optional<Long> getNearRadius() {
+  public Optional<Integer> getNearRadius() {
     return nearRadius;
   }
 
@@ -252,6 +259,22 @@ public final class SearchPublicRecordsRequest {
   @JsonProperty("unlocated")
   public Optional<SearchPublicRecordsRequestUnlocated> getUnlocated() {
     return unlocated;
+  }
+
+  /**
+   * @return <code>true</code> also matches other forms of the words of <code>q</code> (<code>dog</code> finds <code>dogs</code>), in records indexed with a stemmed copy; <code>false</code> matches them as written. Defaults to <code>true</code> in a <code>text</code> search and <code>false</code> in a <code>hybrid</code> one. Needs <code>q</code>; refused in a <code>semantic</code> search.
+   */
+  @JsonProperty("stemming")
+  public Optional<Boolean> getStemming() {
+    return stemming;
+  }
+
+  /**
+   * @return <code>true</code> adds <code>highlights</code> to each result: where the words of <code>q</code> appear in the result's public text fields, matched the way the search matched them. <code>false</code>, or left out, adds none. Needs <code>q</code>; refused in a <code>semantic</code> search.
+   */
+  @JsonProperty("highlight")
+  public Optional<Boolean> getHighlight() {
+    return highlight;
   }
 
   @java.lang.Override
@@ -266,12 +289,12 @@ public final class SearchPublicRecordsRequest {
   }
 
   private boolean equalTo(SearchPublicRecordsRequest other) {
-    return k.equals(other.k) && type.equals(other.type) && q.equals(other.q) && mode.equals(other.mode) && offset.equals(other.offset) && limit.equals(other.limit) && sortBy.equals(other.sortBy) && order.equals(other.order) && textMode.equals(other.textMode) && slop.equals(other.slop) && stopwords.equals(other.stopwords) && minSimilarity.equals(other.minSimilarity) && minTextRelevance.equals(other.minTextRelevance) && publishedAfter.equals(other.publishedAfter) && publishedBefore.equals(other.publishedBefore) && nearLat.equals(other.nearLat) && nearLon.equals(other.nearLon) && nearRadius.equals(other.nearRadius) && unlocated.equals(other.unlocated);
+    return k.equals(other.k) && type.equals(other.type) && q.equals(other.q) && mode.equals(other.mode) && offset.equals(other.offset) && limit.equals(other.limit) && sortBy.equals(other.sortBy) && order.equals(other.order) && textMode.equals(other.textMode) && slop.equals(other.slop) && stopwords.equals(other.stopwords) && minSimilarity.equals(other.minSimilarity) && minTextRelevance.equals(other.minTextRelevance) && publishedAfter.equals(other.publishedAfter) && publishedBefore.equals(other.publishedBefore) && nearLat.equals(other.nearLat) && nearLon.equals(other.nearLon) && nearRadius.equals(other.nearRadius) && unlocated.equals(other.unlocated) && stemming.equals(other.stemming) && highlight.equals(other.highlight);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.k, this.type, this.q, this.mode, this.offset, this.limit, this.sortBy, this.order, this.textMode, this.slop, this.stopwords, this.minSimilarity, this.minTextRelevance, this.publishedAfter, this.publishedBefore, this.nearLat, this.nearLon, this.nearRadius, this.unlocated);
+    return Objects.hash(this.k, this.type, this.q, this.mode, this.offset, this.limit, this.sortBy, this.order, this.textMode, this.slop, this.stopwords, this.minSimilarity, this.minTextRelevance, this.publishedAfter, this.publishedBefore, this.nearLat, this.nearLon, this.nearRadius, this.unlocated, this.stemming, this.highlight);
   }
 
   @java.lang.Override
@@ -414,9 +437,9 @@ public final class SearchPublicRecordsRequest {
     /**
      * <p>The search radius in whole metres, 1 to 200000. Send with <code>near.lat</code> and <code>near.lon</code>.</p>
      */
-    _FinalStage nearRadius(Optional<Long> nearRadius);
+    _FinalStage nearRadius(Optional<Integer> nearRadius);
 
-    _FinalStage nearRadius(Long nearRadius);
+    _FinalStage nearRadius(Integer nearRadius);
 
     /**
      * <p><code>include</code> keeps the records with no location in a search near a place, beside those within the radius. Send with <code>near.lat</code>, <code>near.lon</code>, <code>near.radius</code> and a <code>q</code>; with no <code>q</code> it is refused.</p>
@@ -424,6 +447,20 @@ public final class SearchPublicRecordsRequest {
     _FinalStage unlocated(Optional<SearchPublicRecordsRequestUnlocated> unlocated);
 
     _FinalStage unlocated(SearchPublicRecordsRequestUnlocated unlocated);
+
+    /**
+     * <p><code>true</code> also matches other forms of the words of <code>q</code> (<code>dog</code> finds <code>dogs</code>), in records indexed with a stemmed copy; <code>false</code> matches them as written. Defaults to <code>true</code> in a <code>text</code> search and <code>false</code> in a <code>hybrid</code> one. Needs <code>q</code>; refused in a <code>semantic</code> search.</p>
+     */
+    _FinalStage stemming(Optional<Boolean> stemming);
+
+    _FinalStage stemming(Boolean stemming);
+
+    /**
+     * <p><code>true</code> adds <code>highlights</code> to each result: where the words of <code>q</code> appear in the result's public text fields, matched the way the search matched them. <code>false</code>, or left out, adds none. Needs <code>q</code>; refused in a <code>semantic</code> search.</p>
+     */
+    _FinalStage highlight(Optional<Boolean> highlight);
+
+    _FinalStage highlight(Boolean highlight);
   }
 
   @JsonIgnoreProperties(
@@ -434,9 +471,13 @@ public final class SearchPublicRecordsRequest {
 
     private String type;
 
+    private Optional<Boolean> highlight = Optional.empty();
+
+    private Optional<Boolean> stemming = Optional.empty();
+
     private Optional<SearchPublicRecordsRequestUnlocated> unlocated = Optional.empty();
 
-    private Optional<Long> nearRadius = Optional.empty();
+    private Optional<Integer> nearRadius = Optional.empty();
 
     private Optional<String> nearLon = Optional.empty();
 
@@ -468,7 +509,6 @@ public final class SearchPublicRecordsRequest {
 
     private Optional<String> q = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -495,11 +535,12 @@ public final class SearchPublicRecordsRequest {
       nearLon(other.getNearLon());
       nearRadius(other.getNearRadius());
       unlocated(other.getUnlocated());
+      stemming(other.getStemming());
+      highlight(other.getHighlight());
       return this;
     }
 
     /**
-     * <p>A publishable app key of the type's app context.</p>
      * <p>A publishable app key of the type's app context.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -512,13 +553,58 @@ public final class SearchPublicRecordsRequest {
 
     /**
      * <p>The record type to search.</p>
-     * <p>The record type to search.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
     @JsonSetter("type")
     public _FinalStage type(@NotNull String type) {
       this.type = Objects.requireNonNull(type, "type must not be null");
+      return this;
+    }
+
+    /**
+     * <p><code>true</code> adds <code>highlights</code> to each result: where the words of <code>q</code> appear in the result's public text fields, matched the way the search matched them. <code>false</code>, or left out, adds none. Needs <code>q</code>; refused in a <code>semantic</code> search.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage highlight(Boolean highlight) {
+      this.highlight = Optional.ofNullable(highlight);
+      return this;
+    }
+
+    /**
+     * <p><code>true</code> adds <code>highlights</code> to each result: where the words of <code>q</code> appear in the result's public text fields, matched the way the search matched them. <code>false</code>, or left out, adds none. Needs <code>q</code>; refused in a <code>semantic</code> search.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "highlight",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage highlight(Optional<Boolean> highlight) {
+      this.highlight = highlight;
+      return this;
+    }
+
+    /**
+     * <p><code>true</code> also matches other forms of the words of <code>q</code> (<code>dog</code> finds <code>dogs</code>), in records indexed with a stemmed copy; <code>false</code> matches them as written. Defaults to <code>true</code> in a <code>text</code> search and <code>false</code> in a <code>hybrid</code> one. Needs <code>q</code>; refused in a <code>semantic</code> search.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage stemming(Boolean stemming) {
+      this.stemming = Optional.ofNullable(stemming);
+      return this;
+    }
+
+    /**
+     * <p><code>true</code> also matches other forms of the words of <code>q</code> (<code>dog</code> finds <code>dogs</code>), in records indexed with a stemmed copy; <code>false</code> matches them as written. Defaults to <code>true</code> in a <code>text</code> search and <code>false</code> in a <code>hybrid</code> one. Needs <code>q</code>; refused in a <code>semantic</code> search.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "stemming",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage stemming(Optional<Boolean> stemming) {
+      this.stemming = stemming;
       return this;
     }
 
@@ -550,7 +636,7 @@ public final class SearchPublicRecordsRequest {
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
-    public _FinalStage nearRadius(Long nearRadius) {
+    public _FinalStage nearRadius(Integer nearRadius) {
       this.nearRadius = Optional.ofNullable(nearRadius);
       return this;
     }
@@ -563,7 +649,7 @@ public final class SearchPublicRecordsRequest {
         value = "near.radius",
         nulls = Nulls.SKIP
     )
-    public _FinalStage nearRadius(Optional<Long> nearRadius) {
+    public _FinalStage nearRadius(Optional<Integer> nearRadius) {
       this.nearRadius = nearRadius;
       return this;
     }
@@ -915,7 +1001,15 @@ public final class SearchPublicRecordsRequest {
 
     @java.lang.Override
     public SearchPublicRecordsRequest build() {
-      return new SearchPublicRecordsRequest(k, type, q, mode, offset, limit, sortBy, order, textMode, slop, stopwords, minSimilarity, minTextRelevance, publishedAfter, publishedBefore, nearLat, nearLon, nearRadius, unlocated, additionalProperties);
+      return new SearchPublicRecordsRequest(k, type, q, mode, offset, limit, sortBy, order, textMode, slop, stopwords, minSimilarity, minTextRelevance, publishedAfter, publishedBefore, nearLat, nearLon, nearRadius, unlocated, stemming, highlight, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("k") || key.equalsIgnoreCase("type") || key.equalsIgnoreCase("q") || key.equalsIgnoreCase("mode") || key.equalsIgnoreCase("offset") || key.equalsIgnoreCase("limit") || key.equalsIgnoreCase("sortBy") || key.equalsIgnoreCase("order") || key.equalsIgnoreCase("textMode") || key.equalsIgnoreCase("slop") || key.equalsIgnoreCase("stopwords") || key.equalsIgnoreCase("minSimilarity") || key.equalsIgnoreCase("minTextRelevance") || key.equalsIgnoreCase("publishedAfter") || key.equalsIgnoreCase("publishedBefore") || key.equalsIgnoreCase("near.lat") || key.equalsIgnoreCase("near.lon") || key.equalsIgnoreCase("near.radius") || key.equalsIgnoreCase("unlocated") || key.equalsIgnoreCase("stemming") || key.equalsIgnoreCase("highlight")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

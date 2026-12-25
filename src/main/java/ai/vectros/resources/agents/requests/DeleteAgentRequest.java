@@ -14,7 +14,7 @@ import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.lang.Boolean;
-import java.lang.Long;
+import java.lang.Integer;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -29,13 +29,13 @@ import java.util.Optional;
 public final class DeleteAgentRequest {
   private final Optional<Boolean> purge;
 
-  private final Optional<Long> version;
+  private final Optional<Integer> version;
 
   private final Optional<String> contextId;
 
   private final Map<String, Object> additionalProperties;
 
-  private DeleteAgentRequest(Optional<Boolean> purge, Optional<Long> version,
+  private DeleteAgentRequest(Optional<Boolean> purge, Optional<Integer> version,
       Optional<String> contextId, Map<String, Object> additionalProperties) {
     this.purge = purge;
     this.version = version;
@@ -55,7 +55,7 @@ public final class DeleteAgentRequest {
    * @return With <code>purge=true</code>: erase only this version, which must not be the latest.
    */
   @JsonProperty("version")
-  public Optional<Long> getVersion() {
+  public Optional<Integer> getVersion() {
     return version;
   }
 
@@ -102,11 +102,10 @@ public final class DeleteAgentRequest {
   public static final class Builder {
     private Optional<Boolean> purge = Optional.empty();
 
-    private Optional<Long> version = Optional.empty();
+    private Optional<Integer> version = Optional.empty();
 
     private Optional<String> contextId = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -143,12 +142,12 @@ public final class DeleteAgentRequest {
         value = "version",
         nulls = Nulls.SKIP
     )
-    public Builder version(Optional<Long> version) {
+    public Builder version(Optional<Integer> version) {
       this.version = version;
       return this;
     }
 
-    public Builder version(Long version) {
+    public Builder version(Integer version) {
       this.version = Optional.ofNullable(version);
       return this;
     }
@@ -172,6 +171,14 @@ public final class DeleteAgentRequest {
 
     public DeleteAgentRequest build() {
       return new DeleteAgentRequest(purge, version, contextId, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("purge") || key.equalsIgnoreCase("version") || key.equalsIgnoreCase("contextId")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

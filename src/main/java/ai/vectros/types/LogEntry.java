@@ -89,7 +89,7 @@ public final class LogEntry {
   }
 
   /**
-   * @return Top-level resource the call targeted, derived from the request path — for example <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, or <code>export</code>. Rows may also carry values that are not filterable via the <code>resource</code> query parameter, and <code>clients</code>/<code>orgs</code> appear on rows written before those identity surfaces were folded into <code>entities</code>.
+   * @return Top-level resource the call targeted, derived from the request path — for example <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, or <code>export</code>. Rows may also carry values that are not filterable via the <code>resource</code> query parameter.
    */
   @JsonProperty("resource")
   public String getResource() {
@@ -97,7 +97,7 @@ public final class LogEntry {
   }
 
   /**
-   * @return The app context the request operated under — the context partition the credential carried. <code>*</code> for a root/cross-context caller. Null for older log lines or for entry points that are not context-scoped.
+   * @return The app context the request operated under — the context partition the credential carried. <code>*</code> for a root/cross-context caller. Null when the call was not made within an app context.
    */
   @JsonIgnore
   public Optional<String> getContextId() {
@@ -165,7 +165,7 @@ public final class LogEntry {
   }
 
   /**
-   * @return A JSON-encoded record of who delegated the credential that made this call, present only when the request was made under a key minted via the <code>delegate-mint</code> capability (see <code>POST /v1/admin/keys/scoped</code>). Null for the overwhelming majority of calls, which carry no delegation.
+   * @return A JSON-encoded record of who delegated the credential that made this call. Present when the call was made with a scoped API key that was created for another principal (by a root API key, in the Developer Portal, or with the <code>delegate-mint</code> capability) or by a scoped token, or with a key that such a key created for its own principal. Null otherwise.
    */
   @JsonIgnore
   public Optional<String> getDelegationChain() {
@@ -267,7 +267,7 @@ public final class LogEntry {
 
   public interface ResourceStage {
     /**
-     * <p>Top-level resource the call targeted, derived from the request path — for example <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, or <code>export</code>. Rows may also carry values that are not filterable via the <code>resource</code> query parameter, and <code>clients</code>/<code>orgs</code> appear on rows written before those identity surfaces were folded into <code>entities</code>.</p>
+     * <p>Top-level resource the call targeted, derived from the request path — for example <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, or <code>export</code>. Rows may also carry values that are not filterable via the <code>resource</code> query parameter.</p>
      */
     StatusStage resource(@NotNull String resource);
   }
@@ -287,7 +287,7 @@ public final class LogEntry {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>The app context the request operated under — the context partition the credential carried. <code>*</code> for a root/cross-context caller. Null for older log lines or for entry points that are not context-scoped.</p>
+     * <p>The app context the request operated under — the context partition the credential carried. <code>*</code> for a root/cross-context caller. Null when the call was not made within an app context.</p>
      */
     _FinalStage contextId(Optional<String> contextId);
 
@@ -337,7 +337,7 @@ public final class LogEntry {
     _FinalStage errorCode(Nullable<String> errorCode);
 
     /**
-     * <p>A JSON-encoded record of who delegated the credential that made this call, present only when the request was made under a key minted via the <code>delegate-mint</code> capability (see <code>POST /v1/admin/keys/scoped</code>). Null for the overwhelming majority of calls, which carry no delegation.</p>
+     * <p>A JSON-encoded record of who delegated the credential that made this call. Present when the call was made with a scoped API key that was created for another principal (by a root API key, in the Developer Portal, or with the <code>delegate-mint</code> capability) or by a scoped token, or with a key that such a key created for its own principal. Null otherwise.</p>
      */
     _FinalStage delegationChain(Optional<String> delegationChain);
 
@@ -372,7 +372,6 @@ public final class LogEntry {
 
     private Optional<String> contextId = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -396,7 +395,6 @@ public final class LogEntry {
 
     /**
      * <p>When the API call completed (ISO-8601 UTC).</p>
-     * <p>When the API call completed (ISO-8601 UTC).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -408,7 +406,6 @@ public final class LogEntry {
 
     /**
      * <p>HTTP method of the request.</p>
-     * <p>HTTP method of the request.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -419,8 +416,7 @@ public final class LogEntry {
     }
 
     /**
-     * <p>Top-level resource the call targeted, derived from the request path — for example <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, or <code>export</code>. Rows may also carry values that are not filterable via the <code>resource</code> query parameter, and <code>clients</code>/<code>orgs</code> appear on rows written before those identity surfaces were folded into <code>entities</code>.</p>
-     * <p>Top-level resource the call targeted, derived from the request path — for example <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, or <code>export</code>. Rows may also carry values that are not filterable via the <code>resource</code> query parameter, and <code>clients</code>/<code>orgs</code> appear on rows written before those identity surfaces were folded into <code>entities</code>.</p>
+     * <p>Top-level resource the call targeted, derived from the request path — for example <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, or <code>export</code>. Rows may also carry values that are not filterable via the <code>resource</code> query parameter.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -432,7 +428,6 @@ public final class LogEntry {
 
     /**
      * <p>HTTP response status code.</p>
-     * <p>HTTP response status code.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -443,7 +438,7 @@ public final class LogEntry {
     }
 
     /**
-     * <p>A JSON-encoded record of who delegated the credential that made this call, present only when the request was made under a key minted via the <code>delegate-mint</code> capability (see <code>POST /v1/admin/keys/scoped</code>). Null for the overwhelming majority of calls, which carry no delegation.</p>
+     * <p>A JSON-encoded record of who delegated the credential that made this call. Present when the call was made with a scoped API key that was created for another principal (by a root API key, in the Developer Portal, or with the <code>delegate-mint</code> capability) or by a scoped token, or with a key that such a key created for its own principal. Null otherwise.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -461,7 +456,7 @@ public final class LogEntry {
     }
 
     /**
-     * <p>A JSON-encoded record of who delegated the credential that made this call, present only when the request was made under a key minted via the <code>delegate-mint</code> capability (see <code>POST /v1/admin/keys/scoped</code>). Null for the overwhelming majority of calls, which carry no delegation.</p>
+     * <p>A JSON-encoded record of who delegated the credential that made this call. Present when the call was made with a scoped API key that was created for another principal (by a root API key, in the Developer Portal, or with the <code>delegate-mint</code> capability) or by a scoped token, or with a key that such a key created for its own principal. Null otherwise.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -471,7 +466,7 @@ public final class LogEntry {
     }
 
     /**
-     * <p>A JSON-encoded record of who delegated the credential that made this call, present only when the request was made under a key minted via the <code>delegate-mint</code> capability (see <code>POST /v1/admin/keys/scoped</code>). Null for the overwhelming majority of calls, which carry no delegation.</p>
+     * <p>A JSON-encoded record of who delegated the credential that made this call. Present when the call was made with a scoped API key that was created for another principal (by a root API key, in the Developer Portal, or with the <code>delegate-mint</code> capability) or by a scoped token, or with a key that such a key created for its own principal. Null otherwise.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -653,7 +648,7 @@ public final class LogEntry {
     }
 
     /**
-     * <p>The app context the request operated under — the context partition the credential carried. <code>*</code> for a root/cross-context caller. Null for older log lines or for entry points that are not context-scoped.</p>
+     * <p>The app context the request operated under — the context partition the credential carried. <code>*</code> for a root/cross-context caller. Null when the call was not made within an app context.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -671,7 +666,7 @@ public final class LogEntry {
     }
 
     /**
-     * <p>The app context the request operated under — the context partition the credential carried. <code>*</code> for a root/cross-context caller. Null for older log lines or for entry points that are not context-scoped.</p>
+     * <p>The app context the request operated under — the context partition the credential carried. <code>*</code> for a root/cross-context caller. Null when the call was not made within an app context.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -681,7 +676,7 @@ public final class LogEntry {
     }
 
     /**
-     * <p>The app context the request operated under — the context partition the credential carried. <code>*</code> for a root/cross-context caller. Null for older log lines or for entry points that are not context-scoped.</p>
+     * <p>The app context the request operated under — the context partition the credential carried. <code>*</code> for a root/cross-context caller. Null when the call was not made within an app context.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -696,6 +691,14 @@ public final class LogEntry {
     @java.lang.Override
     public LogEntry build() {
       return new LogEntry(timestamp, method, resource, contextId, status, keyId, durationMs, path, requestId, errorCode, delegationChain, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("timestamp") || key.equalsIgnoreCase("method") || key.equalsIgnoreCase("resource") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("keyId") || key.equalsIgnoreCase("durationMs") || key.equalsIgnoreCase("path") || key.equalsIgnoreCase("requestId") || key.equalsIgnoreCase("errorCode") || key.equalsIgnoreCase("delegationChain")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

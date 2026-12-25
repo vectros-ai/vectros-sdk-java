@@ -147,7 +147,6 @@ public final class DataOut {
 
     private Optional<Long> overageCreditsMilli = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -262,6 +261,14 @@ public final class DataOut {
 
     public DataOut build() {
       return new DataOut(bytes, freeBytes, overageBytes, overageCredits, overageCreditsMilli, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("bytes") || key.equalsIgnoreCase("freeBytes") || key.equalsIgnoreCase("overageBytes") || key.equalsIgnoreCase("overageCredits") || key.equalsIgnoreCase("overageCreditsMilli")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

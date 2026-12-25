@@ -37,8 +37,6 @@ public final class PublicViewDef {
 
   private final Optional<PublicViewWindowStateDef> windowState;
 
-  private final Optional<List<String>> ownedBy;
-
   private final Optional<PublishWhenDef> publishWhen;
 
   private final Optional<List<String>> search;
@@ -53,15 +51,13 @@ public final class PublicViewDef {
 
   private PublicViewDef(Optional<String> mode, Optional<List<String>> fields,
       Optional<Long> publicViewVersion, Optional<PublicViewWindowStateDef> windowState,
-      Optional<List<String>> ownedBy, Optional<PublishWhenDef> publishWhen,
-      Optional<List<String>> search, Optional<Map<String, Object>> geoPrecision,
-      Optional<Integer> cacheSeconds, Optional<Boolean> purgeListsOnChange,
-      Map<String, Object> additionalProperties) {
+      Optional<PublishWhenDef> publishWhen, Optional<List<String>> search,
+      Optional<Map<String, Object>> geoPrecision, Optional<Integer> cacheSeconds,
+      Optional<Boolean> purgeListsOnChange, Map<String, Object> additionalProperties) {
     this.mode = mode;
     this.fields = fields;
     this.publicViewVersion = publicViewVersion;
     this.windowState = windowState;
-    this.ownedBy = ownedBy;
     this.publishWhen = publishWhen;
     this.search = search;
     this.geoPrecision = geoPrecision;
@@ -99,14 +95,6 @@ public final class PublicViewDef {
     return windowState;
   }
 
-  /**
-   * @return Ownership dimensions that own each record: <code>userId</code> or <code>scope:&lt;namespace&gt;</code> (an entity-backed namespace; at most two). Every record must carry a value for each, and a subject erasure of any of them deletes the record.
-   */
-  @JsonProperty("ownedBy")
-  public Optional<List<String>> getOwnedBy() {
-    return ownedBy;
-  }
-
   @JsonProperty("publishWhen")
   public Optional<PublishWhenDef> getPublishWhen() {
     return publishWhen;
@@ -137,7 +125,7 @@ public final class PublicViewDef {
   }
 
   /**
-   * @return Optional, default false: also purge a published record's cached answers when it changes while it stays public, not only when it is taken down. These change purges are charged to the public budget and capped at 30 paths an hour for each <code>ownedBy</code> owner and 300 an hour for each tenant (the live and the test environment count separately); a take-down is never capped; past the cap, or once the budget is spent, a change shows when its cached copy expires.
+   * @return Optional, default false: also purge a published record's cached answers when it changes while it stays public, not only when it is taken down. These change purges are charged to the public budget and capped at 30 paths an hour for each <code>erasedWith</code> owner and 300 an hour for each tenant (the live and the test environment count separately); a take-down is never capped; past the cap, or once the budget is spent, a change shows when its cached copy expires.
    */
   @JsonProperty("purgeListsOnChange")
   public Optional<Boolean> getPurgeListsOnChange() {
@@ -156,12 +144,12 @@ public final class PublicViewDef {
   }
 
   private boolean equalTo(PublicViewDef other) {
-    return mode.equals(other.mode) && fields.equals(other.fields) && publicViewVersion.equals(other.publicViewVersion) && windowState.equals(other.windowState) && ownedBy.equals(other.ownedBy) && publishWhen.equals(other.publishWhen) && search.equals(other.search) && geoPrecision.equals(other.geoPrecision) && cacheSeconds.equals(other.cacheSeconds) && purgeListsOnChange.equals(other.purgeListsOnChange);
+    return mode.equals(other.mode) && fields.equals(other.fields) && publicViewVersion.equals(other.publicViewVersion) && windowState.equals(other.windowState) && publishWhen.equals(other.publishWhen) && search.equals(other.search) && geoPrecision.equals(other.geoPrecision) && cacheSeconds.equals(other.cacheSeconds) && purgeListsOnChange.equals(other.purgeListsOnChange);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.mode, this.fields, this.publicViewVersion, this.windowState, this.ownedBy, this.publishWhen, this.search, this.geoPrecision, this.cacheSeconds, this.purgeListsOnChange);
+    return Objects.hash(this.mode, this.fields, this.publicViewVersion, this.windowState, this.publishWhen, this.search, this.geoPrecision, this.cacheSeconds, this.purgeListsOnChange);
   }
 
   @java.lang.Override
@@ -185,8 +173,6 @@ public final class PublicViewDef {
 
     private Optional<PublicViewWindowStateDef> windowState = Optional.empty();
 
-    private Optional<List<String>> ownedBy = Optional.empty();
-
     private Optional<PublishWhenDef> publishWhen = Optional.empty();
 
     private Optional<List<String>> search = Optional.empty();
@@ -197,7 +183,6 @@ public final class PublicViewDef {
 
     private Optional<Boolean> purgeListsOnChange = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -208,7 +193,6 @@ public final class PublicViewDef {
       fields(other.getFields());
       publicViewVersion(other.getPublicViewVersion());
       windowState(other.getWindowState());
-      ownedBy(other.getOwnedBy());
       publishWhen(other.getPublishWhen());
       search(other.getSearch());
       geoPrecision(other.getGeoPrecision());
@@ -282,23 +266,6 @@ public final class PublicViewDef {
       return this;
     }
 
-    /**
-     * <p>Ownership dimensions that own each record: <code>userId</code> or <code>scope:&lt;namespace&gt;</code> (an entity-backed namespace; at most two). Every record must carry a value for each, and a subject erasure of any of them deletes the record.</p>
-     */
-    @JsonSetter(
-        value = "ownedBy",
-        nulls = Nulls.SKIP
-    )
-    public Builder ownedBy(Optional<List<String>> ownedBy) {
-      this.ownedBy = ownedBy;
-      return this;
-    }
-
-    public Builder ownedBy(List<String> ownedBy) {
-      this.ownedBy = Optional.ofNullable(ownedBy);
-      return this;
-    }
-
     @JsonSetter(
         value = "publishWhen",
         nulls = Nulls.SKIP
@@ -365,7 +332,7 @@ public final class PublicViewDef {
     }
 
     /**
-     * <p>Optional, default false: also purge a published record's cached answers when it changes while it stays public, not only when it is taken down. These change purges are charged to the public budget and capped at 30 paths an hour for each <code>ownedBy</code> owner and 300 an hour for each tenant (the live and the test environment count separately); a take-down is never capped; past the cap, or once the budget is spent, a change shows when its cached copy expires.</p>
+     * <p>Optional, default false: also purge a published record's cached answers when it changes while it stays public, not only when it is taken down. These change purges are charged to the public budget and capped at 30 paths an hour for each <code>erasedWith</code> owner and 300 an hour for each tenant (the live and the test environment count separately); a take-down is never capped; past the cap, or once the budget is spent, a change shows when its cached copy expires.</p>
      */
     @JsonSetter(
         value = "purgeListsOnChange",
@@ -382,7 +349,15 @@ public final class PublicViewDef {
     }
 
     public PublicViewDef build() {
-      return new PublicViewDef(mode, fields, publicViewVersion, windowState, ownedBy, publishWhen, search, geoPrecision, cacheSeconds, purgeListsOnChange, additionalProperties);
+      return new PublicViewDef(mode, fields, publicViewVersion, windowState, publishWhen, search, geoPrecision, cacheSeconds, purgeListsOnChange, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("mode") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("publicViewVersion") || key.equalsIgnoreCase("windowState") || key.equalsIgnoreCase("publishWhen") || key.equalsIgnoreCase("search") || key.equalsIgnoreCase("geoPrecision") || key.equalsIgnoreCase("cacheSeconds") || key.equalsIgnoreCase("purgeListsOnChange")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

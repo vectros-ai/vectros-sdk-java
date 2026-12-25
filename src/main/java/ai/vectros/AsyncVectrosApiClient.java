@@ -9,6 +9,7 @@ import ai.vectros.core.Suppliers;
 import ai.vectros.resources.agents.AsyncAgentsClient;
 import ai.vectros.resources.auth.AsyncAuthClient;
 import ai.vectros.resources.compliance.AsyncComplianceClient;
+import ai.vectros.resources.connectors.AsyncConnectorsClient;
 import ai.vectros.resources.documents.AsyncDocumentsClient;
 import ai.vectros.resources.folders.AsyncFoldersClient;
 import ai.vectros.resources.identity.AsyncIdentityClient;
@@ -19,14 +20,18 @@ import ai.vectros.resources.schemas.AsyncSchemasClient;
 import ai.vectros.resources.scripts.AsyncScriptsClient;
 import ai.vectros.resources.search.AsyncSearchClient;
 import ai.vectros.resources.triggers.AsyncTriggersClient;
+import java.lang.AutoCloseable;
+import java.lang.Override;
 import java.util.function.Supplier;
 
-public class AsyncVectrosApiClient {
+public class AsyncVectrosApiClient implements AutoCloseable {
   protected final ClientOptions clientOptions;
 
   protected final Supplier<AsyncAuthClient> authClient;
 
   protected final Supplier<AsyncAgentsClient> agentsClient;
+
+  protected final Supplier<AsyncConnectorsClient> connectorsClient;
 
   protected final Supplier<AsyncDocumentsClient> documentsClient;
 
@@ -54,6 +59,7 @@ public class AsyncVectrosApiClient {
     this.clientOptions = clientOptions;
     this.authClient = Suppliers.memoize(() -> new AsyncAuthClient(clientOptions));
     this.agentsClient = Suppliers.memoize(() -> new AsyncAgentsClient(clientOptions));
+    this.connectorsClient = Suppliers.memoize(() -> new AsyncConnectorsClient(clientOptions));
     this.documentsClient = Suppliers.memoize(() -> new AsyncDocumentsClient(clientOptions));
     this.identityClient = Suppliers.memoize(() -> new AsyncIdentityClient(clientOptions));
     this.complianceClient = Suppliers.memoize(() -> new AsyncComplianceClient(clientOptions));
@@ -73,6 +79,10 @@ public class AsyncVectrosApiClient {
 
   public AsyncAgentsClient agents() {
     return this.agentsClient.get();
+  }
+
+  public AsyncConnectorsClient connectors() {
+    return this.connectorsClient.get();
   }
 
   public AsyncDocumentsClient documents() {
@@ -117,6 +127,16 @@ public class AsyncVectrosApiClient {
 
   public AsyncTriggersClient triggers() {
     return this.triggersClient.get();
+  }
+
+  /**
+   * Releases resources owned by this client: any WebSocket clients still connected through
+   * it are disconnected first, then the SDK-owned HTTP client is shut down. See
+   * {@code ClientOptions.close()} for what is and is not released.
+   */
+  @Override
+  public void close() {
+    this.clientOptions.close();
   }
 
   public static AsyncVectrosApiClientBuilder builder() {

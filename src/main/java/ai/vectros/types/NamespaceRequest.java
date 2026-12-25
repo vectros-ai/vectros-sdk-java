@@ -188,7 +188,6 @@ public final class NamespaceRequest {
 
     private Optional<List<String>> membershipLevels = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -362,6 +361,14 @@ public final class NamespaceRequest {
 
     public NamespaceRequest build() {
       return new NamespaceRequest(namespace, entityBacked, defaultSchemaId, specificityRank, membershipRecordType, membershipTargetField, membershipContextId, membershipLevelField, membershipLevels, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("namespace") || key.equalsIgnoreCase("entityBacked") || key.equalsIgnoreCase("defaultSchemaId") || key.equalsIgnoreCase("specificityRank") || key.equalsIgnoreCase("membershipRecordType") || key.equalsIgnoreCase("membershipTargetField") || key.equalsIgnoreCase("membershipContextId") || key.equalsIgnoreCase("membershipLevelField") || key.equalsIgnoreCase("membershipLevels")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

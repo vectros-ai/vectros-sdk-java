@@ -114,7 +114,6 @@ public final class ChatMessage {
 
     private String content;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -129,7 +128,6 @@ public final class ChatMessage {
 
     /**
      * <p>The role of this message. <code>system</code> is extracted and used as the system prompt; <code>user</code> and <code>assistant</code> are sent as conversation turns.</p>
-     * <p>The role of this message. <code>system</code> is extracted and used as the system prompt; <code>user</code> and <code>assistant</code> are sent as conversation turns.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -140,7 +138,6 @@ public final class ChatMessage {
     }
 
     /**
-     * <p>The text content of the message.</p>
      * <p>The text content of the message.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -154,6 +151,14 @@ public final class ChatMessage {
     @java.lang.Override
     public ChatMessage build() {
       return new ChatMessage(role, content, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("role") || key.equalsIgnoreCase("content")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

@@ -128,7 +128,7 @@ public final class TriggerRuleResponse {
   }
 
   /**
-   * @return The record fields this rule projects into its script's <code>input.record</code> (and <code>input.previous</code> on UPDATE), in declared order. An empty list projects the record's identity only. Null only on a rule declared before this field existed, which projects nothing.
+   * @return The record fields this rule projects into its script's <code>input.record</code> (and <code>input.previous</code> on UPDATE), in declared order. An empty list projects the record's identity only. Null when the rule declares no list; it then projects nothing.
    */
   @JsonProperty("fields")
   public Optional<List<String>> getFields() {
@@ -136,7 +136,7 @@ public final class TriggerRuleResponse {
   }
 
   /**
-   * @return The TYPE_SERVICE principal id minted for this trigger, or null if not yet set.
+   * @return The id of the service principal minted for this trigger, or null if not yet set.
    */
   @JsonProperty("principalId")
   public Optional<String> getPrincipalId() {
@@ -234,7 +234,6 @@ public final class TriggerRuleResponse {
 
     private Optional<String> updatedAt = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -371,7 +370,7 @@ public final class TriggerRuleResponse {
     }
 
     /**
-     * <p>The record fields this rule projects into its script's <code>input.record</code> (and <code>input.previous</code> on UPDATE), in declared order. An empty list projects the record's identity only. Null only on a rule declared before this field existed, which projects nothing.</p>
+     * <p>The record fields this rule projects into its script's <code>input.record</code> (and <code>input.previous</code> on UPDATE), in declared order. An empty list projects the record's identity only. Null when the rule declares no list; it then projects nothing.</p>
      */
     @JsonSetter(
         value = "fields",
@@ -388,7 +387,7 @@ public final class TriggerRuleResponse {
     }
 
     /**
-     * <p>The TYPE_SERVICE principal id minted for this trigger, or null if not yet set.</p>
+     * <p>The id of the service principal minted for this trigger, or null if not yet set.</p>
      */
     @JsonSetter(
         value = "principalId",
@@ -474,6 +473,14 @@ public final class TriggerRuleResponse {
 
     public TriggerRuleResponse build() {
       return new TriggerRuleResponse(id, name, firingSource, scriptRef, roleIds, scopes, manifest, fields, principalId, provisionedBy, created, createdAt, updatedAt, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("firingSource") || key.equalsIgnoreCase("scriptRef") || key.equalsIgnoreCase("roleIds") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("manifest") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("principalId") || key.equalsIgnoreCase("provisionedBy") || key.equalsIgnoreCase("created") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("updatedAt")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -79,7 +79,6 @@ public final class WritePolicyOperation {
   public static final class Builder {
     private List<WritePolicyEntry> via = new ArrayList<>();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -119,6 +118,14 @@ public final class WritePolicyOperation {
 
     public WritePolicyOperation build() {
       return new WritePolicyOperation(via, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("via")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

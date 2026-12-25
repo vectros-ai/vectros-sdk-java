@@ -25,14 +25,14 @@ import java.util.Optional;
     builder = DeletionCertificateInitiator.Builder.class
 )
 public final class DeletionCertificateInitiator {
-  private final Optional<DeletionCertificateInitiatorType> type;
+  private final Optional<String> type;
 
   private final Optional<String> id;
 
   private final Map<String, Object> additionalProperties;
 
-  private DeletionCertificateInitiator(Optional<DeletionCertificateInitiatorType> type,
-      Optional<String> id, Map<String, Object> additionalProperties) {
+  private DeletionCertificateInitiator(Optional<String> type, Optional<String> id,
+      Map<String, Object> additionalProperties) {
     this.type = type;
     this.id = id;
     this.additionalProperties = additionalProperties;
@@ -42,7 +42,7 @@ public final class DeletionCertificateInitiator {
    * @return <code>operator</code>, <code>api_key</code> or <code>user</code>.
    */
   @JsonProperty("type")
-  public Optional<DeletionCertificateInitiatorType> getType() {
+  public Optional<String> getType() {
     return type;
   }
 
@@ -87,11 +87,10 @@ public final class DeletionCertificateInitiator {
       ignoreUnknown = true
   )
   public static final class Builder {
-    private Optional<DeletionCertificateInitiatorType> type = Optional.empty();
+    private Optional<String> type = Optional.empty();
 
     private Optional<String> id = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -110,12 +109,12 @@ public final class DeletionCertificateInitiator {
         value = "type",
         nulls = Nulls.SKIP
     )
-    public Builder type(Optional<DeletionCertificateInitiatorType> type) {
+    public Builder type(Optional<String> type) {
       this.type = type;
       return this;
     }
 
-    public Builder type(DeletionCertificateInitiatorType type) {
+    public Builder type(String type) {
       this.type = Optional.ofNullable(type);
       return this;
     }
@@ -139,6 +138,14 @@ public final class DeletionCertificateInitiator {
 
     public DeletionCertificateInitiator build() {
       return new DeletionCertificateInitiator(type, id, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("type") || key.equalsIgnoreCase("id")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

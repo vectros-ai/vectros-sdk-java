@@ -14,7 +14,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import java.lang.Long;
+import java.lang.Boolean;
+import java.lang.Integer;
 import java.lang.Object;
 import java.lang.String;
 import java.util.Collections;
@@ -50,9 +51,9 @@ public final class LookupRecordsRequest {
 
   private final Optional<String> startFrom;
 
-  private final Optional<Long> limit;
+  private final Optional<Integer> limit;
 
-  private final Optional<String> includePayload;
+  private final Optional<Boolean> includePayload;
 
   private final Optional<LookupRecordsRequestOrder> order;
 
@@ -61,7 +62,7 @@ public final class LookupRecordsRequest {
   private LookupRecordsRequest(Optional<List<String>> values, String type, String field,
       Optional<String> value, Optional<String> from, Optional<String> to, Optional<String> prefix,
       Optional<String> sortFrom, Optional<String> sortTo, Optional<String> startFrom,
-      Optional<Long> limit, Optional<String> includePayload,
+      Optional<Integer> limit, Optional<Boolean> includePayload,
       Optional<LookupRecordsRequestOrder> order, Map<String, Object> additionalProperties) {
     this.values = values;
     this.type = type;
@@ -164,7 +165,7 @@ public final class LookupRecordsRequest {
    * @return Maximum number of records to return per page. Allowed range 1–100; defaults to 20.
    */
   @JsonProperty("limit")
-  public Optional<Long> getLimit() {
+  public Optional<Integer> getLimit() {
     return limit;
   }
 
@@ -172,7 +173,7 @@ public final class LookupRecordsRequest {
    * @return Set to <code>true</code> to include each record's full payload, rehydrating any payloads stored externally (capped per page). Defaults to <code>false</code>, which returns only the indexed projection.
    */
   @JsonProperty("includePayload")
-  public Optional<String> getIncludePayload() {
+  public Optional<Boolean> getIncludePayload() {
     return includePayload;
   }
 
@@ -298,16 +299,16 @@ public final class LookupRecordsRequest {
     /**
      * <p>Maximum number of records to return per page. Allowed range 1–100; defaults to 20.</p>
      */
-    _FinalStage limit(Optional<Long> limit);
+    _FinalStage limit(Optional<Integer> limit);
 
-    _FinalStage limit(Long limit);
+    _FinalStage limit(Integer limit);
 
     /**
      * <p>Set to <code>true</code> to include each record's full payload, rehydrating any payloads stored externally (capped per page). Defaults to <code>false</code>, which returns only the indexed projection.</p>
      */
-    _FinalStage includePayload(Optional<String> includePayload);
+    _FinalStage includePayload(Optional<Boolean> includePayload);
 
-    _FinalStage includePayload(String includePayload);
+    _FinalStage includePayload(Boolean includePayload);
 
     /**
      * <p>Sort direction: by the field's value for a range or prefix lookup, by the lookup's sort key for an exact-match lookup (by record key on a <code>rangeEnabled</code> field). <code>asc</code> (the default) or <code>desc</code>.</p>
@@ -327,9 +328,9 @@ public final class LookupRecordsRequest {
 
     private Optional<LookupRecordsRequestOrder> order = Optional.empty();
 
-    private Optional<String> includePayload = Optional.empty();
+    private Optional<Boolean> includePayload = Optional.empty();
 
-    private Optional<Long> limit = Optional.empty();
+    private Optional<Integer> limit = Optional.empty();
 
     private Optional<String> startFrom = Optional.empty();
 
@@ -347,7 +348,6 @@ public final class LookupRecordsRequest {
 
     private Optional<List<String>> values = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -373,7 +373,6 @@ public final class LookupRecordsRequest {
 
     /**
      * <p>The record type to look up, e.g. <code>intake_form</code>.</p>
-     * <p>The record type to look up, e.g. <code>intake_form</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -384,7 +383,6 @@ public final class LookupRecordsRequest {
     }
 
     /**
-     * <p>The name of the lookup field to match on, as declared on the type's schema.</p>
      * <p>The name of the lookup field to match on, as declared on the type's schema.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -423,7 +421,7 @@ public final class LookupRecordsRequest {
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
-    public _FinalStage includePayload(String includePayload) {
+    public _FinalStage includePayload(Boolean includePayload) {
       this.includePayload = Optional.ofNullable(includePayload);
       return this;
     }
@@ -436,7 +434,7 @@ public final class LookupRecordsRequest {
         value = "includePayload",
         nulls = Nulls.SKIP
     )
-    public _FinalStage includePayload(Optional<String> includePayload) {
+    public _FinalStage includePayload(Optional<Boolean> includePayload) {
       this.includePayload = includePayload;
       return this;
     }
@@ -446,7 +444,7 @@ public final class LookupRecordsRequest {
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
-    public _FinalStage limit(Long limit) {
+    public _FinalStage limit(Integer limit) {
       this.limit = Optional.ofNullable(limit);
       return this;
     }
@@ -459,7 +457,7 @@ public final class LookupRecordsRequest {
         value = "limit",
         nulls = Nulls.SKIP
     )
-    public _FinalStage limit(Optional<Long> limit) {
+    public _FinalStage limit(Optional<Integer> limit) {
       this.limit = limit;
       return this;
     }
@@ -659,6 +657,14 @@ public final class LookupRecordsRequest {
     @java.lang.Override
     public LookupRecordsRequest build() {
       return new LookupRecordsRequest(values, type, field, value, from, to, prefix, sortFrom, sortTo, startFrom, limit, includePayload, order, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("values") || key.equalsIgnoreCase("type") || key.equalsIgnoreCase("field") || key.equalsIgnoreCase("value") || key.equalsIgnoreCase("from") || key.equalsIgnoreCase("to") || key.equalsIgnoreCase("prefix") || key.equalsIgnoreCase("sortFrom") || key.equalsIgnoreCase("sortTo") || key.equalsIgnoreCase("startFrom") || key.equalsIgnoreCase("limit") || key.equalsIgnoreCase("includePayload") || key.equalsIgnoreCase("order")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

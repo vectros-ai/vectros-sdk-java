@@ -16,7 +16,6 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.lang.Double;
 import java.lang.Object;
 import java.lang.String;
-import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -50,15 +49,15 @@ public final class RagSearchResult {
 
   private final Optional<Map<String, Object>> metadata;
 
-  private final Optional<OffsetDateTime> createdAt;
+  private final Optional<String> createdAt;
 
   private final Map<String, Object> additionalProperties;
 
   private RagSearchResult(String documentId, Optional<String> externalId, double score,
       Optional<Double> textScore, Optional<Double> semanticScore, Optional<String> chunkText,
       Optional<String> contextText, Optional<String> snippet, Optional<String> sourceType,
-      Optional<String> typeName, Optional<Map<String, Object>> metadata,
-      Optional<OffsetDateTime> createdAt, Map<String, Object> additionalProperties) {
+      Optional<String> typeName, Optional<Map<String, Object>> metadata, Optional<String> createdAt,
+      Map<String, Object> additionalProperties) {
     this.documentId = documentId;
     this.externalId = externalId;
     this.score = score;
@@ -83,7 +82,7 @@ public final class RagSearchResult {
   }
 
   /**
-   * @return The externalId you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when it was indexed before this field existed and hasn't been updated or reindexed since.
+   * @return The externalId you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when its search entry does not hold it yet; updating or reindexing the item adds it.
    */
   @JsonProperty("externalId")
   public Optional<String> getExternalId() {
@@ -91,7 +90,7 @@ public final class RagSearchResult {
   }
 
   /**
-   * @return Higher is more relevant, but the SCALE depends on the search <code>mode</code>. In HYBRID mode this is a Reciprocal Rank Fusion (RRF) value: 1/(60+rank) per leg the result appears in, summed across legs — small and tightly clustered (a hit ranked top on one leg scores ~0.016; ranked top on both, ~0.033), not a 0-1 confidence. In TEXT- or SEMANTIC-only mode, this is that engine's own native score on a different scale — never compare scores across modes.
+   * @return Higher is more relevant, but the SCALE depends on the search <code>mode</code>. In HYBRID mode this is a Reciprocal Rank Fusion (RRF) value: 1/(60+rank) per leg the result appears in, summed across legs — small and tightly clustered (a hit ranked top on one leg scores ~0.016; ranked top on both, ~0.033), not a 0-1 confidence. In SEMANTIC mode it is roughly a 0-1 cosine similarity. In TEXT mode it is derived from the result's rank, the same value as <code>textScore</code>. Never compare scores across modes.
    */
   @JsonProperty("score")
   public double getScore() {
@@ -166,7 +165,7 @@ public final class RagSearchResult {
    * @return The result's creation timestamp, as an ISO-8601 UTC timestamp.
    */
   @JsonProperty("createdAt")
-  public Optional<OffsetDateTime> getCreatedAt() {
+  public Optional<String> getCreatedAt() {
     return createdAt;
   }
 
@@ -210,7 +209,7 @@ public final class RagSearchResult {
 
   public interface ScoreStage {
     /**
-     * <p>Higher is more relevant, but the SCALE depends on the search <code>mode</code>. In HYBRID mode this is a Reciprocal Rank Fusion (RRF) value: 1/(60+rank) per leg the result appears in, summed across legs — small and tightly clustered (a hit ranked top on one leg scores ~0.016; ranked top on both, ~0.033), not a 0-1 confidence. In TEXT- or SEMANTIC-only mode, this is that engine's own native score on a different scale — never compare scores across modes.</p>
+     * <p>Higher is more relevant, but the SCALE depends on the search <code>mode</code>. In HYBRID mode this is a Reciprocal Rank Fusion (RRF) value: 1/(60+rank) per leg the result appears in, summed across legs — small and tightly clustered (a hit ranked top on one leg scores ~0.016; ranked top on both, ~0.033), not a 0-1 confidence. In SEMANTIC mode it is roughly a 0-1 cosine similarity. In TEXT mode it is derived from the result's rank, the same value as <code>textScore</code>. Never compare scores across modes.</p>
      */
     _FinalStage score(double score);
   }
@@ -223,7 +222,7 @@ public final class RagSearchResult {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>The externalId you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when it was indexed before this field existed and hasn't been updated or reindexed since.</p>
+     * <p>The externalId you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when its search entry does not hold it yet; updating or reindexing the item adds it.</p>
      */
     _FinalStage externalId(Optional<String> externalId);
 
@@ -288,9 +287,9 @@ public final class RagSearchResult {
     /**
      * <p>The result's creation timestamp, as an ISO-8601 UTC timestamp.</p>
      */
-    _FinalStage createdAt(Optional<OffsetDateTime> createdAt);
+    _FinalStage createdAt(Optional<String> createdAt);
 
-    _FinalStage createdAt(OffsetDateTime createdAt);
+    _FinalStage createdAt(String createdAt);
   }
 
   @JsonIgnoreProperties(
@@ -301,7 +300,7 @@ public final class RagSearchResult {
 
     private double score;
 
-    private Optional<OffsetDateTime> createdAt = Optional.empty();
+    private Optional<String> createdAt = Optional.empty();
 
     private Optional<Map<String, Object>> metadata = Optional.empty();
 
@@ -321,7 +320,6 @@ public final class RagSearchResult {
 
     private Optional<String> externalId = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -346,7 +344,6 @@ public final class RagSearchResult {
 
     /**
      * <p>The stable identifier of the matched result (a document or a record).</p>
-     * <p>The stable identifier of the matched result (a document or a record).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -357,8 +354,7 @@ public final class RagSearchResult {
     }
 
     /**
-     * <p>Higher is more relevant, but the SCALE depends on the search <code>mode</code>. In HYBRID mode this is a Reciprocal Rank Fusion (RRF) value: 1/(60+rank) per leg the result appears in, summed across legs — small and tightly clustered (a hit ranked top on one leg scores ~0.016; ranked top on both, ~0.033), not a 0-1 confidence. In TEXT- or SEMANTIC-only mode, this is that engine's own native score on a different scale — never compare scores across modes.</p>
-     * <p>Higher is more relevant, but the SCALE depends on the search <code>mode</code>. In HYBRID mode this is a Reciprocal Rank Fusion (RRF) value: 1/(60+rank) per leg the result appears in, summed across legs — small and tightly clustered (a hit ranked top on one leg scores ~0.016; ranked top on both, ~0.033), not a 0-1 confidence. In TEXT- or SEMANTIC-only mode, this is that engine's own native score on a different scale — never compare scores across modes.</p>
+     * <p>Higher is more relevant, but the SCALE depends on the search <code>mode</code>. In HYBRID mode this is a Reciprocal Rank Fusion (RRF) value: 1/(60+rank) per leg the result appears in, summed across legs — small and tightly clustered (a hit ranked top on one leg scores ~0.016; ranked top on both, ~0.033), not a 0-1 confidence. In SEMANTIC mode it is roughly a 0-1 cosine similarity. In TEXT mode it is derived from the result's rank, the same value as <code>textScore</code>. Never compare scores across modes.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -373,7 +369,7 @@ public final class RagSearchResult {
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
-    public _FinalStage createdAt(OffsetDateTime createdAt) {
+    public _FinalStage createdAt(String createdAt) {
       this.createdAt = Optional.ofNullable(createdAt);
       return this;
     }
@@ -386,7 +382,7 @@ public final class RagSearchResult {
         value = "createdAt",
         nulls = Nulls.SKIP
     )
-    public _FinalStage createdAt(Optional<OffsetDateTime> createdAt) {
+    public _FinalStage createdAt(Optional<String> createdAt) {
       this.createdAt = createdAt;
       return this;
     }
@@ -576,7 +572,7 @@ public final class RagSearchResult {
     }
 
     /**
-     * <p>The externalId you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when it was indexed before this field existed and hasn't been updated or reindexed since.</p>
+     * <p>The externalId you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when its search entry does not hold it yet; updating or reindexing the item adds it.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -586,7 +582,7 @@ public final class RagSearchResult {
     }
 
     /**
-     * <p>The externalId you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when it was indexed before this field existed and hasn't been updated or reindexed since.</p>
+     * <p>The externalId you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when its search entry does not hold it yet; updating or reindexing the item adds it.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -601,6 +597,14 @@ public final class RagSearchResult {
     @java.lang.Override
     public RagSearchResult build() {
       return new RagSearchResult(documentId, externalId, score, textScore, semanticScore, chunkText, contextText, snippet, sourceType, typeName, metadata, createdAt, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("documentId") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("score") || key.equalsIgnoreCase("textScore") || key.equalsIgnoreCase("semanticScore") || key.equalsIgnoreCase("chunkText") || key.equalsIgnoreCase("contextText") || key.equalsIgnoreCase("snippet") || key.equalsIgnoreCase("sourceType") || key.equalsIgnoreCase("typeName") || key.equalsIgnoreCase("metadata") || key.equalsIgnoreCase("createdAt")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

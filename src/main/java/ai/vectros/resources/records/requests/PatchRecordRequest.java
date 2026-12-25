@@ -88,7 +88,6 @@ public final class PatchRecordRequest {
   public static final class Builder implements BodyStage, _FinalStage {
     private RecordRequest body;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -110,6 +109,14 @@ public final class PatchRecordRequest {
     @java.lang.Override
     public PatchRecordRequest build() {
       return new PatchRecordRequest(body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

@@ -31,11 +31,11 @@ import java.util.Optional;
 public final class LimitInForce {
   private final Optional<Long> value;
 
-  private final Optional<LimitInForceSource> source;
+  private final Optional<String> source;
 
   private final Map<String, Object> additionalProperties;
 
-  private LimitInForce(Optional<Long> value, Optional<LimitInForceSource> source,
+  private LimitInForce(Optional<Long> value, Optional<String> source,
       Map<String, Object> additionalProperties) {
     this.value = value;
     this.source = source;
@@ -54,7 +54,7 @@ public final class LimitInForce {
    * @return Where the value comes from: <code>plan</code> (your plan's default), <code>override</code> (a value set for your account), <code>planMaximum</code> (a value set for your account, held at your plan's maximum) or <code>platformMaximum</code> (held at the platform maximum in force). <code>null</code> for a token confined to one app context, which sees the value only.
    */
   @JsonIgnore
-  public Optional<LimitInForceSource> getSource() {
+  public Optional<String> getSource() {
     if (source == null) {
       return Optional.empty();
     }
@@ -66,7 +66,7 @@ public final class LimitInForce {
       valueFilter = NullableNonemptyFilter.class
   )
   @JsonProperty("source")
-  private Optional<LimitInForceSource> _getSource() {
+  private Optional<String> _getSource() {
     return source;
   }
 
@@ -105,9 +105,8 @@ public final class LimitInForce {
   public static final class Builder {
     private Optional<Long> value = Optional.empty();
 
-    private Optional<LimitInForceSource> source = Optional.empty();
+    private Optional<String> source = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -143,17 +142,17 @@ public final class LimitInForce {
         value = "source",
         nulls = Nulls.SKIP
     )
-    public Builder source(Optional<LimitInForceSource> source) {
+    public Builder source(Optional<String> source) {
       this.source = source;
       return this;
     }
 
-    public Builder source(LimitInForceSource source) {
+    public Builder source(String source) {
       this.source = Optional.ofNullable(source);
       return this;
     }
 
-    public Builder source(Nullable<LimitInForceSource> source) {
+    public Builder source(Nullable<String> source) {
       if (source.isNull()) {
         this.source = null;
       }
@@ -168,6 +167,14 @@ public final class LimitInForce {
 
     public LimitInForce build() {
       return new LimitInForce(value, source, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("value") || key.equalsIgnoreCase("source")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

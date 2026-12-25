@@ -66,6 +66,10 @@ public final class CreditBreakdown {
 
   private final Optional<Long> publicAccessMilli;
 
+  private final Optional<Long> publicSearch;
+
+  private final Optional<Long> publicSearchMilli;
+
   private final Optional<Long> geocodeStored;
 
   private final Optional<Long> geocodeStoredMilli;
@@ -94,6 +98,14 @@ public final class CreditBreakdown {
 
   private final Optional<Long> publicSearchReindexMilli;
 
+  private final Optional<Long> recoveryCopies;
+
+  private final Optional<Long> recoveryCopiesMilli;
+
+  private final Optional<Long> schemaBackfill;
+
+  private final Optional<Long> schemaBackfillMilli;
+
   private final Map<String, Object> additionalProperties;
 
   private CreditBreakdown(Optional<Long> searchQueries, Optional<Long> searchQueriesMilli,
@@ -103,13 +115,16 @@ public final class CreditBreakdown {
       Optional<Long> storageEstimateMilli, Optional<Long> reads, Optional<Long> readsMilli,
       Optional<Long> dataOut, Optional<Long> dataOutMilli, Optional<Long> scriptExecution,
       Optional<Long> scriptExecutionMilli, Optional<Long> publicAccess,
-      Optional<Long> publicAccessMilli, Optional<Long> geocodeStored,
+      Optional<Long> publicAccessMilli, Optional<Long> publicSearch,
+      Optional<Long> publicSearchMilli, Optional<Long> geocodeStored,
       Optional<Long> geocodeStoredMilli, Optional<Long> dataExport, Optional<Long> dataExportMilli,
       Optional<Long> readAccessLog, Optional<Long> readAccessLogMilli,
       Optional<Long> setupOperations, Optional<Long> setupOperationsMilli,
       Optional<Long> tokenMints, Optional<Long> tokenMintsMilli, Optional<Long> webhookAttempts,
       Optional<Long> webhookAttemptsMilli, Optional<Long> publicSearchReindex,
-      Optional<Long> publicSearchReindexMilli, Map<String, Object> additionalProperties) {
+      Optional<Long> publicSearchReindexMilli, Optional<Long> recoveryCopies,
+      Optional<Long> recoveryCopiesMilli, Optional<Long> schemaBackfill,
+      Optional<Long> schemaBackfillMilli, Map<String, Object> additionalProperties) {
     this.searchQueries = searchQueries;
     this.searchQueriesMilli = searchQueriesMilli;
     this.searchIngest = searchIngest;
@@ -130,6 +145,8 @@ public final class CreditBreakdown {
     this.scriptExecutionMilli = scriptExecutionMilli;
     this.publicAccess = publicAccess;
     this.publicAccessMilli = publicAccessMilli;
+    this.publicSearch = publicSearch;
+    this.publicSearchMilli = publicSearchMilli;
     this.geocodeStored = geocodeStored;
     this.geocodeStoredMilli = geocodeStoredMilli;
     this.dataExport = dataExport;
@@ -144,6 +161,10 @@ public final class CreditBreakdown {
     this.webhookAttemptsMilli = webhookAttemptsMilli;
     this.publicSearchReindex = publicSearchReindex;
     this.publicSearchReindexMilli = publicSearchReindexMilli;
+    this.recoveryCopies = recoveryCopies;
+    this.recoveryCopiesMilli = recoveryCopiesMilli;
+    this.schemaBackfill = schemaBackfill;
+    this.schemaBackfillMilli = schemaBackfillMilli;
     this.additionalProperties = additionalProperties;
   }
 
@@ -292,7 +313,7 @@ public final class CreditBreakdown {
   }
 
   /**
-   * @return Credits consumed by anonymous public access: public reads beyond the shared read allowance, public searches, public cache hits beyond the allowance, and edge cache purges (0.5 credit for each purged path). Public response bytes are charged on <code>dataOut</code>.
+   * @return Credits consumed by anonymous public access: public reads beyond the shared read allowance, public cache hits beyond the allowance (a public search answered from the cache is one), and edge cache purges (0.5 credit for each purged path). Public searches the platform answers are charged on <code>publicSearch</code>, and public response bytes on <code>dataOut</code>.
    */
   @JsonProperty("publicAccess")
   public Optional<Long> getPublicAccess() {
@@ -305,6 +326,22 @@ public final class CreditBreakdown {
   @JsonProperty("publicAccessMilli")
   public Optional<Long> getPublicAccessMilli() {
     return publicAccessMilli;
+  }
+
+  /**
+   * @return Credits consumed by public searches (searches made with a public app key) that the platform answered, at the search rate of their mode. The searches are counted by mode in <code>search.publicQueries</code>. A public search answered from the cache is a public cache hit, on <code>publicAccess</code>.
+   */
+  @JsonProperty("publicSearch")
+  public Optional<Long> getPublicSearch() {
+    return publicSearch;
+  }
+
+  /**
+   * @return publicSearch in milli-credit precision (exact)
+   */
+  @JsonProperty("publicSearchMilli")
+  public Optional<Long> getPublicSearchMilli() {
+    return publicSearchMilli;
   }
 
   /**
@@ -324,7 +361,7 @@ public final class CreditBreakdown {
   }
 
   /**
-   * @return Credits consumed by data exports: 20 credits per GB of completed export (row bytes uncompressed plus file bytes; each file counted as at least 4 KB, and each record or document whose payload is stored outside the table as at least 8,000 bytes). Downloading an export is charged separately on <code>dataOut</code>.
+   * @return Credits consumed by data exports: 20 credits per GB of completed export (row bytes uncompressed plus file bytes; each file counted as at least 4 KB, and the text of each document created from text, and each record or document whose payload is stored outside the table, as at least 8,000 bytes). Downloading an export is charged separately on <code>dataOut</code>.
    */
   @JsonProperty("dataExport")
   public Optional<Long> getDataExport() {
@@ -356,7 +393,7 @@ public final class CreditBreakdown {
   }
 
   /**
-   * @return Credits consumed by setup operations: 40 milli-credits for each API call that creates or changes a folder, schema, role, scoped or publishable key, sign-in issuer, app context, access profile, trigger rule, agent, script or namespace, or deletes a folder, schema, role, script or namespace. A repeated call that changes nothing is not charged, except a new script version or a new agent version, which is charged each time.
+   * @return Credits consumed by setup operations: 40 milli-credits for each API call that creates or changes a folder, schema, role, scoped or publishable key, sign-in issuer, app context, access profile, trigger rule, agent, script, namespace or hosted MCP connector, or deletes a folder, schema, role, script, namespace or hosted MCP connector, and for each schema backfill (a dry run included) or public view republish that starts. A repeated call that changes nothing is not charged, except a new script version or a new agent version, which is charged each time.
    */
   @JsonProperty("setupOperations")
   public Optional<Long> getSetupOperations() {
@@ -419,6 +456,38 @@ public final class CreditBreakdown {
     return publicSearchReindexMilli;
   }
 
+  /**
+   * @return Credits consumed by keeping replaced and deleted copies for your recovery window: when a file, its extracted text, a document's text or a large record or document payload is replaced or deleted, the earlier copy is kept so it can be restored, and is charged once, when it is replaced or deleted: 1 credit per 100 MB for the default 35 days, 2.5 for 90 days, 5 for 180 and 10 for 365. Nothing is charged for a copy made with recovery set to none, for an erasure, or when the account is closed.
+   */
+  @JsonProperty("recoveryCopies")
+  public Optional<Long> getRecoveryCopies() {
+    return recoveryCopies;
+  }
+
+  /**
+   * @return recoveryCopies in milli-credit precision (exact)
+   */
+  @JsonProperty("recoveryCopiesMilli")
+  public Optional<Long> getRecoveryCopiesMilli() {
+    return recoveryCopiesMilli;
+  }
+
+  /**
+   * @return Credits consumed by schema backfills (<code>POST /v1/schemas/{id}/backfill</code>): each record a backfill changed, charged once.
+   */
+  @JsonProperty("schemaBackfill")
+  public Optional<Long> getSchemaBackfill() {
+    return schemaBackfill;
+  }
+
+  /**
+   * @return schemaBackfill in milli-credit precision (exact)
+   */
+  @JsonProperty("schemaBackfillMilli")
+  public Optional<Long> getSchemaBackfillMilli() {
+    return schemaBackfillMilli;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -431,12 +500,12 @@ public final class CreditBreakdown {
   }
 
   private boolean equalTo(CreditBreakdown other) {
-    return searchQueries.equals(other.searchQueries) && searchQueriesMilli.equals(other.searchQueriesMilli) && searchIngest.equals(other.searchIngest) && searchIngestMilli.equals(other.searchIngestMilli) && documents.equals(other.documents) && documentsMilli.equals(other.documentsMilli) && records.equals(other.records) && recordsMilli.equals(other.recordsMilli) && identity.equals(other.identity) && identityMilli.equals(other.identityMilli) && storageEstimate.equals(other.storageEstimate) && storageEstimateMilli.equals(other.storageEstimateMilli) && reads.equals(other.reads) && readsMilli.equals(other.readsMilli) && dataOut.equals(other.dataOut) && dataOutMilli.equals(other.dataOutMilli) && scriptExecution.equals(other.scriptExecution) && scriptExecutionMilli.equals(other.scriptExecutionMilli) && publicAccess.equals(other.publicAccess) && publicAccessMilli.equals(other.publicAccessMilli) && geocodeStored.equals(other.geocodeStored) && geocodeStoredMilli.equals(other.geocodeStoredMilli) && dataExport.equals(other.dataExport) && dataExportMilli.equals(other.dataExportMilli) && readAccessLog.equals(other.readAccessLog) && readAccessLogMilli.equals(other.readAccessLogMilli) && setupOperations.equals(other.setupOperations) && setupOperationsMilli.equals(other.setupOperationsMilli) && tokenMints.equals(other.tokenMints) && tokenMintsMilli.equals(other.tokenMintsMilli) && webhookAttempts.equals(other.webhookAttempts) && webhookAttemptsMilli.equals(other.webhookAttemptsMilli) && publicSearchReindex.equals(other.publicSearchReindex) && publicSearchReindexMilli.equals(other.publicSearchReindexMilli);
+    return searchQueries.equals(other.searchQueries) && searchQueriesMilli.equals(other.searchQueriesMilli) && searchIngest.equals(other.searchIngest) && searchIngestMilli.equals(other.searchIngestMilli) && documents.equals(other.documents) && documentsMilli.equals(other.documentsMilli) && records.equals(other.records) && recordsMilli.equals(other.recordsMilli) && identity.equals(other.identity) && identityMilli.equals(other.identityMilli) && storageEstimate.equals(other.storageEstimate) && storageEstimateMilli.equals(other.storageEstimateMilli) && reads.equals(other.reads) && readsMilli.equals(other.readsMilli) && dataOut.equals(other.dataOut) && dataOutMilli.equals(other.dataOutMilli) && scriptExecution.equals(other.scriptExecution) && scriptExecutionMilli.equals(other.scriptExecutionMilli) && publicAccess.equals(other.publicAccess) && publicAccessMilli.equals(other.publicAccessMilli) && publicSearch.equals(other.publicSearch) && publicSearchMilli.equals(other.publicSearchMilli) && geocodeStored.equals(other.geocodeStored) && geocodeStoredMilli.equals(other.geocodeStoredMilli) && dataExport.equals(other.dataExport) && dataExportMilli.equals(other.dataExportMilli) && readAccessLog.equals(other.readAccessLog) && readAccessLogMilli.equals(other.readAccessLogMilli) && setupOperations.equals(other.setupOperations) && setupOperationsMilli.equals(other.setupOperationsMilli) && tokenMints.equals(other.tokenMints) && tokenMintsMilli.equals(other.tokenMintsMilli) && webhookAttempts.equals(other.webhookAttempts) && webhookAttemptsMilli.equals(other.webhookAttemptsMilli) && publicSearchReindex.equals(other.publicSearchReindex) && publicSearchReindexMilli.equals(other.publicSearchReindexMilli) && recoveryCopies.equals(other.recoveryCopies) && recoveryCopiesMilli.equals(other.recoveryCopiesMilli) && schemaBackfill.equals(other.schemaBackfill) && schemaBackfillMilli.equals(other.schemaBackfillMilli);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.searchQueries, this.searchQueriesMilli, this.searchIngest, this.searchIngestMilli, this.documents, this.documentsMilli, this.records, this.recordsMilli, this.identity, this.identityMilli, this.storageEstimate, this.storageEstimateMilli, this.reads, this.readsMilli, this.dataOut, this.dataOutMilli, this.scriptExecution, this.scriptExecutionMilli, this.publicAccess, this.publicAccessMilli, this.geocodeStored, this.geocodeStoredMilli, this.dataExport, this.dataExportMilli, this.readAccessLog, this.readAccessLogMilli, this.setupOperations, this.setupOperationsMilli, this.tokenMints, this.tokenMintsMilli, this.webhookAttempts, this.webhookAttemptsMilli, this.publicSearchReindex, this.publicSearchReindexMilli);
+    return Objects.hash(this.searchQueries, this.searchQueriesMilli, this.searchIngest, this.searchIngestMilli, this.documents, this.documentsMilli, this.records, this.recordsMilli, this.identity, this.identityMilli, this.storageEstimate, this.storageEstimateMilli, this.reads, this.readsMilli, this.dataOut, this.dataOutMilli, this.scriptExecution, this.scriptExecutionMilli, this.publicAccess, this.publicAccessMilli, this.publicSearch, this.publicSearchMilli, this.geocodeStored, this.geocodeStoredMilli, this.dataExport, this.dataExportMilli, this.readAccessLog, this.readAccessLogMilli, this.setupOperations, this.setupOperationsMilli, this.tokenMints, this.tokenMintsMilli, this.webhookAttempts, this.webhookAttemptsMilli, this.publicSearchReindex, this.publicSearchReindexMilli, this.recoveryCopies, this.recoveryCopiesMilli, this.schemaBackfill, this.schemaBackfillMilli);
   }
 
   @java.lang.Override
@@ -492,6 +561,10 @@ public final class CreditBreakdown {
 
     private Optional<Long> publicAccessMilli = Optional.empty();
 
+    private Optional<Long> publicSearch = Optional.empty();
+
+    private Optional<Long> publicSearchMilli = Optional.empty();
+
     private Optional<Long> geocodeStored = Optional.empty();
 
     private Optional<Long> geocodeStoredMilli = Optional.empty();
@@ -520,7 +593,14 @@ public final class CreditBreakdown {
 
     private Optional<Long> publicSearchReindexMilli = Optional.empty();
 
-    @JsonAnySetter
+    private Optional<Long> recoveryCopies = Optional.empty();
+
+    private Optional<Long> recoveryCopiesMilli = Optional.empty();
+
+    private Optional<Long> schemaBackfill = Optional.empty();
+
+    private Optional<Long> schemaBackfillMilli = Optional.empty();
+
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -547,6 +627,8 @@ public final class CreditBreakdown {
       scriptExecutionMilli(other.getScriptExecutionMilli());
       publicAccess(other.getPublicAccess());
       publicAccessMilli(other.getPublicAccessMilli());
+      publicSearch(other.getPublicSearch());
+      publicSearchMilli(other.getPublicSearchMilli());
       geocodeStored(other.getGeocodeStored());
       geocodeStoredMilli(other.getGeocodeStoredMilli());
       dataExport(other.getDataExport());
@@ -561,6 +643,10 @@ public final class CreditBreakdown {
       webhookAttemptsMilli(other.getWebhookAttemptsMilli());
       publicSearchReindex(other.getPublicSearchReindex());
       publicSearchReindexMilli(other.getPublicSearchReindexMilli());
+      recoveryCopies(other.getRecoveryCopies());
+      recoveryCopiesMilli(other.getRecoveryCopiesMilli());
+      schemaBackfill(other.getSchemaBackfill());
+      schemaBackfillMilli(other.getSchemaBackfillMilli());
       return this;
     }
 
@@ -871,7 +957,7 @@ public final class CreditBreakdown {
     }
 
     /**
-     * <p>Credits consumed by anonymous public access: public reads beyond the shared read allowance, public searches, public cache hits beyond the allowance, and edge cache purges (0.5 credit for each purged path). Public response bytes are charged on <code>dataOut</code>.</p>
+     * <p>Credits consumed by anonymous public access: public reads beyond the shared read allowance, public cache hits beyond the allowance (a public search answered from the cache is one), and edge cache purges (0.5 credit for each purged path). Public searches the platform answers are charged on <code>publicSearch</code>, and public response bytes on <code>dataOut</code>.</p>
      */
     @JsonSetter(
         value = "publicAccess",
@@ -901,6 +987,40 @@ public final class CreditBreakdown {
 
     public Builder publicAccessMilli(Long publicAccessMilli) {
       this.publicAccessMilli = Optional.ofNullable(publicAccessMilli);
+      return this;
+    }
+
+    /**
+     * <p>Credits consumed by public searches (searches made with a public app key) that the platform answered, at the search rate of their mode. The searches are counted by mode in <code>search.publicQueries</code>. A public search answered from the cache is a public cache hit, on <code>publicAccess</code>.</p>
+     */
+    @JsonSetter(
+        value = "publicSearch",
+        nulls = Nulls.SKIP
+    )
+    public Builder publicSearch(Optional<Long> publicSearch) {
+      this.publicSearch = publicSearch;
+      return this;
+    }
+
+    public Builder publicSearch(Long publicSearch) {
+      this.publicSearch = Optional.ofNullable(publicSearch);
+      return this;
+    }
+
+    /**
+     * <p>publicSearch in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "publicSearchMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder publicSearchMilli(Optional<Long> publicSearchMilli) {
+      this.publicSearchMilli = publicSearchMilli;
+      return this;
+    }
+
+    public Builder publicSearchMilli(Long publicSearchMilli) {
+      this.publicSearchMilli = Optional.ofNullable(publicSearchMilli);
       return this;
     }
 
@@ -939,7 +1059,7 @@ public final class CreditBreakdown {
     }
 
     /**
-     * <p>Credits consumed by data exports: 20 credits per GB of completed export (row bytes uncompressed plus file bytes; each file counted as at least 4 KB, and each record or document whose payload is stored outside the table as at least 8,000 bytes). Downloading an export is charged separately on <code>dataOut</code>.</p>
+     * <p>Credits consumed by data exports: 20 credits per GB of completed export (row bytes uncompressed plus file bytes; each file counted as at least 4 KB, and the text of each document created from text, and each record or document whose payload is stored outside the table, as at least 8,000 bytes). Downloading an export is charged separately on <code>dataOut</code>.</p>
      */
     @JsonSetter(
         value = "dataExport",
@@ -1007,7 +1127,7 @@ public final class CreditBreakdown {
     }
 
     /**
-     * <p>Credits consumed by setup operations: 40 milli-credits for each API call that creates or changes a folder, schema, role, scoped or publishable key, sign-in issuer, app context, access profile, trigger rule, agent, script or namespace, or deletes a folder, schema, role, script or namespace. A repeated call that changes nothing is not charged, except a new script version or a new agent version, which is charged each time.</p>
+     * <p>Credits consumed by setup operations: 40 milli-credits for each API call that creates or changes a folder, schema, role, scoped or publishable key, sign-in issuer, app context, access profile, trigger rule, agent, script, namespace or hosted MCP connector, or deletes a folder, schema, role, script, namespace or hosted MCP connector, and for each schema backfill (a dry run included) or public view republish that starts. A repeated call that changes nothing is not charged, except a new script version or a new agent version, which is charged each time.</p>
      */
     @JsonSetter(
         value = "setupOperations",
@@ -1142,8 +1262,84 @@ public final class CreditBreakdown {
       return this;
     }
 
+    /**
+     * <p>Credits consumed by keeping replaced and deleted copies for your recovery window: when a file, its extracted text, a document's text or a large record or document payload is replaced or deleted, the earlier copy is kept so it can be restored, and is charged once, when it is replaced or deleted: 1 credit per 100 MB for the default 35 days, 2.5 for 90 days, 5 for 180 and 10 for 365. Nothing is charged for a copy made with recovery set to none, for an erasure, or when the account is closed.</p>
+     */
+    @JsonSetter(
+        value = "recoveryCopies",
+        nulls = Nulls.SKIP
+    )
+    public Builder recoveryCopies(Optional<Long> recoveryCopies) {
+      this.recoveryCopies = recoveryCopies;
+      return this;
+    }
+
+    public Builder recoveryCopies(Long recoveryCopies) {
+      this.recoveryCopies = Optional.ofNullable(recoveryCopies);
+      return this;
+    }
+
+    /**
+     * <p>recoveryCopies in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "recoveryCopiesMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder recoveryCopiesMilli(Optional<Long> recoveryCopiesMilli) {
+      this.recoveryCopiesMilli = recoveryCopiesMilli;
+      return this;
+    }
+
+    public Builder recoveryCopiesMilli(Long recoveryCopiesMilli) {
+      this.recoveryCopiesMilli = Optional.ofNullable(recoveryCopiesMilli);
+      return this;
+    }
+
+    /**
+     * <p>Credits consumed by schema backfills (<code>POST /v1/schemas/{id}/backfill</code>): each record a backfill changed, charged once.</p>
+     */
+    @JsonSetter(
+        value = "schemaBackfill",
+        nulls = Nulls.SKIP
+    )
+    public Builder schemaBackfill(Optional<Long> schemaBackfill) {
+      this.schemaBackfill = schemaBackfill;
+      return this;
+    }
+
+    public Builder schemaBackfill(Long schemaBackfill) {
+      this.schemaBackfill = Optional.ofNullable(schemaBackfill);
+      return this;
+    }
+
+    /**
+     * <p>schemaBackfill in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "schemaBackfillMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder schemaBackfillMilli(Optional<Long> schemaBackfillMilli) {
+      this.schemaBackfillMilli = schemaBackfillMilli;
+      return this;
+    }
+
+    public Builder schemaBackfillMilli(Long schemaBackfillMilli) {
+      this.schemaBackfillMilli = Optional.ofNullable(schemaBackfillMilli);
+      return this;
+    }
+
     public CreditBreakdown build() {
-      return new CreditBreakdown(searchQueries, searchQueriesMilli, searchIngest, searchIngestMilli, documents, documentsMilli, records, recordsMilli, identity, identityMilli, storageEstimate, storageEstimateMilli, reads, readsMilli, dataOut, dataOutMilli, scriptExecution, scriptExecutionMilli, publicAccess, publicAccessMilli, geocodeStored, geocodeStoredMilli, dataExport, dataExportMilli, readAccessLog, readAccessLogMilli, setupOperations, setupOperationsMilli, tokenMints, tokenMintsMilli, webhookAttempts, webhookAttemptsMilli, publicSearchReindex, publicSearchReindexMilli, additionalProperties);
+      return new CreditBreakdown(searchQueries, searchQueriesMilli, searchIngest, searchIngestMilli, documents, documentsMilli, records, recordsMilli, identity, identityMilli, storageEstimate, storageEstimateMilli, reads, readsMilli, dataOut, dataOutMilli, scriptExecution, scriptExecutionMilli, publicAccess, publicAccessMilli, publicSearch, publicSearchMilli, geocodeStored, geocodeStoredMilli, dataExport, dataExportMilli, readAccessLog, readAccessLogMilli, setupOperations, setupOperationsMilli, tokenMints, tokenMintsMilli, webhookAttempts, webhookAttemptsMilli, publicSearchReindex, publicSearchReindexMilli, recoveryCopies, recoveryCopiesMilli, schemaBackfill, schemaBackfillMilli, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("searchQueries") || key.equalsIgnoreCase("searchQueriesMilli") || key.equalsIgnoreCase("searchIngest") || key.equalsIgnoreCase("searchIngestMilli") || key.equalsIgnoreCase("documents") || key.equalsIgnoreCase("documentsMilli") || key.equalsIgnoreCase("records") || key.equalsIgnoreCase("recordsMilli") || key.equalsIgnoreCase("identity") || key.equalsIgnoreCase("identityMilli") || key.equalsIgnoreCase("storageEstimate") || key.equalsIgnoreCase("storageEstimateMilli") || key.equalsIgnoreCase("reads") || key.equalsIgnoreCase("readsMilli") || key.equalsIgnoreCase("dataOut") || key.equalsIgnoreCase("dataOutMilli") || key.equalsIgnoreCase("scriptExecution") || key.equalsIgnoreCase("scriptExecutionMilli") || key.equalsIgnoreCase("publicAccess") || key.equalsIgnoreCase("publicAccessMilli") || key.equalsIgnoreCase("publicSearch") || key.equalsIgnoreCase("publicSearchMilli") || key.equalsIgnoreCase("geocodeStored") || key.equalsIgnoreCase("geocodeStoredMilli") || key.equalsIgnoreCase("dataExport") || key.equalsIgnoreCase("dataExportMilli") || key.equalsIgnoreCase("readAccessLog") || key.equalsIgnoreCase("readAccessLogMilli") || key.equalsIgnoreCase("setupOperations") || key.equalsIgnoreCase("setupOperationsMilli") || key.equalsIgnoreCase("tokenMints") || key.equalsIgnoreCase("tokenMintsMilli") || key.equalsIgnoreCase("webhookAttempts") || key.equalsIgnoreCase("webhookAttemptsMilli") || key.equalsIgnoreCase("publicSearchReindex") || key.equalsIgnoreCase("publicSearchReindexMilli") || key.equalsIgnoreCase("recoveryCopies") || key.equalsIgnoreCase("recoveryCopiesMilli") || key.equalsIgnoreCase("schemaBackfill") || key.equalsIgnoreCase("schemaBackfillMilli")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

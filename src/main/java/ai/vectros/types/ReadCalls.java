@@ -251,7 +251,6 @@ public final class ReadCalls {
 
     private Optional<Long> edgeHitsOverageCreditsMilli = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -500,6 +499,14 @@ public final class ReadCalls {
 
     public ReadCalls build() {
       return new ReadCalls(used, freeAllowance, overage, overageCredits, overageCreditsMilli, edgeHits, unitsUsed, unitsAllowance, unitsRemaining, edgeHitsOverageCredits, edgeHitsOverageCreditsMilli, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("used") || key.equalsIgnoreCase("freeAllowance") || key.equalsIgnoreCase("overage") || key.equalsIgnoreCase("overageCredits") || key.equalsIgnoreCase("overageCreditsMilli") || key.equalsIgnoreCase("edgeHits") || key.equalsIgnoreCase("unitsUsed") || key.equalsIgnoreCase("unitsAllowance") || key.equalsIgnoreCase("unitsRemaining") || key.equalsIgnoreCase("edgeHitsOverageCredits") || key.equalsIgnoreCase("edgeHitsOverageCreditsMilli")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

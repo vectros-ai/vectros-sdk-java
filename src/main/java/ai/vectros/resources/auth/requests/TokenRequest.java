@@ -69,7 +69,7 @@ public final class TokenRequest {
   }
 
   /**
-   * @return How long the token remains valid, in seconds. Maximum 3600 (1 hour), which is also the default.
+   * @return How long the token remains valid, in seconds. From 1 to 3600 (1 hour), which is also the default. A value outside that range is refused with 400.
    */
   @JsonProperty("expiresInSeconds")
   public Optional<Integer> getExpiresInSeconds() {
@@ -133,7 +133,7 @@ public final class TokenRequest {
     _FinalStage contextId(String contextId);
 
     /**
-     * <p>How long the token remains valid, in seconds. Maximum 3600 (1 hour), which is also the default.</p>
+     * <p>How long the token remains valid, in seconds. From 1 to 3600 (1 hour), which is also the default. A value outside that range is refused with 400.</p>
      */
     _FinalStage expiresInSeconds(Optional<Integer> expiresInSeconds);
 
@@ -152,7 +152,6 @@ public final class TokenRequest {
 
     private Optional<String> userId = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -175,7 +174,7 @@ public final class TokenRequest {
     }
 
     /**
-     * <p>How long the token remains valid, in seconds. Maximum 3600 (1 hour), which is also the default.</p>
+     * <p>How long the token remains valid, in seconds. From 1 to 3600 (1 hour), which is also the default. A value outside that range is refused with 400.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -185,7 +184,7 @@ public final class TokenRequest {
     }
 
     /**
-     * <p>How long the token remains valid, in seconds. Maximum 3600 (1 hour), which is also the default.</p>
+     * <p>How long the token remains valid, in seconds. From 1 to 3600 (1 hour), which is also the default. A value outside that range is refused with 400.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -246,6 +245,14 @@ public final class TokenRequest {
     @java.lang.Override
     public TokenRequest build() {
       return new TokenRequest(userId, contextId, scope, expiresInSeconds, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("scope") || key.equalsIgnoreCase("expiresInSeconds")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

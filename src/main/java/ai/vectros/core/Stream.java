@@ -4,12 +4,16 @@
 
 package ai.vectros.core;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.Reader;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
+import java.util.Set;
 
 /**
  * The {@code Stream} class implements {@link Iterable} to provide a simple mechanism for reading and parsing
@@ -40,6 +44,7 @@ public final class Stream<T> implements Iterable<T>, Closeable {
     private final String streamTerminator;
     private final Reader sseReader;
     private final String discriminatorProperty;
+    private final Set<String> envelopeEvents;
     private boolean isClosed = false;
 
     /**
@@ -57,6 +62,7 @@ public final class Stream<T> implements Iterable<T>, Closeable {
         this.streamTerminator = null;
         this.sseReader = null;
         this.discriminatorProperty = null;
+        this.envelopeEvents = null;
     }
 
     private Stream(Class<T> valueType, StreamType type, Reader reader, String terminator) {
@@ -64,9 +70,20 @@ public final class Stream<T> implements Iterable<T>, Closeable {
     }
 
     private Stream(Class<T> valueType, StreamType type, Reader reader, String terminator, String discriminatorProperty) {
+        this(valueType, type, reader, terminator, discriminatorProperty, null);
+    }
+
+    private Stream(
+            Class<T> valueType,
+            StreamType type,
+            Reader reader,
+            String terminator,
+            String discriminatorProperty,
+            Set<String> envelopeEvents) {
         this.valueType = valueType;
         this.streamType = type;
         this.discriminatorProperty = discriminatorProperty;
+        this.envelopeEvents = envelopeEvents;
         if (type == StreamType.JSON) {
             this.scanner = new Scanner(reader).useDelimiter(terminator);
             this.messageTerminator = terminator;
@@ -125,6 +142,36 @@ public final class Stream<T> implements Iterable<T>, Closeable {
     public static <T> Stream<T> fromSseWithEventDiscrimination(
             Class<T> valueType, Reader sseReader, String discriminatorProperty, String streamTerminator) {
         return new Stream<>(valueType, StreamType.SSE_EVENT_DISCRIMINATED, sseReader, streamTerminator, discriminatorProperty);
+    }
+
+    /**
+     * Creates a stream from SSE data with event-level discrimination support.
+     * <p>
+     * Events listed in {@code envelopeEvents} are deserialized from {@code {"<discriminator>": event, "data": data}}
+     * (union variants that model the SSE envelope); all other events are deserialized from the {@code data} payload
+     * with the discriminator injected.
+     *
+     * @param valueType             The class of the objects in the stream.
+     * @param sseReader             The reader that provides the SSE data.
+     * @param discriminatorProperty The property name used for discrimination (e.g., "event").
+     * @param streamTerminator      The terminator string that signals end of stream, or null.
+     * @param envelopeEvents        The event names whose union variant models the SSE envelope.
+     * @param <T>                   The type of objects in the stream.
+     * @return A new Stream instance configured for SSE with event-level discrimination.
+     */
+    public static <T> Stream<T> fromSseWithEventDiscrimination(
+            Class<T> valueType,
+            Reader sseReader,
+            String discriminatorProperty,
+            String streamTerminator,
+            List<String> envelopeEvents) {
+        return new Stream<>(
+                valueType,
+                StreamType.SSE_EVENT_DISCRIMINATED,
+                sseReader,
+                streamTerminator,
+                discriminatorProperty,
+                new HashSet<>(envelopeEvents));
     }
 
     @Override
@@ -220,6 +267,23 @@ public final class Stream<T> implements Iterable<T>, Closeable {
         private boolean endOfStream = false;
         private StringBuilder eventDataBuffer = new StringBuilder();
         private String currentEventType = null;
+        private String lastEvent = null;
+
+        /** Whether this is the event after which the server sends nothing more. */
+        private boolean isLastEvent(String event) {
+            if (event == null) {
+                return false;
+            }
+            try {
+                JsonNode json = ObjectMappers.JSON_MAPPER.readTree(event);
+                String type = json.path("type").asText();
+                return type.equals("done")
+                        || type.equals("error")
+                        || json.path("terminal").asBoolean();
+            } catch (IOException e) {
+                return false;
+            }
+        }
 
         private SSEIterator() {
             if (sseReader != null && !isStreamClosed()) {
@@ -271,6 +335,7 @@ public final class Stream<T> implements Iterable<T>, Closeable {
 
                     if (line.trim().isEmpty()) {
                         if (eventDataBuffer.length() > 0) {
+                            lastEvent = eventDataBuffer.toString();
                             try {
                                 nextItem = ObjectMappers.JSON_MAPPER.readValue(
                                     eventDataBuffer.toString(), valueType);
@@ -319,6 +384,7 @@ public final class Stream<T> implements Iterable<T>, Closeable {
                 }
 
                 if (eventDataBuffer.length() > 0) {
+                    lastEvent = eventDataBuffer.toString();
                     try {
                         nextItem = ObjectMappers.JSON_MAPPER.readValue(
                             eventDataBuffer.toString(), valueType);
@@ -334,8 +400,14 @@ public final class Stream<T> implements Iterable<T>, Closeable {
                 }
 
                 endOfStream = true;
+                IOException cutOff = sseScanner.ioException();
+                if (cutOff != null && !isStreamClosed() && !isLastEvent(lastEvent)) {
+                    throw new VectrosApiException("The stream was cut off before its last event", cutOff);
+                }
                 return false;
 
+            } catch (VectrosApiException e) {
+                throw e;
             } catch (Exception e) {
                 System.err.println("Failed to parse SSE stream: " + e.getMessage());
                 endOfStream = true;
@@ -417,7 +489,8 @@ public final class Stream<T> implements Iterable<T>, Closeable {
                                         currentEventId,
                                         currentRetry,
                                         valueType,
-                                        discriminatorProperty);
+                                        discriminatorProperty,
+                                        envelopeEvents);
                                 hasNextItem = true;
                                 resetEventState();
                                 return true;
@@ -481,7 +554,8 @@ public final class Stream<T> implements Iterable<T>, Closeable {
                                 currentEventId,
                                 currentRetry,
                                 valueType,
-                                discriminatorProperty);
+                                discriminatorProperty,
+                                envelopeEvents);
                         hasNextItem = true;
                         resetEventState();
                         return true;

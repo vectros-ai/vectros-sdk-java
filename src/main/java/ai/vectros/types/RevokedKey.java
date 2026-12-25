@@ -92,7 +92,6 @@ public final class RevokedKey {
 
     private Optional<Integer> version = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -140,6 +139,14 @@ public final class RevokedKey {
 
     public RevokedKey build() {
       return new RevokedKey(keyId, version, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("keyId") || key.equalsIgnoreCase("version")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

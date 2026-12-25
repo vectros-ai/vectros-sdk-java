@@ -6,15 +6,14 @@ package ai.vectros.resources.triggers;
 
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.RequestOptions;
-import ai.vectros.resources.triggers.requests.CreateTriggerRequest;
 import ai.vectros.resources.triggers.requests.DeleteTriggerRequest;
 import ai.vectros.resources.triggers.requests.GetTriggerRequest;
 import ai.vectros.resources.triggers.requests.ListTriggerFailuresRequest;
 import ai.vectros.resources.triggers.requests.ListTriggersRequest;
-import ai.vectros.resources.triggers.requests.UpdateTriggerRequest;
+import ai.vectros.resources.triggers.requests.TriggerRuleCreateRequest;
+import ai.vectros.resources.triggers.requests.TriggerRuleUpdateRequest;
 import ai.vectros.types.TriggerFailurePage;
 import ai.vectros.types.TriggerRulePage;
-import ai.vectros.types.TriggerRuleRequest;
 import ai.vectros.types.TriggerRuleResponse;
 import java.lang.String;
 
@@ -107,28 +106,14 @@ public class TriggersClient {
   /**
    * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
    */
-  public TriggerRuleResponse createTrigger(TriggerRuleRequest body) {
-    return this.rawClient.createTrigger(body).body();
-  }
-
-  /**
-   * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
-   */
-  public TriggerRuleResponse createTrigger(TriggerRuleRequest body, RequestOptions requestOptions) {
-    return this.rawClient.createTrigger(body, requestOptions).body();
-  }
-
-  /**
-   * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
-   */
-  public TriggerRuleResponse createTrigger(CreateTriggerRequest request) {
+  public TriggerRuleResponse createTrigger(TriggerRuleCreateRequest request) {
     return this.rawClient.createTrigger(request).body();
   }
 
   /**
    * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
    */
-  public TriggerRuleResponse createTrigger(CreateTriggerRequest request,
+  public TriggerRuleResponse createTrigger(TriggerRuleCreateRequest request,
       RequestOptions requestOptions) {
     return this.rawClient.createTrigger(request, requestOptions).body();
   }
@@ -165,14 +150,28 @@ public class TriggersClient {
   /**
    * Updates an existing trigger rule in place. The rule's resulting grant must be within your own granted scope — including a grant you did not change, because a trigger's other fields (its <code>scriptRef</code>, its <code>principalId</code>) determine what that grant executes. <code>name</code>, <code>principalId</code> and <code>provisionedBy</code> are immutable once set. Requires the <code>triggers:u</code> scope.
    */
-  public TriggerRuleResponse updateTrigger(String id, UpdateTriggerRequest request) {
+  public TriggerRuleResponse updateTrigger(String id) {
+    return this.rawClient.updateTrigger(id).body();
+  }
+
+  /**
+   * Updates an existing trigger rule in place. The rule's resulting grant must be within your own granted scope — including a grant you did not change, because a trigger's other fields (its <code>scriptRef</code>, its <code>principalId</code>) determine what that grant executes. <code>name</code>, <code>principalId</code> and <code>provisionedBy</code> are immutable once set. Requires the <code>triggers:u</code> scope.
+   */
+  public TriggerRuleResponse updateTrigger(String id, RequestOptions requestOptions) {
+    return this.rawClient.updateTrigger(id, requestOptions).body();
+  }
+
+  /**
+   * Updates an existing trigger rule in place. The rule's resulting grant must be within your own granted scope — including a grant you did not change, because a trigger's other fields (its <code>scriptRef</code>, its <code>principalId</code>) determine what that grant executes. <code>name</code>, <code>principalId</code> and <code>provisionedBy</code> are immutable once set. Requires the <code>triggers:u</code> scope.
+   */
+  public TriggerRuleResponse updateTrigger(String id, TriggerRuleUpdateRequest request) {
     return this.rawClient.updateTrigger(id, request).body();
   }
 
   /**
    * Updates an existing trigger rule in place. The rule's resulting grant must be within your own granted scope — including a grant you did not change, because a trigger's other fields (its <code>scriptRef</code>, its <code>principalId</code>) determine what that grant executes. <code>name</code>, <code>principalId</code> and <code>provisionedBy</code> are immutable once set. Requires the <code>triggers:u</code> scope.
    */
-  public TriggerRuleResponse updateTrigger(String id, UpdateTriggerRequest request,
+  public TriggerRuleResponse updateTrigger(String id, TriggerRuleUpdateRequest request,
       RequestOptions requestOptions) {
     return this.rawClient.updateTrigger(id, request, requestOptions).body();
   }

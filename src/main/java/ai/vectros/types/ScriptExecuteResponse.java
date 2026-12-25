@@ -127,7 +127,6 @@ public final class ScriptExecuteResponse {
 
     private Optional<Object> result = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -191,6 +190,14 @@ public final class ScriptExecuteResponse {
     @java.lang.Override
     public ScriptExecuteResponse build() {
       return new ScriptExecuteResponse(result, execution, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("result") || key.equalsIgnoreCase("execution")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

@@ -95,7 +95,6 @@ public final class InferenceEndpoints {
 
     private Optional<InferenceCallStats> ask = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -152,6 +151,14 @@ public final class InferenceEndpoints {
 
     public InferenceEndpoints build() {
       return new InferenceEndpoints(chat, rag, ask, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("chat") || key.equalsIgnoreCase("rag") || key.equalsIgnoreCase("ask")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

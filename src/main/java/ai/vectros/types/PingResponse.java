@@ -32,9 +32,9 @@ public final class PingResponse {
 
   private final String tenantId;
 
-  private final PingResponseEnvironment environment;
+  private final String environment;
 
-  private final PingResponsePrincipalType principalType;
+  private final String principalType;
 
   private final String principalKeyId;
 
@@ -50,9 +50,8 @@ public final class PingResponse {
 
   private final Map<String, Object> additionalProperties;
 
-  private PingResponse(String status, String tenantId, PingResponseEnvironment environment,
-      PingResponsePrincipalType principalType, String principalKeyId,
-      Optional<String> principalLabel, Optional<List<String>> allowedActions,
+  private PingResponse(String status, String tenantId, String environment, String principalType,
+      String principalKeyId, Optional<String> principalLabel, Optional<List<String>> allowedActions,
       Optional<DataScope> dataScope, Optional<Long> tokenExpiresAt, Optional<String> apiVersion,
       Map<String, Object> additionalProperties) {
     this.status = status;
@@ -85,10 +84,10 @@ public final class PingResponse {
   }
 
   /**
-   * @return The environment that served this response.
+   * @return The environment that served this response: <code>staging</code> or <code>production</code>.
    */
   @JsonProperty("environment")
-  public PingResponseEnvironment getEnvironment() {
+  public String getEnvironment() {
     return environment;
   }
 
@@ -96,7 +95,7 @@ public final class PingResponse {
    * @return The kind of credential you authenticated with: <code>root_key</code> = an unscoped <code>sk_*</code> API key; <code>scoped_key</code> = an <code>ssk_*</code> API key with a bound access profile; <code>token</code> = a short-lived <code>st_*</code> token (its expiry is in <code>tokenExpiresAt</code>).
    */
   @JsonProperty("principalType")
-  public PingResponsePrincipalType getPrincipalType() {
+  public String getPrincipalType() {
     return principalType;
   }
 
@@ -192,16 +191,16 @@ public final class PingResponse {
 
   public interface EnvironmentStage {
     /**
-     * <p>The environment that served this response.</p>
+     * <p>The environment that served this response: <code>staging</code> or <code>production</code>.</p>
      */
-    PrincipalTypeStage environment(@NotNull PingResponseEnvironment environment);
+    PrincipalTypeStage environment(@NotNull String environment);
   }
 
   public interface PrincipalTypeStage {
     /**
      * <p>The kind of credential you authenticated with: <code>root_key</code> = an unscoped <code>sk_*</code> API key; <code>scoped_key</code> = an <code>ssk_*</code> API key with a bound access profile; <code>token</code> = a short-lived <code>st_*</code> token (its expiry is in <code>tokenExpiresAt</code>).</p>
      */
-    PrincipalKeyIdStage principalType(@NotNull PingResponsePrincipalType principalType);
+    PrincipalKeyIdStage principalType(@NotNull String principalType);
   }
 
   public interface PrincipalKeyIdStage {
@@ -259,9 +258,9 @@ public final class PingResponse {
 
     private String tenantId;
 
-    private PingResponseEnvironment environment;
+    private String environment;
 
-    private PingResponsePrincipalType principalType;
+    private String principalType;
 
     private String principalKeyId;
 
@@ -275,7 +274,6 @@ public final class PingResponse {
 
     private Optional<String> principalLabel = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -298,7 +296,6 @@ public final class PingResponse {
 
     /**
      * <p>Always &quot;ok&quot; on a successful (2xx) response. Failures are returned as a non-2xx status, so this value is never anything but &quot;ok&quot;.</p>
-     * <p>Always &quot;ok&quot; on a successful (2xx) response. Failures are returned as a non-2xx status, so this value is never anything but &quot;ok&quot;.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -310,7 +307,6 @@ public final class PingResponse {
 
     /**
      * <p>Identifier of the account this credential authenticates under.</p>
-     * <p>Identifier of the account this credential authenticates under.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -321,31 +317,28 @@ public final class PingResponse {
     }
 
     /**
-     * <p>The environment that served this response.</p>
-     * <p>The environment that served this response.</p>
+     * <p>The environment that served this response: <code>staging</code> or <code>production</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
     @JsonSetter("environment")
-    public PrincipalTypeStage environment(@NotNull PingResponseEnvironment environment) {
+    public PrincipalTypeStage environment(@NotNull String environment) {
       this.environment = Objects.requireNonNull(environment, "environment must not be null");
       return this;
     }
 
     /**
      * <p>The kind of credential you authenticated with: <code>root_key</code> = an unscoped <code>sk_*</code> API key; <code>scoped_key</code> = an <code>ssk_*</code> API key with a bound access profile; <code>token</code> = a short-lived <code>st_*</code> token (its expiry is in <code>tokenExpiresAt</code>).</p>
-     * <p>The kind of credential you authenticated with: <code>root_key</code> = an unscoped <code>sk_*</code> API key; <code>scoped_key</code> = an <code>ssk_*</code> API key with a bound access profile; <code>token</code> = a short-lived <code>st_*</code> token (its expiry is in <code>tokenExpiresAt</code>).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
     @JsonSetter("principalType")
-    public PrincipalKeyIdStage principalType(@NotNull PingResponsePrincipalType principalType) {
+    public PrincipalKeyIdStage principalType(@NotNull String principalType) {
       this.principalType = Objects.requireNonNull(principalType, "principalType must not be null");
       return this;
     }
 
     /**
-     * <p>Stable identifier for your credential. For <code>sk_*</code> and <code>ssk_*</code> keys this is the key id; for <code>st_*</code> tokens it is the token's JWT id (<code>jti</code>), which is unique per mint — two tokens minted for the same user report different values.</p>
      * <p>Stable identifier for your credential. For <code>sk_*</code> and <code>ssk_*</code> keys this is the key id; for <code>st_*</code> tokens it is the token's JWT id (<code>jti</code>), which is unique per mint — two tokens minted for the same user report different values.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -467,6 +460,14 @@ public final class PingResponse {
     @java.lang.Override
     public PingResponse build() {
       return new PingResponse(status, tenantId, environment, principalType, principalKeyId, principalLabel, allowedActions, dataScope, tokenExpiresAt, apiVersion, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("status") || key.equalsIgnoreCase("tenantId") || key.equalsIgnoreCase("environment") || key.equalsIgnoreCase("principalType") || key.equalsIgnoreCase("principalKeyId") || key.equalsIgnoreCase("principalLabel") || key.equalsIgnoreCase("allowedActions") || key.equalsIgnoreCase("dataScope") || key.equalsIgnoreCase("tokenExpiresAt") || key.equalsIgnoreCase("apiVersion")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

@@ -11,26 +11,24 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
-import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
+import org.jetbrains.annotations.NotNull;
 
 @JsonInclude(JsonInclude.Include.NON_ABSENT)
 @JsonDeserialize(
     builder = DeleteAppContextRequest.Builder.class
 )
 public final class DeleteAppContextRequest {
-  private final Optional<String> confirm;
+  private final String confirm;
 
   private final Map<String, Object> additionalProperties;
 
-  private DeleteAppContextRequest(Optional<String> confirm,
-      Map<String, Object> additionalProperties) {
+  private DeleteAppContextRequest(String confirm, Map<String, Object> additionalProperties) {
     this.confirm = confirm;
     this.additionalProperties = additionalProperties;
   }
@@ -39,7 +37,7 @@ public final class DeleteAppContextRequest {
    * @return Confirmation token. Must exactly equal the contextId being deleted; the request is rejected with 400 otherwise. This guards against accidental, irreversible deletion.
    */
   @JsonProperty("confirm")
-  public Optional<String> getConfirm() {
+  public String getConfirm() {
     return confirm;
   }
 
@@ -68,22 +66,39 @@ public final class DeleteAppContextRequest {
     return ObjectMappers.stringify(this);
   }
 
-  public static Builder builder() {
+  public static ConfirmStage builder() {
     return new Builder();
+  }
+
+  public interface ConfirmStage {
+    /**
+     * <p>Confirmation token. Must exactly equal the contextId being deleted; the request is rejected with 400 otherwise. This guards against accidental, irreversible deletion.</p>
+     */
+    _FinalStage confirm(@NotNull String confirm);
+
+    Builder from(DeleteAppContextRequest other);
+  }
+
+  public interface _FinalStage {
+    DeleteAppContextRequest build();
+
+    _FinalStage additionalProperty(String key, Object value);
+
+    _FinalStage additionalProperties(Map<String, Object> additionalProperties);
   }
 
   @JsonIgnoreProperties(
       ignoreUnknown = true
   )
-  public static final class Builder {
-    private Optional<String> confirm = Optional.empty();
+  public static final class Builder implements ConfirmStage, _FinalStage {
+    private String confirm;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
     }
 
+    @java.lang.Override
     public Builder from(DeleteAppContextRequest other) {
       confirm(other.getConfirm());
       return this;
@@ -91,30 +106,35 @@ public final class DeleteAppContextRequest {
 
     /**
      * <p>Confirmation token. Must exactly equal the contextId being deleted; the request is rejected with 400 otherwise. This guards against accidental, irreversible deletion.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
      */
-    @JsonSetter(
-        value = "confirm",
-        nulls = Nulls.SKIP
-    )
-    public Builder confirm(Optional<String> confirm) {
-      this.confirm = confirm;
+    @java.lang.Override
+    @JsonSetter("confirm")
+    public _FinalStage confirm(@NotNull String confirm) {
+      this.confirm = Objects.requireNonNull(confirm, "confirm must not be null");
       return this;
     }
 
-    public Builder confirm(String confirm) {
-      this.confirm = Optional.ofNullable(confirm);
-      return this;
-    }
-
+    @java.lang.Override
     public DeleteAppContextRequest build() {
       return new DeleteAppContextRequest(confirm, additionalProperties);
     }
 
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("confirm")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
+    }
+
+    @java.lang.Override
     public Builder additionalProperty(String key, Object value) {
       this.additionalProperties.put(key, value);
       return this;
     }
 
+    @java.lang.Override
     public Builder additionalProperties(Map<String, Object> additionalProperties) {
       this.additionalProperties.putAll(additionalProperties);
       return this;

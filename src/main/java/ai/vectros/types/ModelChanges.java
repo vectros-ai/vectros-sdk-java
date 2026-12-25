@@ -133,7 +133,6 @@ public final class ModelChanges {
 
     private Optional<String> error = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -235,6 +234,14 @@ public final class ModelChanges {
 
     public ModelChanges build() {
       return new ModelChanges(summary, fields, count, details, error, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("summary") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("count") || key.equalsIgnoreCase("details") || key.equalsIgnoreCase("error")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

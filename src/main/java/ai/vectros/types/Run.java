@@ -315,7 +315,6 @@ public final class Run {
 
     private Optional<String> agentId = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -340,7 +339,6 @@ public final class Run {
 
     /**
      * <p>The run's id (32 lowercase hexadecimal characters).</p>
-     * <p>The run's id (32 lowercase hexadecimal characters).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -352,7 +350,6 @@ public final class Run {
 
     /**
      * <p><code>RUNNING</code>, <code>COMPLETED</code>, <code>FAILED</code>, <code>CANCELLED</code> or <code>EXPIRED</code>. Other values may be added: read <code>terminal</code> to know whether the run has ended.</p>
-     * <p><code>RUNNING</code>, <code>COMPLETED</code>, <code>FAILED</code>, <code>CANCELLED</code> or <code>EXPIRED</code>. Other values may be added: read <code>terminal</code> to know whether the run has ended.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -363,7 +360,6 @@ public final class Run {
     }
 
     /**
-     * <p>Whether the run has ended. Use this, not <code>status</code>, to stop polling.</p>
      * <p>Whether the run has ended. Use this, not <code>status</code>, to stop polling.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -577,6 +573,14 @@ public final class Run {
     @java.lang.Override
     public Run build() {
       return new Run(id, agentId, agentVersion, status, terminal, reason, errorCode, createdAt, endedAt, steps, toolCalls, usage, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("agentId") || key.equalsIgnoreCase("agentVersion") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("terminal") || key.equalsIgnoreCase("reason") || key.equalsIgnoreCase("errorCode") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("endedAt") || key.equalsIgnoreCase("steps") || key.equalsIgnoreCase("toolCalls") || key.equalsIgnoreCase("usage")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

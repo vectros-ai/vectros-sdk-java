@@ -114,7 +114,6 @@ public final class AgentBudgetPeriod {
 
     private long maxInferenceCents;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -129,7 +128,6 @@ public final class AgentBudgetPeriod {
 
     /**
      * <p>The period: today <code>HOUR</code>, <code>DAY</code>, <code>WEEK</code> or <code>MONTH</code>; other values may be added, and a value this server does not support is refused with 400. Periods follow the calendar at UTC-05:00, the clock of your monthly bill: an hour starts on the hour, a day at 00:00, a week on Monday at 00:00 (ISO weeks), a month on its first day.</p>
-     * <p>The period: today <code>HOUR</code>, <code>DAY</code>, <code>WEEK</code> or <code>MONTH</code>; other values may be added, and a value this server does not support is refused with 400. Periods follow the calendar at UTC-05:00, the clock of your monthly bill: an hour starts on the hour, a day at 00:00, a week on Monday at 00:00 (ISO weeks), a month on its first day.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -140,7 +138,6 @@ public final class AgentBudgetPeriod {
     }
 
     /**
-     * <p>The most all runs of the agent may spend in the period, in US cents, from the per-run <code>budget.maxInferenceCents</code> up to 10000000. A longer period's cap may not be lower than a shorter period's.</p>
      * <p>The most all runs of the agent may spend in the period, in US cents, from the per-run <code>budget.maxInferenceCents</code> up to 10000000. A longer period's cap may not be lower than a shorter period's.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -154,6 +151,14 @@ public final class AgentBudgetPeriod {
     @java.lang.Override
     public AgentBudgetPeriod build() {
       return new AgentBudgetPeriod(period, maxInferenceCents, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("period") || key.equalsIgnoreCase("maxInferenceCents")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

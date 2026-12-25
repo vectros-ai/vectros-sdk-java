@@ -49,7 +49,7 @@ public final class CreateScopedKeyRequest {
   }
 
   /**
-   * @return A human-readable name for the key, used to identify and disambiguate multiple keys for the same user. Maximum 100 characters.
+   * @return A human-readable name for the key, used to identify and disambiguate multiple keys for the same user. Maximum 100 characters; it must not have leading or trailing whitespace.
    */
   @JsonProperty("keyName")
   public String getKeyName() {
@@ -119,7 +119,7 @@ public final class CreateScopedKeyRequest {
 
   public interface KeyNameStage {
     /**
-     * <p>A human-readable name for the key, used to identify and disambiguate multiple keys for the same user. Maximum 100 characters.</p>
+     * <p>A human-readable name for the key, used to identify and disambiguate multiple keys for the same user. Maximum 100 characters; it must not have leading or trailing whitespace.</p>
      */
     TenantIdStage keyName(@NotNull String keyName);
 
@@ -176,7 +176,6 @@ public final class CreateScopedKeyRequest {
 
     private Optional<String> label = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -193,8 +192,7 @@ public final class CreateScopedKeyRequest {
     }
 
     /**
-     * <p>A human-readable name for the key, used to identify and disambiguate multiple keys for the same user. Maximum 100 characters.</p>
-     * <p>A human-readable name for the key, used to identify and disambiguate multiple keys for the same user. Maximum 100 characters.</p>
+     * <p>A human-readable name for the key, used to identify and disambiguate multiple keys for the same user. Maximum 100 characters; it must not have leading or trailing whitespace.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -205,7 +203,6 @@ public final class CreateScopedKeyRequest {
     }
 
     /**
-     * <p>The tenant the key will operate on. Must be your live tenant ID or your test tenant ID; an ID outside your account returns a uniform <code>404 not found</code> (no distinction is made between a missing and an out-of-account tenant).</p>
      * <p>The tenant the key will operate on. Must be your live tenant ID or your test tenant ID; an ID outside your account returns a uniform <code>404 not found</code> (no distinction is made between a missing and an out-of-account tenant).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -218,7 +215,6 @@ public final class CreateScopedKeyRequest {
 
     /**
      * <p>The app context within the tenant. Must reference an app context that already exists (create one via <code>POST /v1/app-contexts</code>).</p>
-     * <p>The app context within the tenant. Must reference an app context that already exists (create one via <code>POST /v1/app-contexts</code>).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -229,7 +225,6 @@ public final class CreateScopedKeyRequest {
     }
 
     /**
-     * <p>The user the key binds to. May be a <code>HUMAN</code> or a <code>SERVICE</code> user (a service user is the typical agent or bot case). An access profile must already exist for this context and user — the key references that profile; it does not create one. Naming your own principal needs nothing further; naming any OTHER principal additionally requires the <code>delegate-mint</code> capability on your credential, or a root API key.</p>
      * <p>The user the key binds to. May be a <code>HUMAN</code> or a <code>SERVICE</code> user (a service user is the typical agent or bot case). An access profile must already exist for this context and user — the key references that profile; it does not create one. Naming your own principal needs nothing further; naming any OTHER principal additionally requires the <code>delegate-mint</code> capability on your credential, or a root API key.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -266,6 +261,14 @@ public final class CreateScopedKeyRequest {
     @java.lang.Override
     public CreateScopedKeyRequest build() {
       return new CreateScopedKeyRequest(keyName, tenantId, contextId, userId, label, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("keyName") || key.equalsIgnoreCase("tenantId") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("label")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

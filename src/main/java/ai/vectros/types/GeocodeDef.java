@@ -78,7 +78,6 @@ public final class GeocodeDef {
   public static final class Builder {
     private Optional<List<String>> from = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -108,6 +107,14 @@ public final class GeocodeDef {
 
     public GeocodeDef build() {
       return new GeocodeDef(from, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("from")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

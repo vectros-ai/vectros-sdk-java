@@ -132,7 +132,6 @@ public final class DocumentTextResponse {
 
     private Optional<Integer> nextOffset = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -234,6 +233,14 @@ public final class DocumentTextResponse {
 
     public DocumentTextResponse build() {
       return new DocumentTextResponse(id, text, offset, totalLength, nextOffset, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("text") || key.equalsIgnoreCase("offset") || key.equalsIgnoreCase("totalLength") || key.equalsIgnoreCase("nextOffset")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

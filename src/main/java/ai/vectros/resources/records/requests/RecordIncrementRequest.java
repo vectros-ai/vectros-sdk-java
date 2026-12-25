@@ -152,7 +152,6 @@ public final class RecordIncrementRequest {
 
     private Optional<String> idempotencyKey = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -169,7 +168,6 @@ public final class RecordIncrementRequest {
 
     /**
      * <p>The id of a <code>number</code> field of the record's schema. It must not be sensitive, searchable or filterable, a lookup field, a lookup's <code>sortBy</code>, an address source of a <code>geo</code> field, or part of a public view.</p>
-     * <p>The id of a <code>number</code> field of the record's schema. It must not be sensitive, searchable or filterable, a lookup field, a lookup's <code>sortBy</code>, an address source of a <code>geo</code> field, or part of a public view.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -180,7 +178,6 @@ public final class RecordIncrementRequest {
     }
 
     /**
-     * <p>The whole number to add; negative to subtract. Not 0. A field with no value counts as 0.</p>
      * <p>The whole number to add; negative to subtract. Not 0. A field with no value counts as 0.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -229,6 +226,14 @@ public final class RecordIncrementRequest {
     @java.lang.Override
     public RecordIncrementRequest build() {
       return new RecordIncrementRequest(idempotencyKey, field, by, where, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("field") || key.equalsIgnoreCase("by") || key.equalsIgnoreCase("where")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

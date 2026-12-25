@@ -341,7 +341,6 @@ public final class DocumentLookupRequest {
 
     private Optional<String> value = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -367,7 +366,6 @@ public final class DocumentLookupRequest {
 
     /**
      * <p>Document type to look up (the type defined by the bound schema).</p>
-     * <p>Document type to look up (the type defined by the bound schema).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -378,7 +376,6 @@ public final class DocumentLookupRequest {
     }
 
     /**
-     * <p>The field to look up by. Use <code>externalId</code> to look up by the document's external identifier (no schema declaration required), or the name of any lookup field declared on the bound schema. For a sensitive field, this body variant is required (the GET variant rejects sensitive-field lookups).</p>
      * <p>The field to look up by. Use <code>externalId</code> to look up by the document's external identifier (no schema declaration required), or the name of any lookup field declared on the bound schema. For a sensitive field, this body variant is required (the GET variant rejects sensitive-field lookups).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -645,6 +642,14 @@ public final class DocumentLookupRequest {
     @java.lang.Override
     public DocumentLookupRequest build() {
       return new DocumentLookupRequest(type, field, value, from, to, prefix, sortFrom, sortTo, startFrom, limit, order, userId, scope, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("type") || key.equalsIgnoreCase("field") || key.equalsIgnoreCase("value") || key.equalsIgnoreCase("from") || key.equalsIgnoreCase("to") || key.equalsIgnoreCase("prefix") || key.equalsIgnoreCase("sortFrom") || key.equalsIgnoreCase("sortTo") || key.equalsIgnoreCase("startFrom") || key.equalsIgnoreCase("limit") || key.equalsIgnoreCase("order") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scope")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

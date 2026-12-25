@@ -157,7 +157,6 @@ public final class Jwk {
 
     private Optional<String> alg = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -295,6 +294,14 @@ public final class Jwk {
 
     public Jwk build() {
       return new Jwk(kty, crv, x, y, use, kid, alg, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("kty") || key.equalsIgnoreCase("crv") || key.equalsIgnoreCase("x") || key.equalsIgnoreCase("y") || key.equalsIgnoreCase("use") || key.equalsIgnoreCase("kid") || key.equalsIgnoreCase("alg")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

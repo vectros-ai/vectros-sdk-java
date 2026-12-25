@@ -36,19 +36,22 @@ public final class ErasureContextResult {
 
   private final Optional<Long> foldersKeptNotEmpty;
 
+  private final Optional<Long> schemasKeptInUse;
+
   private final Optional<Long> identityRowsDeleted;
 
   private final Map<String, Object> additionalProperties;
 
   private ErasureContextResult(Optional<String> contextId, Optional<Long> recordsDeleted,
       Optional<Long> documentsDeleted, Optional<Long> foldersDeleted,
-      Optional<Long> foldersKeptNotEmpty, Optional<Long> identityRowsDeleted,
-      Map<String, Object> additionalProperties) {
+      Optional<Long> foldersKeptNotEmpty, Optional<Long> schemasKeptInUse,
+      Optional<Long> identityRowsDeleted, Map<String, Object> additionalProperties) {
     this.contextId = contextId;
     this.recordsDeleted = recordsDeleted;
     this.documentsDeleted = documentsDeleted;
     this.foldersDeleted = foldersDeleted;
     this.foldersKeptNotEmpty = foldersKeptNotEmpty;
+    this.schemasKeptInUse = schemasKeptInUse;
     this.identityRowsDeleted = identityRowsDeleted;
     this.additionalProperties = additionalProperties;
   }
@@ -94,6 +97,14 @@ public final class ErasureContextResult {
   }
 
   /**
+   * @return Number of record schemas the subject solely owned that were kept, not deleted, because something this erasure does not delete still uses them, or because it could not be verified that nothing does. A kept schema is not changed, so it still carries the subject's id. Delete it with <code>DELETE /v1/schemas/{id}</code> once nothing uses it. In a type with more than 10,000 records the check cannot finish; the schema then counts as in use. Not counted in the result summary's <code>sharedRowsSkipped</code>.
+   */
+  @JsonProperty("schemasKeptInUse")
+  public Optional<Long> getSchemasKeptInUse() {
+    return schemasKeptInUse;
+  }
+
+  /**
    * @return Number of identity rows deleted: 1 for the subject's user or identity-entity record (its lookup rows are removed with it but not counted). Because the subject's identity is account-wide rather than per-context, it is counted only once here — against the first context swept — and only when the identity was deleted; otherwise it is 0 everywhere and the result summary's <code>identityRetained</code> is true.
    */
   @JsonProperty("identityRowsDeleted")
@@ -113,12 +124,12 @@ public final class ErasureContextResult {
   }
 
   private boolean equalTo(ErasureContextResult other) {
-    return contextId.equals(other.contextId) && recordsDeleted.equals(other.recordsDeleted) && documentsDeleted.equals(other.documentsDeleted) && foldersDeleted.equals(other.foldersDeleted) && foldersKeptNotEmpty.equals(other.foldersKeptNotEmpty) && identityRowsDeleted.equals(other.identityRowsDeleted);
+    return contextId.equals(other.contextId) && recordsDeleted.equals(other.recordsDeleted) && documentsDeleted.equals(other.documentsDeleted) && foldersDeleted.equals(other.foldersDeleted) && foldersKeptNotEmpty.equals(other.foldersKeptNotEmpty) && schemasKeptInUse.equals(other.schemasKeptInUse) && identityRowsDeleted.equals(other.identityRowsDeleted);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.contextId, this.recordsDeleted, this.documentsDeleted, this.foldersDeleted, this.foldersKeptNotEmpty, this.identityRowsDeleted);
+    return Objects.hash(this.contextId, this.recordsDeleted, this.documentsDeleted, this.foldersDeleted, this.foldersKeptNotEmpty, this.schemasKeptInUse, this.identityRowsDeleted);
   }
 
   @java.lang.Override
@@ -144,9 +155,10 @@ public final class ErasureContextResult {
 
     private Optional<Long> foldersKeptNotEmpty = Optional.empty();
 
+    private Optional<Long> schemasKeptInUse = Optional.empty();
+
     private Optional<Long> identityRowsDeleted = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -158,6 +170,7 @@ public final class ErasureContextResult {
       documentsDeleted(other.getDocumentsDeleted());
       foldersDeleted(other.getFoldersDeleted());
       foldersKeptNotEmpty(other.getFoldersKeptNotEmpty());
+      schemasKeptInUse(other.getSchemasKeptInUse());
       identityRowsDeleted(other.getIdentityRowsDeleted());
       return this;
     }
@@ -248,6 +261,23 @@ public final class ErasureContextResult {
     }
 
     /**
+     * <p>Number of record schemas the subject solely owned that were kept, not deleted, because something this erasure does not delete still uses them, or because it could not be verified that nothing does. A kept schema is not changed, so it still carries the subject's id. Delete it with <code>DELETE /v1/schemas/{id}</code> once nothing uses it. In a type with more than 10,000 records the check cannot finish; the schema then counts as in use. Not counted in the result summary's <code>sharedRowsSkipped</code>.</p>
+     */
+    @JsonSetter(
+        value = "schemasKeptInUse",
+        nulls = Nulls.SKIP
+    )
+    public Builder schemasKeptInUse(Optional<Long> schemasKeptInUse) {
+      this.schemasKeptInUse = schemasKeptInUse;
+      return this;
+    }
+
+    public Builder schemasKeptInUse(Long schemasKeptInUse) {
+      this.schemasKeptInUse = Optional.ofNullable(schemasKeptInUse);
+      return this;
+    }
+
+    /**
      * <p>Number of identity rows deleted: 1 for the subject's user or identity-entity record (its lookup rows are removed with it but not counted). Because the subject's identity is account-wide rather than per-context, it is counted only once here — against the first context swept — and only when the identity was deleted; otherwise it is 0 everywhere and the result summary's <code>identityRetained</code> is true.</p>
      */
     @JsonSetter(
@@ -265,7 +295,15 @@ public final class ErasureContextResult {
     }
 
     public ErasureContextResult build() {
-      return new ErasureContextResult(contextId, recordsDeleted, documentsDeleted, foldersDeleted, foldersKeptNotEmpty, identityRowsDeleted, additionalProperties);
+      return new ErasureContextResult(contextId, recordsDeleted, documentsDeleted, foldersDeleted, foldersKeptNotEmpty, schemasKeptInUse, identityRowsDeleted, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("recordsDeleted") || key.equalsIgnoreCase("documentsDeleted") || key.equalsIgnoreCase("foldersDeleted") || key.equalsIgnoreCase("foldersKeptNotEmpty") || key.equalsIgnoreCase("schemasKeptInUse") || key.equalsIgnoreCase("identityRowsDeleted")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

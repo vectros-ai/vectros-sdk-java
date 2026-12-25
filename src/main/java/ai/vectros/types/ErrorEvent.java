@@ -57,7 +57,7 @@ public final class ErrorEvent {
   }
 
   /**
-   * @return A stable, machine-readable error code (for example, <code>inference_error</code>).
+   * @return A stable, machine-readable error code (for example, <code>inference_error</code>). New values may be added in any release: handle one you do not know as a general failure.
    */
   @JsonProperty("code")
   public String getCode() {
@@ -111,7 +111,7 @@ public final class ErrorEvent {
 
   public interface CodeStage {
     /**
-     * <p>A stable, machine-readable error code (for example, <code>inference_error</code>).</p>
+     * <p>A stable, machine-readable error code (for example, <code>inference_error</code>). New values may be added in any release: handle one you do not know as a general failure.</p>
      */
     _FinalStage code(@NotNull String code);
   }
@@ -134,7 +134,6 @@ public final class ErrorEvent {
 
     private String code;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -150,7 +149,6 @@ public final class ErrorEvent {
 
     /**
      * <p>Backward-compatible alias of <code>type</code>. Always <code>error</code>.</p>
-     * <p>Backward-compatible alias of <code>type</code>. Always <code>error</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -162,7 +160,6 @@ public final class ErrorEvent {
 
     /**
      * <p>A human-readable description of the error, suitable for surfacing to end users.</p>
-     * <p>A human-readable description of the error, suitable for surfacing to end users.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -173,8 +170,7 @@ public final class ErrorEvent {
     }
 
     /**
-     * <p>A stable, machine-readable error code (for example, <code>inference_error</code>).</p>
-     * <p>A stable, machine-readable error code (for example, <code>inference_error</code>).</p>
+     * <p>A stable, machine-readable error code (for example, <code>inference_error</code>). New values may be added in any release: handle one you do not know as a general failure.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -187,6 +183,14 @@ public final class ErrorEvent {
     @java.lang.Override
     public ErrorEvent build() {
       return new ErrorEvent(event, message, code, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("event") || key.equalsIgnoreCase("message") || key.equalsIgnoreCase("code")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

@@ -177,7 +177,6 @@ public final class RunStartedEvent {
 
     private Optional<String> agentId = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -195,7 +194,6 @@ public final class RunStartedEvent {
 
     /**
      * <p>The run.</p>
-     * <p>The run.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -207,7 +205,6 @@ public final class RunStartedEvent {
 
     /**
      * <p>The event's place in the stream; a delta carries the number of the block it belongs to.</p>
-     * <p>The event's place in the stream; a delta carries the number of the block it belongs to.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -218,7 +215,6 @@ public final class RunStartedEvent {
     }
 
     /**
-     * <p><code>true</code> on the one event that ends the stream.</p>
      * <p><code>true</code> on the one event that ends the stream.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -278,6 +274,14 @@ public final class RunStartedEvent {
     @java.lang.Override
     public RunStartedEvent build() {
       return new RunStartedEvent(runId, seq, terminal, agentId, agentVersion, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("runId") || key.equalsIgnoreCase("seq") || key.equalsIgnoreCase("terminal") || key.equalsIgnoreCase("agentId") || key.equalsIgnoreCase("agentVersion")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

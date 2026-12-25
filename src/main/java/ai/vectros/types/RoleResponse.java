@@ -79,7 +79,7 @@ public final class RoleResponse {
   }
 
   /**
-   * @return The role's globally unique identifier, composed from your account, the app context, and the role ID. Pass this value as the pagination cursor to fetch the next page.
+   * @return The role's globally unique identifier, composed from your account, the app context, and the role ID. To page through the list, pass a page's <code>nextCursor</code> as <code>startFrom</code>, not this value.
    */
   @JsonProperty("id")
   public Optional<String> getId() {
@@ -210,7 +210,6 @@ public final class RoleResponse {
 
     private Optional<String> lastModified = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -249,7 +248,7 @@ public final class RoleResponse {
     }
 
     /**
-     * <p>The role's globally unique identifier, composed from your account, the app context, and the role ID. Pass this value as the pagination cursor to fetch the next page.</p>
+     * <p>The role's globally unique identifier, composed from your account, the app context, and the role ID. To page through the list, pass a page's <code>nextCursor</code> as <code>startFrom</code>, not this value.</p>
      */
     @JsonSetter(
         value = "id",
@@ -417,6 +416,14 @@ public final class RoleResponse {
 
     public RoleResponse build() {
       return new RoleResponse(created, id, contextId, roleId, name, description, scopes, assumable, scopeSize, createdAt, lastModified, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("roleId") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("assumable") || key.equalsIgnoreCase("scopeSize") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("lastModified")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

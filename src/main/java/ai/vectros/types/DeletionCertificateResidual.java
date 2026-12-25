@@ -26,7 +26,7 @@ import java.util.Optional;
     builder = DeletionCertificateResidual.Builder.class
 )
 public final class DeletionCertificateResidual {
-  private final Optional<DeletionCertificateResidualStore> store;
+  private final Optional<String> store;
 
   private final Optional<Integer> days;
 
@@ -34,9 +34,8 @@ public final class DeletionCertificateResidual {
 
   private final Map<String, Object> additionalProperties;
 
-  private DeletionCertificateResidual(Optional<DeletionCertificateResidualStore> store,
-      Optional<Integer> days, Optional<String> latestSurvivalDate,
-      Map<String, Object> additionalProperties) {
+  private DeletionCertificateResidual(Optional<String> store, Optional<Integer> days,
+      Optional<String> latestSurvivalDate, Map<String, Object> additionalProperties) {
     this.store = store;
     this.days = days;
     this.latestSurvivalDate = latestSurvivalDate;
@@ -47,7 +46,7 @@ public final class DeletionCertificateResidual {
    * @return <code>searchIndex</code> (the search index storage), <code>storedFileVersions</code> (earlier versions of stored files), <code>backupCopies</code> (the backup and recovery copies the platform keeps for a limited time and then removes automatically) or <code>exports</code> (a data export taken before a context delete or an end-subject erasure: kept for 7 days after it completes, and each of its files is deleted at most 10 days after it was written).
    */
   @JsonProperty("store")
-  public Optional<DeletionCertificateResidualStore> getStore() {
+  public Optional<String> getStore() {
     return store;
   }
 
@@ -100,13 +99,12 @@ public final class DeletionCertificateResidual {
       ignoreUnknown = true
   )
   public static final class Builder {
-    private Optional<DeletionCertificateResidualStore> store = Optional.empty();
+    private Optional<String> store = Optional.empty();
 
     private Optional<Integer> days = Optional.empty();
 
     private Optional<String> latestSurvivalDate = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -126,12 +124,12 @@ public final class DeletionCertificateResidual {
         value = "store",
         nulls = Nulls.SKIP
     )
-    public Builder store(Optional<DeletionCertificateResidualStore> store) {
+    public Builder store(Optional<String> store) {
       this.store = store;
       return this;
     }
 
-    public Builder store(DeletionCertificateResidualStore store) {
+    public Builder store(String store) {
       this.store = Optional.ofNullable(store);
       return this;
     }
@@ -172,6 +170,14 @@ public final class DeletionCertificateResidual {
 
     public DeletionCertificateResidual build() {
       return new DeletionCertificateResidual(store, days, latestSurvivalDate, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("store") || key.equalsIgnoreCase("days") || key.equalsIgnoreCase("latestSurvivalDate")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

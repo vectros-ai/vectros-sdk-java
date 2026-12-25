@@ -114,7 +114,6 @@ public final class ContentDeltaEvent {
 
     private String delta;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -129,7 +128,6 @@ public final class ContentDeltaEvent {
 
     /**
      * <p>Backward-compatible alias of <code>type</code>. Always <code>content_delta</code>.</p>
-     * <p>Backward-compatible alias of <code>type</code>. Always <code>content_delta</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -140,7 +138,6 @@ public final class ContentDeltaEvent {
     }
 
     /**
-     * <p>The next chunk of generated text.</p>
      * <p>The next chunk of generated text.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -154,6 +151,14 @@ public final class ContentDeltaEvent {
     @java.lang.Override
     public ContentDeltaEvent build() {
       return new ContentDeltaEvent(event, delta, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("event") || key.equalsIgnoreCase("delta")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

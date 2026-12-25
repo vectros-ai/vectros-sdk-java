@@ -119,7 +119,6 @@ public final class ModelsResponse {
 
     private List<ModelInfo> models = new ArrayList<>();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -133,7 +132,6 @@ public final class ModelsResponse {
     }
 
     /**
-     * <p>Model alias used when a request omits the <code>model</code> field. It is <code>claude-haiku-5-5</code>. <code>claude-haiku-4-5</code> remains available: name it to use that model.</p>
      * <p>Model alias used when a request omits the <code>model</code> field. It is <code>claude-haiku-5-5</code>. <code>claude-haiku-4-5</code> remains available: name it to use that model.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -185,6 +183,14 @@ public final class ModelsResponse {
     @java.lang.Override
     public ModelsResponse build() {
       return new ModelsResponse(models, defaultModel, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("models") || key.equalsIgnoreCase("defaultModel")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

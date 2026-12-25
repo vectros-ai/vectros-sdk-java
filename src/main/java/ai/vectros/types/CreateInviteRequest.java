@@ -254,7 +254,6 @@ public final class CreateInviteRequest {
 
     private Optional<String> firstName = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -276,7 +275,6 @@ public final class CreateInviteRequest {
 
     /**
      * <p>Email address to invite. Must be a valid email address. If it already belongs to an active or suspended member of this app context the request is rejected; if it already has a pending invitation in this app context, that invitation is resent with a fresh token instead of a new one being created.</p>
-     * <p>Email address to invite. Must be a valid email address. If it already belongs to an active or suspended member of this app context the request is rejected; if it already has a pending invitation in this app context, that invitation is resent with a fresh token instead of a new one being created.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -287,7 +285,6 @@ public final class CreateInviteRequest {
     }
 
     /**
-     * <p>The app context the new member will operate in. Must reference an existing app context in your account. The invitee's access profile is bound to this context.</p>
      * <p>The app context the new member will operate in. Must reference an existing app context in your account. The invitee's access profile is bound to this context.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -446,6 +443,14 @@ public final class CreateInviteRequest {
     @java.lang.Override
     public CreateInviteRequest build() {
       return new CreateInviteRequest(email, contextId, accessProfile, firstName, lastName, acceptUrl, fromName, ttlSeconds, sendEmail, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("email") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("accessProfile") || key.equalsIgnoreCase("firstName") || key.equalsIgnoreCase("lastName") || key.equalsIgnoreCase("acceptUrl") || key.equalsIgnoreCase("fromName") || key.equalsIgnoreCase("ttlSeconds") || key.equalsIgnoreCase("sendEmail")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

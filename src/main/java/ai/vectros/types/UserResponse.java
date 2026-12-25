@@ -35,9 +35,9 @@ public final class UserResponse {
 
   private final Optional<String> email;
 
-  private final Optional<UserResponseStatus> status;
+  private final Optional<String> status;
 
-  private final Optional<UserResponseType> type;
+  private final Optional<String> type;
 
   private final Optional<Map<String, Object>> payload;
 
@@ -52,7 +52,7 @@ public final class UserResponse {
   private final Map<String, Object> additionalProperties;
 
   private UserResponse(Optional<Boolean> created, Optional<String> id, Optional<String> externalId,
-      Optional<String> email, Optional<UserResponseStatus> status, Optional<UserResponseType> type,
+      Optional<String> email, Optional<String> status, Optional<String> type,
       Optional<Map<String, Object>> payload, Optional<String> schemaId,
       Optional<Integer> schemaVersion, Optional<String> createdAt, Optional<String> externalSubject,
       Map<String, Object> additionalProperties) {
@@ -106,15 +106,15 @@ public final class UserResponse {
    * @return The user's lifecycle status. <code>ACTIVE</code> and <code>SUSPENDED</code> apply to normal users; <code>PENDING</code> marks an invited user who has not yet completed acceptance.
    */
   @JsonProperty("status")
-  public Optional<UserResponseStatus> getStatus() {
+  public Optional<String> getStatus() {
     return status;
   }
 
   /**
-   * @return The kind of user: <code>HUMAN</code> for a real person, or <code>SERVICE</code> for a bot, agent, or automated integration. Users created before this field existed are reported as <code>HUMAN</code>.
+   * @return The kind of user: <code>HUMAN</code> for a real person, or <code>SERVICE</code> for a bot, agent, or automated integration.
    */
   @JsonProperty("type")
-  public Optional<UserResponseType> getType() {
+  public Optional<String> getType() {
     return type;
   }
 
@@ -199,9 +199,9 @@ public final class UserResponse {
 
     private Optional<String> email = Optional.empty();
 
-    private Optional<UserResponseStatus> status = Optional.empty();
+    private Optional<String> status = Optional.empty();
 
-    private Optional<UserResponseType> type = Optional.empty();
+    private Optional<String> type = Optional.empty();
 
     private Optional<Map<String, Object>> payload = Optional.empty();
 
@@ -213,7 +213,6 @@ public final class UserResponse {
 
     private Optional<String> externalSubject = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -309,29 +308,29 @@ public final class UserResponse {
         value = "status",
         nulls = Nulls.SKIP
     )
-    public Builder status(Optional<UserResponseStatus> status) {
+    public Builder status(Optional<String> status) {
       this.status = status;
       return this;
     }
 
-    public Builder status(UserResponseStatus status) {
+    public Builder status(String status) {
       this.status = Optional.ofNullable(status);
       return this;
     }
 
     /**
-     * <p>The kind of user: <code>HUMAN</code> for a real person, or <code>SERVICE</code> for a bot, agent, or automated integration. Users created before this field existed are reported as <code>HUMAN</code>.</p>
+     * <p>The kind of user: <code>HUMAN</code> for a real person, or <code>SERVICE</code> for a bot, agent, or automated integration.</p>
      */
     @JsonSetter(
         value = "type",
         nulls = Nulls.SKIP
     )
-    public Builder type(Optional<UserResponseType> type) {
+    public Builder type(Optional<String> type) {
       this.type = type;
       return this;
     }
 
-    public Builder type(UserResponseType type) {
+    public Builder type(String type) {
       this.type = Optional.ofNullable(type);
       return this;
     }
@@ -423,6 +422,14 @@ public final class UserResponse {
 
     public UserResponse build() {
       return new UserResponse(created, id, externalId, email, status, type, payload, schemaId, schemaVersion, createdAt, externalSubject, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("email") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("type") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("schemaVersion") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("externalSubject")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

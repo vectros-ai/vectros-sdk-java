@@ -50,13 +50,17 @@ public final class SchemaResponse {
 
   private final Optional<Map<String, Boolean>> capabilities;
 
-  private final Optional<SchemaResponseStorageProfile> storageProfile;
+  private final Optional<String> storageProfile;
 
-  private final Optional<SchemaResponseStemming> stemming;
+  private final Optional<String> stemming;
 
   private final Optional<Integer> recoveryWindowDays;
 
-  private final Optional<SchemaResponseFileProfile> fileProfile;
+  private final Optional<Boolean> excludeFromPersonExport;
+
+  private final Optional<SchemaBackfillOwed> backfill;
+
+  private final Optional<String> fileProfile;
 
   private final Optional<List<String>> mediaKinds;
 
@@ -64,15 +68,17 @@ public final class SchemaResponse {
 
   private final Optional<List<String>> contentTypes;
 
-  private final Optional<SchemaResponseIndexMode> indexMode;
+  private final Optional<String> indexMode;
 
-  private final Optional<List<SchemaResponseAllowedSurfacesItem>> allowedSurfaces;
+  private final Optional<List<String>> allowedSurfaces;
 
   private final Optional<Boolean> active;
 
   private final Optional<String> basedOn;
 
   private final Optional<PublicViewDef> publicView;
+
+  private final Optional<List<String>> erasedWith;
 
   private final Optional<WritePolicy> writePolicy;
 
@@ -87,14 +93,13 @@ public final class SchemaResponse {
   private SchemaResponse(Optional<Boolean> created, Optional<String> id, Optional<String> typeName,
       Optional<String> displayName, Optional<String> description, Optional<List<FieldDef>> fields,
       Optional<List<LookupDef>> lookupFields, Optional<Map<String, RenderHintDef>> renderHints,
-      Optional<Map<String, Boolean>> capabilities,
-      Optional<SchemaResponseStorageProfile> storageProfile,
-      Optional<SchemaResponseStemming> stemming, Optional<Integer> recoveryWindowDays,
-      Optional<SchemaResponseFileProfile> fileProfile, Optional<List<String>> mediaKinds,
-      Optional<Long> maxBytes, Optional<List<String>> contentTypes,
-      Optional<SchemaResponseIndexMode> indexMode,
-      Optional<List<SchemaResponseAllowedSurfacesItem>> allowedSurfaces, Optional<Boolean> active,
-      Optional<String> basedOn, Optional<PublicViewDef> publicView,
+      Optional<Map<String, Boolean>> capabilities, Optional<String> storageProfile,
+      Optional<String> stemming, Optional<Integer> recoveryWindowDays,
+      Optional<Boolean> excludeFromPersonExport, Optional<SchemaBackfillOwed> backfill,
+      Optional<String> fileProfile, Optional<List<String>> mediaKinds, Optional<Long> maxBytes,
+      Optional<List<String>> contentTypes, Optional<String> indexMode,
+      Optional<List<String>> allowedSurfaces, Optional<Boolean> active, Optional<String> basedOn,
+      Optional<PublicViewDef> publicView, Optional<List<String>> erasedWith,
       Optional<WritePolicy> writePolicy, Optional<Integer> schemaVersion,
       Optional<String> createdAt, Optional<String> updatedAt,
       Map<String, Object> additionalProperties) {
@@ -110,6 +115,8 @@ public final class SchemaResponse {
     this.storageProfile = storageProfile;
     this.stemming = stemming;
     this.recoveryWindowDays = recoveryWindowDays;
+    this.excludeFromPersonExport = excludeFromPersonExport;
+    this.backfill = backfill;
     this.fileProfile = fileProfile;
     this.mediaKinds = mediaKinds;
     this.maxBytes = maxBytes;
@@ -119,6 +126,7 @@ public final class SchemaResponse {
     this.active = active;
     this.basedOn = basedOn;
     this.publicView = publicView;
+    this.erasedWith = erasedWith;
     this.writePolicy = writePolicy;
     this.schemaVersion = schemaVersion;
     this.createdAt = createdAt;
@@ -191,7 +199,7 @@ public final class SchemaResponse {
   }
 
   /**
-   * @return Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false) controls accounting-of-disclosures logging for reads of this type's records. <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type.
+   * @return Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false) controls accounting-of-disclosures logging for reads of this type's records. <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type. <code>strict</code> (default false) refuses a payload key the schema does not declare. <code>validateReferences</code> (default true) checks on each write that the target of a <code>reference</code> field exists.
    */
   @JsonProperty("capabilities")
   public Optional<Map<String, Boolean>> getCapabilities() {
@@ -202,7 +210,7 @@ public final class SchemaResponse {
    * @return Payload storage profile: STANDARD (externalize large payloads to S3), LOW_LATENCY (always store inline), or LARGE_PAYLOAD (always externalize). Defaults to STANDARD.
    */
   @JsonProperty("storageProfile")
-  public Optional<SchemaResponseStorageProfile> getStorageProfile() {
+  public Optional<String> getStorageProfile() {
     return storageProfile;
   }
 
@@ -210,7 +218,7 @@ public final class SchemaResponse {
    * @return This type's own index-time stemming (<code>en</code> or <code>none</code>), or null when it inherits the account's setting (then <code>en</code>).
    */
   @JsonIgnore
-  public Optional<SchemaResponseStemming> getStemming() {
+  public Optional<String> getStemming() {
     if (stemming == null) {
       return Optional.empty();
     }
@@ -229,10 +237,26 @@ public final class SchemaResponse {
   }
 
   /**
+   * @return True when this type's own setting leaves its records and documents out of person-level exports. Absent otherwise. A variant (a type with <code>basedOn</code>) is also left out when its base is, even when this field is absent on the variant.
+   */
+  @JsonIgnore
+  public Optional<Boolean> getExcludeFromPersonExport() {
+    if (excludeFromPersonExport == null) {
+      return Optional.empty();
+    }
+    return excludeFromPersonExport;
+  }
+
+  @JsonProperty("backfill")
+  public Optional<SchemaBackfillOwed> getBackfill() {
+    return backfill;
+  }
+
+  /**
    * @return <code>PUBLIC_MEDIA</code> when this is a public-media type (a document type for images); absent otherwise.
    */
   @JsonProperty("fileProfile")
-  public Optional<SchemaResponseFileProfile> getFileProfile() {
+  public Optional<String> getFileProfile() {
     return fileProfile;
   }
 
@@ -264,7 +288,7 @@ public final class SchemaResponse {
    * @return Default search-index mode for this type's records: HYBRID, SEMANTIC, TEXT, or NONE (store-only, not searchable).
    */
   @JsonProperty("indexMode")
-  public Optional<SchemaResponseIndexMode> getIndexMode() {
+  public Optional<String> getIndexMode() {
     return indexMode;
   }
 
@@ -272,7 +296,7 @@ public final class SchemaResponse {
    * @return Which typed surfaces may bind this schema: <code>record</code>, <code>document</code>, <code>user</code>, or <code>entity</code> — identity entities in ANY namespace (<code>org</code>, <code>client</code>, or one you registered) bind under the single <code>entity</code> surface. Always present (it is required at write time).
    */
   @JsonProperty("allowedSurfaces")
-  public Optional<List<SchemaResponseAllowedSurfacesItem>> getAllowedSurfaces() {
+  public Optional<List<String>> getAllowedSurfaces() {
     return allowedSurfaces;
   }
 
@@ -295,6 +319,14 @@ public final class SchemaResponse {
   @JsonProperty("publicView")
   public Optional<PublicViewDef> getPublicView() {
     return publicView;
+  }
+
+  /**
+   * @return The ownership dimensions a record or typed document of this type is erased with, or null when none are declared. Null on a variant, which follows its base's.
+   */
+  @JsonProperty("erasedWith")
+  public Optional<List<String>> getErasedWith() {
+    return erasedWith;
   }
 
   @JsonProperty("writePolicy")
@@ -331,7 +363,7 @@ public final class SchemaResponse {
       valueFilter = NullableNonemptyFilter.class
   )
   @JsonProperty("stemming")
-  private Optional<SchemaResponseStemming> _getStemming() {
+  private Optional<String> _getStemming() {
     return stemming;
   }
 
@@ -342,6 +374,15 @@ public final class SchemaResponse {
   @JsonProperty("recoveryWindowDays")
   private Optional<Integer> _getRecoveryWindowDays() {
     return recoveryWindowDays;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("excludeFromPersonExport")
+  private Optional<Boolean> _getExcludeFromPersonExport() {
+    return excludeFromPersonExport;
   }
 
   @java.lang.Override
@@ -356,12 +397,12 @@ public final class SchemaResponse {
   }
 
   private boolean equalTo(SchemaResponse other) {
-    return created.equals(other.created) && id.equals(other.id) && typeName.equals(other.typeName) && displayName.equals(other.displayName) && description.equals(other.description) && fields.equals(other.fields) && lookupFields.equals(other.lookupFields) && renderHints.equals(other.renderHints) && capabilities.equals(other.capabilities) && storageProfile.equals(other.storageProfile) && stemming.equals(other.stemming) && recoveryWindowDays.equals(other.recoveryWindowDays) && fileProfile.equals(other.fileProfile) && mediaKinds.equals(other.mediaKinds) && maxBytes.equals(other.maxBytes) && contentTypes.equals(other.contentTypes) && indexMode.equals(other.indexMode) && allowedSurfaces.equals(other.allowedSurfaces) && active.equals(other.active) && basedOn.equals(other.basedOn) && publicView.equals(other.publicView) && writePolicy.equals(other.writePolicy) && schemaVersion.equals(other.schemaVersion) && createdAt.equals(other.createdAt) && updatedAt.equals(other.updatedAt);
+    return created.equals(other.created) && id.equals(other.id) && typeName.equals(other.typeName) && displayName.equals(other.displayName) && description.equals(other.description) && fields.equals(other.fields) && lookupFields.equals(other.lookupFields) && renderHints.equals(other.renderHints) && capabilities.equals(other.capabilities) && storageProfile.equals(other.storageProfile) && stemming.equals(other.stemming) && recoveryWindowDays.equals(other.recoveryWindowDays) && excludeFromPersonExport.equals(other.excludeFromPersonExport) && backfill.equals(other.backfill) && fileProfile.equals(other.fileProfile) && mediaKinds.equals(other.mediaKinds) && maxBytes.equals(other.maxBytes) && contentTypes.equals(other.contentTypes) && indexMode.equals(other.indexMode) && allowedSurfaces.equals(other.allowedSurfaces) && active.equals(other.active) && basedOn.equals(other.basedOn) && publicView.equals(other.publicView) && erasedWith.equals(other.erasedWith) && writePolicy.equals(other.writePolicy) && schemaVersion.equals(other.schemaVersion) && createdAt.equals(other.createdAt) && updatedAt.equals(other.updatedAt);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.created, this.id, this.typeName, this.displayName, this.description, this.fields, this.lookupFields, this.renderHints, this.capabilities, this.storageProfile, this.stemming, this.recoveryWindowDays, this.fileProfile, this.mediaKinds, this.maxBytes, this.contentTypes, this.indexMode, this.allowedSurfaces, this.active, this.basedOn, this.publicView, this.writePolicy, this.schemaVersion, this.createdAt, this.updatedAt);
+    return Objects.hash(this.created, this.id, this.typeName, this.displayName, this.description, this.fields, this.lookupFields, this.renderHints, this.capabilities, this.storageProfile, this.stemming, this.recoveryWindowDays, this.excludeFromPersonExport, this.backfill, this.fileProfile, this.mediaKinds, this.maxBytes, this.contentTypes, this.indexMode, this.allowedSurfaces, this.active, this.basedOn, this.publicView, this.erasedWith, this.writePolicy, this.schemaVersion, this.createdAt, this.updatedAt);
   }
 
   @java.lang.Override
@@ -395,13 +436,17 @@ public final class SchemaResponse {
 
     private Optional<Map<String, Boolean>> capabilities = Optional.empty();
 
-    private Optional<SchemaResponseStorageProfile> storageProfile = Optional.empty();
+    private Optional<String> storageProfile = Optional.empty();
 
-    private Optional<SchemaResponseStemming> stemming = Optional.empty();
+    private Optional<String> stemming = Optional.empty();
 
     private Optional<Integer> recoveryWindowDays = Optional.empty();
 
-    private Optional<SchemaResponseFileProfile> fileProfile = Optional.empty();
+    private Optional<Boolean> excludeFromPersonExport = Optional.empty();
+
+    private Optional<SchemaBackfillOwed> backfill = Optional.empty();
+
+    private Optional<String> fileProfile = Optional.empty();
 
     private Optional<List<String>> mediaKinds = Optional.empty();
 
@@ -409,15 +454,17 @@ public final class SchemaResponse {
 
     private Optional<List<String>> contentTypes = Optional.empty();
 
-    private Optional<SchemaResponseIndexMode> indexMode = Optional.empty();
+    private Optional<String> indexMode = Optional.empty();
 
-    private Optional<List<SchemaResponseAllowedSurfacesItem>> allowedSurfaces = Optional.empty();
+    private Optional<List<String>> allowedSurfaces = Optional.empty();
 
     private Optional<Boolean> active = Optional.empty();
 
     private Optional<String> basedOn = Optional.empty();
 
     private Optional<PublicViewDef> publicView = Optional.empty();
+
+    private Optional<List<String>> erasedWith = Optional.empty();
 
     private Optional<WritePolicy> writePolicy = Optional.empty();
 
@@ -427,7 +474,6 @@ public final class SchemaResponse {
 
     private Optional<String> updatedAt = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -446,6 +492,8 @@ public final class SchemaResponse {
       storageProfile(other.getStorageProfile());
       stemming(other.getStemming());
       recoveryWindowDays(other.getRecoveryWindowDays());
+      excludeFromPersonExport(other.getExcludeFromPersonExport());
+      backfill(other.getBackfill());
       fileProfile(other.getFileProfile());
       mediaKinds(other.getMediaKinds());
       maxBytes(other.getMaxBytes());
@@ -455,6 +503,7 @@ public final class SchemaResponse {
       active(other.getActive());
       basedOn(other.getBasedOn());
       publicView(other.getPublicView());
+      erasedWith(other.getErasedWith());
       writePolicy(other.getWritePolicy());
       schemaVersion(other.getSchemaVersion());
       createdAt(other.getCreatedAt());
@@ -599,7 +648,7 @@ public final class SchemaResponse {
     }
 
     /**
-     * <p>Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false) controls accounting-of-disclosures logging for reads of this type's records. <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type.</p>
+     * <p>Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false) controls accounting-of-disclosures logging for reads of this type's records. <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type. <code>strict</code> (default false) refuses a payload key the schema does not declare. <code>validateReferences</code> (default true) checks on each write that the target of a <code>reference</code> field exists.</p>
      */
     @JsonSetter(
         value = "capabilities",
@@ -622,12 +671,12 @@ public final class SchemaResponse {
         value = "storageProfile",
         nulls = Nulls.SKIP
     )
-    public Builder storageProfile(Optional<SchemaResponseStorageProfile> storageProfile) {
+    public Builder storageProfile(Optional<String> storageProfile) {
       this.storageProfile = storageProfile;
       return this;
     }
 
-    public Builder storageProfile(SchemaResponseStorageProfile storageProfile) {
+    public Builder storageProfile(String storageProfile) {
       this.storageProfile = Optional.ofNullable(storageProfile);
       return this;
     }
@@ -639,17 +688,17 @@ public final class SchemaResponse {
         value = "stemming",
         nulls = Nulls.SKIP
     )
-    public Builder stemming(Optional<SchemaResponseStemming> stemming) {
+    public Builder stemming(Optional<String> stemming) {
       this.stemming = stemming;
       return this;
     }
 
-    public Builder stemming(SchemaResponseStemming stemming) {
+    public Builder stemming(String stemming) {
       this.stemming = Optional.ofNullable(stemming);
       return this;
     }
 
-    public Builder stemming(Nullable<SchemaResponseStemming> stemming) {
+    public Builder stemming(Nullable<String> stemming) {
       if (stemming.isNull()) {
         this.stemming = null;
       }
@@ -693,18 +742,62 @@ public final class SchemaResponse {
     }
 
     /**
+     * <p>True when this type's own setting leaves its records and documents out of person-level exports. Absent otherwise. A variant (a type with <code>basedOn</code>) is also left out when its base is, even when this field is absent on the variant.</p>
+     */
+    @JsonSetter(
+        value = "excludeFromPersonExport",
+        nulls = Nulls.SKIP
+    )
+    public Builder excludeFromPersonExport(Optional<Boolean> excludeFromPersonExport) {
+      this.excludeFromPersonExport = excludeFromPersonExport;
+      return this;
+    }
+
+    public Builder excludeFromPersonExport(Boolean excludeFromPersonExport) {
+      this.excludeFromPersonExport = Optional.ofNullable(excludeFromPersonExport);
+      return this;
+    }
+
+    public Builder excludeFromPersonExport(Nullable<Boolean> excludeFromPersonExport) {
+      if (excludeFromPersonExport.isNull()) {
+        this.excludeFromPersonExport = null;
+      }
+      else if (excludeFromPersonExport.isEmpty()) {
+        this.excludeFromPersonExport = Optional.empty();
+      }
+      else {
+        this.excludeFromPersonExport = Optional.of(excludeFromPersonExport.get());
+      }
+      return this;
+    }
+
+    @JsonSetter(
+        value = "backfill",
+        nulls = Nulls.SKIP
+    )
+    public Builder backfill(Optional<SchemaBackfillOwed> backfill) {
+      this.backfill = backfill;
+      return this;
+    }
+
+    public Builder backfill(SchemaBackfillOwed backfill) {
+      this.backfill = Optional.ofNullable(backfill);
+      return this;
+    }
+
+    /**
      * <p><code>PUBLIC_MEDIA</code> when this is a public-media type (a document type for images); absent otherwise.</p>
      */
     @JsonSetter(
         value = "fileProfile",
         nulls = Nulls.SKIP
     )
-    public Builder fileProfile(Optional<SchemaResponseFileProfile> fileProfile) {
+    public Builder fileProfile(Optional<String> fileProfile) {
       this.fileProfile = fileProfile;
       return this;
     }
 
-    public Builder fileProfile(SchemaResponseFileProfile fileProfile) {
+    public Builder fileProfile(String fileProfile) {
       this.fileProfile = Optional.ofNullable(fileProfile);
       return this;
     }
@@ -767,12 +860,12 @@ public final class SchemaResponse {
         value = "indexMode",
         nulls = Nulls.SKIP
     )
-    public Builder indexMode(Optional<SchemaResponseIndexMode> indexMode) {
+    public Builder indexMode(Optional<String> indexMode) {
       this.indexMode = indexMode;
       return this;
     }
 
-    public Builder indexMode(SchemaResponseIndexMode indexMode) {
+    public Builder indexMode(String indexMode) {
       this.indexMode = Optional.ofNullable(indexMode);
       return this;
     }
@@ -784,13 +877,12 @@ public final class SchemaResponse {
         value = "allowedSurfaces",
         nulls = Nulls.SKIP
     )
-    public Builder allowedSurfaces(
-        Optional<List<SchemaResponseAllowedSurfacesItem>> allowedSurfaces) {
+    public Builder allowedSurfaces(Optional<List<String>> allowedSurfaces) {
       this.allowedSurfaces = allowedSurfaces;
       return this;
     }
 
-    public Builder allowedSurfaces(List<SchemaResponseAllowedSurfacesItem> allowedSurfaces) {
+    public Builder allowedSurfaces(List<String> allowedSurfaces) {
       this.allowedSurfaces = Optional.ofNullable(allowedSurfaces);
       return this;
     }
@@ -840,6 +932,23 @@ public final class SchemaResponse {
 
     public Builder publicView(PublicViewDef publicView) {
       this.publicView = Optional.ofNullable(publicView);
+      return this;
+    }
+
+    /**
+     * <p>The ownership dimensions a record or typed document of this type is erased with, or null when none are declared. Null on a variant, which follows its base's.</p>
+     */
+    @JsonSetter(
+        value = "erasedWith",
+        nulls = Nulls.SKIP
+    )
+    public Builder erasedWith(Optional<List<String>> erasedWith) {
+      this.erasedWith = erasedWith;
+      return this;
+    }
+
+    public Builder erasedWith(List<String> erasedWith) {
+      this.erasedWith = Optional.ofNullable(erasedWith);
       return this;
     }
 
@@ -909,7 +1018,15 @@ public final class SchemaResponse {
     }
 
     public SchemaResponse build() {
-      return new SchemaResponse(created, id, typeName, displayName, description, fields, lookupFields, renderHints, capabilities, storageProfile, stemming, recoveryWindowDays, fileProfile, mediaKinds, maxBytes, contentTypes, indexMode, allowedSurfaces, active, basedOn, publicView, writePolicy, schemaVersion, createdAt, updatedAt, additionalProperties);
+      return new SchemaResponse(created, id, typeName, displayName, description, fields, lookupFields, renderHints, capabilities, storageProfile, stemming, recoveryWindowDays, excludeFromPersonExport, backfill, fileProfile, mediaKinds, maxBytes, contentTypes, indexMode, allowedSurfaces, active, basedOn, publicView, erasedWith, writePolicy, schemaVersion, createdAt, updatedAt, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("typeName") || key.equalsIgnoreCase("displayName") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("lookupFields") || key.equalsIgnoreCase("renderHints") || key.equalsIgnoreCase("capabilities") || key.equalsIgnoreCase("storageProfile") || key.equalsIgnoreCase("stemming") || key.equalsIgnoreCase("recoveryWindowDays") || key.equalsIgnoreCase("excludeFromPersonExport") || key.equalsIgnoreCase("backfill") || key.equalsIgnoreCase("fileProfile") || key.equalsIgnoreCase("mediaKinds") || key.equalsIgnoreCase("maxBytes") || key.equalsIgnoreCase("contentTypes") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("allowedSurfaces") || key.equalsIgnoreCase("active") || key.equalsIgnoreCase("basedOn") || key.equalsIgnoreCase("publicView") || key.equalsIgnoreCase("erasedWith") || key.equalsIgnoreCase("writePolicy") || key.equalsIgnoreCase("schemaVersion") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("updatedAt")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

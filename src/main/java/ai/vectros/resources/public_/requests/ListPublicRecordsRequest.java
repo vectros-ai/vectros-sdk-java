@@ -137,7 +137,6 @@ public final class ListPublicRecordsRequest {
 
     private Optional<Integer> limit = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -152,7 +151,6 @@ public final class ListPublicRecordsRequest {
     }
 
     /**
-     * <p>A publishable app key of the type's app context.</p>
      * <p>A publishable app key of the type's app context.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -212,6 +210,14 @@ public final class ListPublicRecordsRequest {
     @java.lang.Override
     public ListPublicRecordsRequest build() {
       return new ListPublicRecordsRequest(k, limit, cursor, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("k") || key.equalsIgnoreCase("limit") || key.equalsIgnoreCase("cursor")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

@@ -159,7 +159,6 @@ public final class AdminLogsResponse {
 
     private List<LogEntry> entries = new ArrayList<>();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -176,7 +175,6 @@ public final class AdminLogsResponse {
 
     /**
      * <p>True when the result filled the requested <code>limit</code>, so more matching rows may exist. When true, narrow the time window or add a filter (resource/method/keyId) to see older entries.</p>
-     * <p>True when the result filled the requested <code>limit</code>, so more matching rows may exist. When true, narrow the time window or add a filter (resource/method/keyId) to see older entries.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -188,7 +186,6 @@ public final class AdminLogsResponse {
 
     /**
      * <p>Wall-clock time spent retrieving these results, in milliseconds. Useful for diagnosing slow queries (large time windows or high-traffic accounts).</p>
-     * <p>Wall-clock time spent retrieving these results, in milliseconds. Useful for diagnosing slow queries (large time windows or high-traffic accounts).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -199,7 +196,6 @@ public final class AdminLogsResponse {
     }
 
     /**
-     * <p>Echoes your account id, confirming which account these entries belong to.</p>
      * <p>Echoes your account id, confirming which account these entries belong to.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -251,6 +247,14 @@ public final class AdminLogsResponse {
     @java.lang.Override
     public AdminLogsResponse build() {
       return new AdminLogsResponse(entries, truncated, queryDurationMs, tenantId, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("entries") || key.equalsIgnoreCase("truncated") || key.equalsIgnoreCase("queryDurationMs") || key.equalsIgnoreCase("tenantId")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

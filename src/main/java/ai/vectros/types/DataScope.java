@@ -92,7 +92,6 @@ public final class DataScope {
 
     private Optional<List<String>> scopes = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -140,6 +139,14 @@ public final class DataScope {
 
     public DataScope build() {
       return new DataScope(userId, scopes, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

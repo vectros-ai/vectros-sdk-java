@@ -133,7 +133,6 @@ public final class ScopeSizeResponse {
 
     private Optional<Boolean> overLimit = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -235,6 +234,14 @@ public final class ScopeSizeResponse {
 
     public ScopeSizeResponse build() {
       return new ScopeSizeResponse(compressedBytes, limitBytes, clauses, clauseLimit, overLimit, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("compressedBytes") || key.equalsIgnoreCase("limitBytes") || key.equalsIgnoreCase("clauses") || key.equalsIgnoreCase("clauseLimit") || key.equalsIgnoreCase("overLimit")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

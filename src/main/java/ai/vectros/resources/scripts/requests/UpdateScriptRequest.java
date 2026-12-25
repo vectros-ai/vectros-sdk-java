@@ -88,7 +88,6 @@ public final class UpdateScriptRequest {
   public static final class Builder implements BodyStage, _FinalStage {
     private ScriptRequest body;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -110,6 +109,14 @@ public final class UpdateScriptRequest {
     @java.lang.Override
     public UpdateScriptRequest build() {
       return new UpdateScriptRequest(body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

@@ -78,7 +78,7 @@ public final class EntityRequest {
   }
 
   /**
-   * @return Free-form key-value attributes to store with the entity. On update, the supplied object replaces the stored payload in full (it is not key-merged); omit it to leave the stored payload unchanged.
+   * @return Free-form key-value attributes to store with the entity. On update, the supplied object replaces the stored payload in full (it is not key-merged); omit it to leave the stored payload unchanged. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.
    */
   @JsonProperty("payload")
   public Optional<Map<String, Object>> getPayload() {
@@ -86,7 +86,7 @@ public final class EntityRequest {
   }
 
   /**
-   * @return Optional ID of a record schema (created via <code>POST /v1/schemas</code>) that governs payload validation and lookup indexing for this entity, and must belong to your account.
+   * @return Optional ID of a record schema (created via <code>POST /v1/schemas</code>) that governs payload validation and lookup indexing for this entity, and must belong to your account. It can only change to a schema that marks as sensitive every field the current schema marks as sensitive; otherwise the update is refused with a <code>400</code>.
    */
   @JsonProperty("schemaId")
   public Optional<String> getSchemaId() {
@@ -146,7 +146,6 @@ public final class EntityRequest {
 
     private Optional<List<String>> scopes = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -214,7 +213,7 @@ public final class EntityRequest {
     }
 
     /**
-     * <p>Free-form key-value attributes to store with the entity. On update, the supplied object replaces the stored payload in full (it is not key-merged); omit it to leave the stored payload unchanged.</p>
+     * <p>Free-form key-value attributes to store with the entity. On update, the supplied object replaces the stored payload in full (it is not key-merged); omit it to leave the stored payload unchanged. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.</p>
      */
     @JsonSetter(
         value = "payload",
@@ -231,7 +230,7 @@ public final class EntityRequest {
     }
 
     /**
-     * <p>Optional ID of a record schema (created via <code>POST /v1/schemas</code>) that governs payload validation and lookup indexing for this entity, and must belong to your account.</p>
+     * <p>Optional ID of a record schema (created via <code>POST /v1/schemas</code>) that governs payload validation and lookup indexing for this entity, and must belong to your account. It can only change to a schema that marks as sensitive every field the current schema marks as sensitive; otherwise the update is refused with a <code>400</code>.</p>
      */
     @JsonSetter(
         value = "schemaId",
@@ -266,6 +265,14 @@ public final class EntityRequest {
 
     public EntityRequest build() {
       return new EntityRequest(externalId, name, status, payload, schemaId, scopes, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("scopes")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

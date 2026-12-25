@@ -78,7 +78,7 @@ public final class GetAdminLogsRequest {
   }
 
   /**
-   * @return Filter by resource type. One of <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>issuers</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, <code>export</code>, <code>scripts</code>, <code>triggers</code>, <code>agents</code>, or <code>runs</code>. <code>clients</code> and <code>orgs</code> are not accepted — <code>/v1/orgs</code> and <code>/v1/clients</code> were retired onto <code>/v1/entities/{namespace}</code> and no log row was ever written under those resource names. <code>trigger-failures</code> is also not accepted: <code>GET /v1/trigger-failures</code> rows are logged under <code>triggers</code>, not a separate resource name.
+   * @return Filter by resource type. One of <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>issuers</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, <code>export</code>, <code>scripts</code>, <code>triggers</code>, <code>agents</code>, <code>runs</code>, or <code>connectors</code>. <code>trigger-failures</code> is not accepted: <code>GET /v1/trigger-failures</code> rows are logged under <code>triggers</code>, not a separate resource name.
    */
   @JsonProperty("resource")
   public Optional<String> getResource() {
@@ -86,7 +86,7 @@ public final class GetAdminLogsRequest {
   }
 
   /**
-   * @return Filter by HTTP method (<code>GET</code>, <code>POST</code>, <code>PUT</code>, or <code>DELETE</code>).
+   * @return Filter by HTTP method (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, or <code>DELETE</code>).
    */
   @JsonProperty("method")
   public Optional<String> getMethod() {
@@ -178,14 +178,14 @@ public final class GetAdminLogsRequest {
     _FinalStage endTime(String endTime);
 
     /**
-     * <p>Filter by resource type. One of <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>issuers</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, <code>export</code>, <code>scripts</code>, <code>triggers</code>, <code>agents</code>, or <code>runs</code>. <code>clients</code> and <code>orgs</code> are not accepted — <code>/v1/orgs</code> and <code>/v1/clients</code> were retired onto <code>/v1/entities/{namespace}</code> and no log row was ever written under those resource names. <code>trigger-failures</code> is also not accepted: <code>GET /v1/trigger-failures</code> rows are logged under <code>triggers</code>, not a separate resource name.</p>
+     * <p>Filter by resource type. One of <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>issuers</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, <code>export</code>, <code>scripts</code>, <code>triggers</code>, <code>agents</code>, <code>runs</code>, or <code>connectors</code>. <code>trigger-failures</code> is not accepted: <code>GET /v1/trigger-failures</code> rows are logged under <code>triggers</code>, not a separate resource name.</p>
      */
     _FinalStage resource(Optional<String> resource);
 
     _FinalStage resource(String resource);
 
     /**
-     * <p>Filter by HTTP method (<code>GET</code>, <code>POST</code>, <code>PUT</code>, or <code>DELETE</code>).</p>
+     * <p>Filter by HTTP method (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, or <code>DELETE</code>).</p>
      */
     _FinalStage method(Optional<String> method);
 
@@ -240,7 +240,6 @@ public final class GetAdminLogsRequest {
 
     private Optional<String> endTime = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -260,7 +259,6 @@ public final class GetAdminLogsRequest {
     }
 
     /**
-     * <p>Start of the time window (ISO-8601 UTC).</p>
      * <p>Start of the time window (ISO-8601 UTC).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -364,7 +362,7 @@ public final class GetAdminLogsRequest {
     }
 
     /**
-     * <p>Filter by HTTP method (<code>GET</code>, <code>POST</code>, <code>PUT</code>, or <code>DELETE</code>).</p>
+     * <p>Filter by HTTP method (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, or <code>DELETE</code>).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -374,7 +372,7 @@ public final class GetAdminLogsRequest {
     }
 
     /**
-     * <p>Filter by HTTP method (<code>GET</code>, <code>POST</code>, <code>PUT</code>, or <code>DELETE</code>).</p>
+     * <p>Filter by HTTP method (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, or <code>DELETE</code>).</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -387,7 +385,7 @@ public final class GetAdminLogsRequest {
     }
 
     /**
-     * <p>Filter by resource type. One of <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>issuers</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, <code>export</code>, <code>scripts</code>, <code>triggers</code>, <code>agents</code>, or <code>runs</code>. <code>clients</code> and <code>orgs</code> are not accepted — <code>/v1/orgs</code> and <code>/v1/clients</code> were retired onto <code>/v1/entities/{namespace}</code> and no log row was ever written under those resource names. <code>trigger-failures</code> is also not accepted: <code>GET /v1/trigger-failures</code> rows are logged under <code>triggers</code>, not a separate resource name.</p>
+     * <p>Filter by resource type. One of <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>issuers</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, <code>export</code>, <code>scripts</code>, <code>triggers</code>, <code>agents</code>, <code>runs</code>, or <code>connectors</code>. <code>trigger-failures</code> is not accepted: <code>GET /v1/trigger-failures</code> rows are logged under <code>triggers</code>, not a separate resource name.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -397,7 +395,7 @@ public final class GetAdminLogsRequest {
     }
 
     /**
-     * <p>Filter by resource type. One of <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>issuers</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, <code>export</code>, <code>scripts</code>, <code>triggers</code>, <code>agents</code>, or <code>runs</code>. <code>clients</code> and <code>orgs</code> are not accepted — <code>/v1/orgs</code> and <code>/v1/clients</code> were retired onto <code>/v1/entities/{namespace}</code> and no log row was ever written under those resource names. <code>trigger-failures</code> is also not accepted: <code>GET /v1/trigger-failures</code> rows are logged under <code>triggers</code>, not a separate resource name.</p>
+     * <p>Filter by resource type. One of <code>documents</code>, <code>records</code>, <code>search</code>, <code>schemas</code>, <code>folders</code>, <code>entities</code>, <code>namespaces</code>, <code>users</code>, <code>usage</code>, <code>auth</code>, <code>models</code>, <code>ping</code>, <code>issuers</code>, <code>rag</code>, <code>chat</code>, <code>ask</code>, <code>erasure-requests</code>, <code>export</code>, <code>scripts</code>, <code>triggers</code>, <code>agents</code>, <code>runs</code>, or <code>connectors</code>. <code>trigger-failures</code> is not accepted: <code>GET /v1/trigger-failures</code> rows are logged under <code>triggers</code>, not a separate resource name.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -435,6 +433,14 @@ public final class GetAdminLogsRequest {
     @java.lang.Override
     public GetAdminLogsRequest build() {
       return new GetAdminLogsRequest(startTime, endTime, resource, method, keyId, contextId, errorsOnly, limit, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("startTime") || key.equalsIgnoreCase("endTime") || key.equalsIgnoreCase("resource") || key.equalsIgnoreCase("method") || key.equalsIgnoreCase("keyId") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("errorsOnly") || key.equalsIgnoreCase("limit")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

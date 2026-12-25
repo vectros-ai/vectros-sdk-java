@@ -127,7 +127,7 @@ public final class PublicAppKeyResponse {
   }
 
   /**
-   * @return A server key's secret, sent by your server in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. Returned when the key is issued, and again to a retry that repeats the same <code>Idempotency-Key</code>. Never stored by Vectros and never listed.
+   * @return A server key's secret, sent by your server in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 9,000 public requests per 5 minutes across all keys. Returned when the key is issued, and again to a retry that repeats the same <code>Idempotency-Key</code>. Never stored by Vectros and never listed.
    */
   @JsonProperty("serverSecret")
   public Optional<String> getServerSecret() {
@@ -185,7 +185,6 @@ public final class PublicAppKeyResponse {
 
     private Optional<String> serverSecret = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -341,7 +340,7 @@ public final class PublicAppKeyResponse {
     }
 
     /**
-     * <p>A server key's secret, sent by your server in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. Returned when the key is issued, and again to a retry that repeats the same <code>Idempotency-Key</code>. Never stored by Vectros and never listed.</p>
+     * <p>A server key's secret, sent by your server in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 9,000 public requests per 5 minutes across all keys. Returned when the key is issued, and again to a retry that repeats the same <code>Idempotency-Key</code>. Never stored by Vectros and never listed.</p>
      */
     @JsonSetter(
         value = "serverSecret",
@@ -359,6 +358,14 @@ public final class PublicAppKeyResponse {
 
     public PublicAppKeyResponse build() {
       return new PublicAppKeyResponse(keyId, appKey, contextId, keyClass, version, status, createdAt, revokedAt, serverSecret, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("keyId") || key.equalsIgnoreCase("appKey") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("keyClass") || key.equalsIgnoreCase("version") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("revokedAt") || key.equalsIgnoreCase("serverSecret")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

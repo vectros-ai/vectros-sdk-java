@@ -96,7 +96,7 @@ public final class FileUploadResponse {
   }
 
   /**
-   * @return The stable identifier you supplied on the request, echoed back. Immutable, and unique within your account and context. Null when you did not supply one.
+   * @return The stable identifier you supplied on the request, echoed back. Immutable, and unique within your context among documents of the same type. Null when you did not supply one.
    */
   @JsonProperty("externalId")
   public Optional<String> getExternalId() {
@@ -183,7 +183,6 @@ public final class FileUploadResponse {
 
     private Optional<Map<String, String>> requiredHeaders = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -271,7 +270,7 @@ public final class FileUploadResponse {
     }
 
     /**
-     * <p>The stable identifier you supplied on the request, echoed back. Immutable, and unique within your account and context. Null when you did not supply one.</p>
+     * <p>The stable identifier you supplied on the request, echoed back. Immutable, and unique within your context among documents of the same type. Null when you did not supply one.</p>
      */
     @JsonSetter(
         value = "externalId",
@@ -354,6 +353,14 @@ public final class FileUploadResponse {
 
     public FileUploadResponse build() {
       return new FileUploadResponse(created, id, uploadUrl, expiresAt, externalId, requiredHeaderName, requiredHeaderValue, media, requiredHeaders, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("uploadUrl") || key.equalsIgnoreCase("expiresAt") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("requiredHeaderName") || key.equalsIgnoreCase("requiredHeaderValue") || key.equalsIgnoreCase("media") || key.equalsIgnoreCase("requiredHeaders")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

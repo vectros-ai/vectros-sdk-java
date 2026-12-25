@@ -27,7 +27,7 @@ import java.util.Optional;
 public final class SelfErasureResponse {
   private final Optional<String> requestId;
 
-  private final Optional<SelfErasureResponseStatus> status;
+  private final Optional<String> status;
 
   private final Optional<String> scheduledFor;
 
@@ -47,12 +47,11 @@ public final class SelfErasureResponse {
 
   private final Map<String, Object> additionalProperties;
 
-  private SelfErasureResponse(Optional<String> requestId,
-      Optional<SelfErasureResponseStatus> status, Optional<String> scheduledFor,
-      Optional<String> createdAt, Optional<String> cancelledAt, Optional<String> completedAt,
-      Optional<String> scheduledNotice, Optional<String> completedNotice,
-      Optional<String> failureReason, Optional<ErasureCertificate> certificate,
-      Map<String, Object> additionalProperties) {
+  private SelfErasureResponse(Optional<String> requestId, Optional<String> status,
+      Optional<String> scheduledFor, Optional<String> createdAt, Optional<String> cancelledAt,
+      Optional<String> completedAt, Optional<String> scheduledNotice,
+      Optional<String> completedNotice, Optional<String> failureReason,
+      Optional<ErasureCertificate> certificate, Map<String, Object> additionalProperties) {
     this.requestId = requestId;
     this.status = status;
     this.scheduledFor = scheduledFor;
@@ -78,7 +77,7 @@ public final class SelfErasureResponse {
    * @return <code>scheduled</code> while the waiting period runs (the user can still cancel), then <code>accepted</code> and <code>processing</code> while the deletion runs, then <code>completed</code> (with a certificate) or <code>failed</code>; <code>cancelled</code> when the user cancelled before it started.
    */
   @JsonProperty("status")
-  public Optional<SelfErasureResponseStatus> getStatus() {
+  public Optional<String> getStatus() {
     return status;
   }
 
@@ -115,7 +114,7 @@ public final class SelfErasureResponse {
   }
 
   /**
-   * @return What became of the email telling the user the deletion was scheduled: <code>sent</code>, <code>rejected</code> (the mail service refused it, so it was not delivered), <code>uncertain</code>, <code>no_address</code> (the identity provider supplied no verified email) or <code>no_sender_configured</code>. Absent until it has been attempted.
+   * @return What became of the email telling the user the deletion was scheduled: <code>sent</code>, <code>rejected</code> (the mail service refused it, so it was not delivered), <code>uncertain</code>, <code>no_address</code> (the identity provider supplied no verified email), <code>daily_limit</code> (a daily limit on these emails was reached, so none was sent), <code>account_suspended</code> (the app's account was suspended, so none was sent) or <code>no_sender_configured</code>. Absent until it has been attempted.
    */
   @JsonProperty("scheduledNotice")
   public Optional<String> getScheduledNotice() {
@@ -178,7 +177,7 @@ public final class SelfErasureResponse {
   public static final class Builder {
     private Optional<String> requestId = Optional.empty();
 
-    private Optional<SelfErasureResponseStatus> status = Optional.empty();
+    private Optional<String> status = Optional.empty();
 
     private Optional<String> scheduledFor = Optional.empty();
 
@@ -196,7 +195,6 @@ public final class SelfErasureResponse {
 
     private Optional<ErasureCertificate> certificate = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -240,12 +238,12 @@ public final class SelfErasureResponse {
         value = "status",
         nulls = Nulls.SKIP
     )
-    public Builder status(Optional<SelfErasureResponseStatus> status) {
+    public Builder status(Optional<String> status) {
       this.status = status;
       return this;
     }
 
-    public Builder status(SelfErasureResponseStatus status) {
+    public Builder status(String status) {
       this.status = Optional.ofNullable(status);
       return this;
     }
@@ -319,7 +317,7 @@ public final class SelfErasureResponse {
     }
 
     /**
-     * <p>What became of the email telling the user the deletion was scheduled: <code>sent</code>, <code>rejected</code> (the mail service refused it, so it was not delivered), <code>uncertain</code>, <code>no_address</code> (the identity provider supplied no verified email) or <code>no_sender_configured</code>. Absent until it has been attempted.</p>
+     * <p>What became of the email telling the user the deletion was scheduled: <code>sent</code>, <code>rejected</code> (the mail service refused it, so it was not delivered), <code>uncertain</code>, <code>no_address</code> (the identity provider supplied no verified email), <code>daily_limit</code> (a daily limit on these emails was reached, so none was sent), <code>account_suspended</code> (the app's account was suspended, so none was sent) or <code>no_sender_configured</code>. Absent until it has been attempted.</p>
      */
     @JsonSetter(
         value = "scheduledNotice",
@@ -385,6 +383,14 @@ public final class SelfErasureResponse {
 
     public SelfErasureResponse build() {
       return new SelfErasureResponse(requestId, status, scheduledFor, createdAt, cancelledAt, completedAt, scheduledNotice, completedNotice, failureReason, certificate, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("requestId") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("scheduledFor") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("cancelledAt") || key.equalsIgnoreCase("completedAt") || key.equalsIgnoreCase("scheduledNotice") || key.equalsIgnoreCase("completedNotice") || key.equalsIgnoreCase("failureReason") || key.equalsIgnoreCase("certificate")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -89,7 +89,6 @@ public final class UpdateAppContextRequest {
   public static final class Builder implements BodyStage, _FinalStage {
     private AppContextRequest body;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -111,6 +110,14 @@ public final class UpdateAppContextRequest {
     @java.lang.Override
     public UpdateAppContextRequest build() {
       return new UpdateAppContextRequest(body, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("body")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

@@ -45,7 +45,7 @@ public final class ActingViaResponse {
   }
 
   /**
-   * @return The kind of execution: <code>agent-run</code>, a run of a stored agent; or <code>script</code>, a script version a record type's <code>writePolicy</code> admitted for this write. This is an open set: new kinds may be added without notice, so treat an unrecognized value as a valid kind you do not interpret.
+   * @return The kind of execution: <code>agent-run</code>, a run of a stored agent; <code>script</code>, a script version a record type's <code>writePolicy</code> admitted for this write; or <code>mcp-connector</code>, a session of one of your hosted MCP connectors (one sign-in and its refreshes). This is an open set: new kinds may be added without notice, so treat an unrecognized value as a valid kind you do not interpret.
    */
   @JsonProperty("kind")
   public Optional<String> getKind() {
@@ -53,7 +53,7 @@ public final class ActingViaResponse {
   }
 
   /**
-   * @return Identifier of the definition that acted. For <code>agent-run</code>, the ID of the stored agent; for <code>script</code>, the script's name and version (<code>name@version</code>).
+   * @return Identifier of the definition that acted. For <code>agent-run</code>, the ID of the stored agent; for <code>script</code>, the script's name and version (<code>name@version</code>); for <code>mcp-connector</code>, the ID of the connector.
    */
   @JsonProperty("actorId")
   public Optional<String> getActorId() {
@@ -61,7 +61,7 @@ public final class ActingViaResponse {
   }
 
   /**
-   * @return Identifier of the execution that made the call. For <code>agent-run</code>, the ID of the run; for <code>script</code>, the ID of the script execution. Treat it as opaque: for other kinds it may be a composite reference.
+   * @return Identifier of the execution that made the call. For <code>agent-run</code>, the ID of the run; for <code>script</code>, the ID of the script execution; for <code>mcp-connector</code>, the ID of the connector session. Treat it as opaque: for other kinds it may be a composite reference.
    */
   @JsonProperty("runId")
   public Optional<String> getRunId() {
@@ -69,7 +69,7 @@ public final class ActingViaResponse {
   }
 
   /**
-   * @return The tool the execution called to make this call, when it made it through a tool. For <code>agent-run</code>, the name of the tool the run called. For <code>script</code>, the script version's <code>seal</code>.
+   * @return The tool the execution called to make this call, when it made it through a tool. For <code>agent-run</code>, the name of the tool the run called. For <code>script</code>, the script version's <code>seal</code>. For <code>mcp-connector</code>, the name of the MCP tool the connected client called; absent for a call the connector made outside any one tool.
    */
   @JsonProperty("tool")
   public Optional<String> getTool() {
@@ -117,7 +117,6 @@ public final class ActingViaResponse {
 
     private Optional<String> tool = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -132,7 +131,7 @@ public final class ActingViaResponse {
     }
 
     /**
-     * <p>The kind of execution: <code>agent-run</code>, a run of a stored agent; or <code>script</code>, a script version a record type's <code>writePolicy</code> admitted for this write. This is an open set: new kinds may be added without notice, so treat an unrecognized value as a valid kind you do not interpret.</p>
+     * <p>The kind of execution: <code>agent-run</code>, a run of a stored agent; <code>script</code>, a script version a record type's <code>writePolicy</code> admitted for this write; or <code>mcp-connector</code>, a session of one of your hosted MCP connectors (one sign-in and its refreshes). This is an open set: new kinds may be added without notice, so treat an unrecognized value as a valid kind you do not interpret.</p>
      */
     @JsonSetter(
         value = "kind",
@@ -149,7 +148,7 @@ public final class ActingViaResponse {
     }
 
     /**
-     * <p>Identifier of the definition that acted. For <code>agent-run</code>, the ID of the stored agent; for <code>script</code>, the script's name and version (<code>name@version</code>).</p>
+     * <p>Identifier of the definition that acted. For <code>agent-run</code>, the ID of the stored agent; for <code>script</code>, the script's name and version (<code>name@version</code>); for <code>mcp-connector</code>, the ID of the connector.</p>
      */
     @JsonSetter(
         value = "actorId",
@@ -166,7 +165,7 @@ public final class ActingViaResponse {
     }
 
     /**
-     * <p>Identifier of the execution that made the call. For <code>agent-run</code>, the ID of the run; for <code>script</code>, the ID of the script execution. Treat it as opaque: for other kinds it may be a composite reference.</p>
+     * <p>Identifier of the execution that made the call. For <code>agent-run</code>, the ID of the run; for <code>script</code>, the ID of the script execution; for <code>mcp-connector</code>, the ID of the connector session. Treat it as opaque: for other kinds it may be a composite reference.</p>
      */
     @JsonSetter(
         value = "runId",
@@ -183,7 +182,7 @@ public final class ActingViaResponse {
     }
 
     /**
-     * <p>The tool the execution called to make this call, when it made it through a tool. For <code>agent-run</code>, the name of the tool the run called. For <code>script</code>, the script version's <code>seal</code>.</p>
+     * <p>The tool the execution called to make this call, when it made it through a tool. For <code>agent-run</code>, the name of the tool the run called. For <code>script</code>, the script version's <code>seal</code>. For <code>mcp-connector</code>, the name of the MCP tool the connected client called; absent for a call the connector made outside any one tool.</p>
      */
     @JsonSetter(
         value = "tool",
@@ -201,6 +200,14 @@ public final class ActingViaResponse {
 
     public ActingViaResponse build() {
       return new ActingViaResponse(kind, actorId, runId, tool, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("kind") || key.equalsIgnoreCase("actorId") || key.equalsIgnoreCase("runId") || key.equalsIgnoreCase("tool")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

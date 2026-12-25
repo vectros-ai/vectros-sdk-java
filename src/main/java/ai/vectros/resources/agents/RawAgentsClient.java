@@ -4,12 +4,15 @@
 
 package ai.vectros.resources.agents;
 
+import ai.vectros.core.BodyProperties;
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.MediaTypes;
 import ai.vectros.core.ObjectMappers;
+import ai.vectros.core.PathSegments;
 import ai.vectros.core.QueryStringMapper;
 import ai.vectros.core.RequestOptions;
 import ai.vectros.core.ResponseBodyReader;
+import ai.vectros.core.RetryInterceptor;
 import ai.vectros.core.Stream;
 import ai.vectros.core.VectrosApiApiException;
 import ai.vectros.core.VectrosApiException;
@@ -118,6 +121,9 @@ public class RawAgentsClient {
       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
         client = clientOptions.httpClientWithTimeout(requestOptions);
       }
+      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+      }
       try (Response response = client.newCall(okhttpRequest).execute()) {
         ResponseBody responseBody = response.body();
         String responseBodyString = responseBody != null ? responseBody.string() : "{}";
@@ -136,6 +142,9 @@ public class RawAgentsClient {
         }
         Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
         throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+      }
+      catch (JsonProcessingException e) {
+        throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
       }
       catch (IOException e) {
         throw new VectrosApiException("Network error executing HTTP request", e);
@@ -184,7 +193,7 @@ public class RawAgentsClient {
         }
         RequestBody body;
         try {
-          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
         }
         catch(Exception e) {
           throw new RuntimeException(e);
@@ -199,6 +208,9 @@ public class RawAgentsClient {
         OkHttpClient client = clientOptions.httpClient();
         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
           client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
         }
         try (Response response = client.newCall(okhttpRequest).execute()) {
           ResponseBody responseBody = response.body();
@@ -221,6 +233,9 @@ public class RawAgentsClient {
           }
           Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
           throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+        }
+        catch (JsonProcessingException e) {
+          throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
         }
         catch (IOException e) {
           throw new VectrosApiException("Network error executing HTTP request", e);
@@ -257,7 +272,7 @@ public class RawAgentsClient {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
           .addPathSegments("v1/agents")
-          .addPathSegment(id);if (request.getContextId().isPresent()) {
+          .addPathSegment(PathSegments.validate(id));if (request.getContextId().isPresent()) {
             QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
           }
           if (request.getVersion().isPresent()) {
@@ -278,6 +293,9 @@ public class RawAgentsClient {
           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
             client = clientOptions.httpClientWithTimeout(requestOptions);
           }
+          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+          }
           try (Response response = client.newCall(okhttpRequest).execute()) {
             ResponseBody responseBody = response.body();
             String responseBodyString = responseBody != null ? responseBody.string() : "{}";
@@ -297,6 +315,9 @@ public class RawAgentsClient {
             }
             Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
             throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+          }
+          catch (JsonProcessingException e) {
+            throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
           }
           catch (IOException e) {
             throw new VectrosApiException("Network error executing HTTP request", e);
@@ -335,7 +356,7 @@ public class RawAgentsClient {
           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
             .addPathSegments("v1/agents")
-            .addPathSegment(id);if (request.getRestore().isPresent()) {
+            .addPathSegment(PathSegments.validate(id));if (request.getRestore().isPresent()) {
               QueryStringMapper.addQueryParameter(httpUrl, "restore", request.getRestore().get(), false);
             }
             if (request.getContextId().isPresent()) {
@@ -348,7 +369,7 @@ public class RawAgentsClient {
             }
             RequestBody body;
             try {
-              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
             }
             catch(Exception e) {
               throw new RuntimeException(e);
@@ -364,6 +385,7 @@ public class RawAgentsClient {
             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
               client = clientOptions.httpClientWithTimeout(requestOptions);
             }
+            okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
             try (Response response = client.newCall(okhttpRequest).execute()) {
               ResponseBody responseBody = response.body();
               String responseBodyString = responseBody != null ? responseBody.string() : "{}";
@@ -386,6 +408,9 @@ public class RawAgentsClient {
               }
               Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
               throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+            }
+            catch (JsonProcessingException e) {
+              throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
             }
             catch (IOException e) {
               throw new VectrosApiException("Network error executing HTTP request", e);
@@ -423,7 +448,7 @@ public class RawAgentsClient {
             HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
               .addPathSegments("v1/agents")
-              .addPathSegment(id);if (request.getPurge().isPresent()) {
+              .addPathSegment(PathSegments.validate(id));if (request.getPurge().isPresent()) {
                 QueryStringMapper.addQueryParameter(httpUrl, "purge", request.getPurge().get(), false);
               }
               if (request.getVersion().isPresent()) {
@@ -439,13 +464,16 @@ public class RawAgentsClient {
               }
               Request.Builder _requestBuilder = new Request.Builder()
                 .url(httpUrl.build())
-                .method("DELETE", null)
+                .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
                 .headers(Headers.of(clientOptions.headers(requestOptions)))
                 .addHeader("Accept", "application/json");
               Request okhttpRequest = _requestBuilder.build();
               OkHttpClient client = clientOptions.httpClient();
               if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                 client = clientOptions.httpClientWithTimeout(requestOptions);
+              }
+              if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
               }
               try (Response response = client.newCall(okhttpRequest).execute()) {
                 ResponseBody responseBody = response.body();
@@ -469,6 +497,9 @@ public class RawAgentsClient {
                 }
                 Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                 throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+              }
+              catch (JsonProcessingException e) {
+                throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
               }
               catch (IOException e) {
                 throw new VectrosApiException("Network error executing HTTP request", e);
@@ -506,7 +537,7 @@ public class RawAgentsClient {
               HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                 .addPathSegments("v1/agents")
-                .addPathSegment(id)
+                .addPathSegment(PathSegments.validate(id))
                 .addPathSegments("versions");if (request.getContextId().isPresent()) {
                   QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
                 }
@@ -534,6 +565,9 @@ public class RawAgentsClient {
                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                   client = clientOptions.httpClientWithTimeout(requestOptions);
                 }
+                if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                  okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                }
                 try (Response response = client.newCall(okhttpRequest).execute()) {
                   ResponseBody responseBody = response.body();
                   String responseBodyString = responseBody != null ? responseBody.string() : "{}";
@@ -553,6 +587,9 @@ public class RawAgentsClient {
                   }
                   Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                   throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                }
+                catch (JsonProcessingException e) {
+                  throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                 }
                 catch (IOException e) {
                   throw new VectrosApiException("Network error executing HTTP request", e);
@@ -589,7 +626,7 @@ public class RawAgentsClient {
                 HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                   .addPathSegments("v1/runs")
-                  .addPathSegment(id)
+                  .addPathSegment(PathSegments.validate(id))
                   .addPathSegments("cancel");if (request.getContextId().isPresent()) {
                     QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
                   }
@@ -600,13 +637,16 @@ public class RawAgentsClient {
                   }
                   Request.Builder _requestBuilder = new Request.Builder()
                     .url(httpUrl.build())
-                    .method("POST", RequestBody.create("", null))
+                    .method("POST", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, RequestBody.create("", null)))
                     .headers(Headers.of(clientOptions.headers(requestOptions)))
                     .addHeader("Accept", "application/json");
                   Request okhttpRequest = _requestBuilder.build();
                   OkHttpClient client = clientOptions.httpClient();
                   if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                     client = clientOptions.httpClientWithTimeout(requestOptions);
+                  }
+                  if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                    okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                   }
                   try (Response response = client.newCall(okhttpRequest).execute()) {
                     ResponseBody responseBody = response.body();
@@ -629,6 +669,9 @@ public class RawAgentsClient {
                     }
                     Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                     throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                  }
+                  catch (JsonProcessingException e) {
+                    throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                   }
                   catch (IOException e) {
                     throw new VectrosApiException("Network error executing HTTP request", e);
@@ -665,7 +708,7 @@ public class RawAgentsClient {
                   HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                     .addPathSegments("v1/runs")
-                    .addPathSegment(id);if (request.getContextId().isPresent()) {
+                    .addPathSegment(PathSegments.validate(id));if (request.getContextId().isPresent()) {
                       QueryStringMapper.addQueryParameter(httpUrl, "contextId", request.getContextId().get(), false);
                     }
                     if (requestOptions != null) {
@@ -682,6 +725,9 @@ public class RawAgentsClient {
                     OkHttpClient client = clientOptions.httpClient();
                     if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                       client = clientOptions.httpClientWithTimeout(requestOptions);
+                    }
+                    if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                      okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
                     }
                     try (Response response = client.newCall(okhttpRequest).execute()) {
                       ResponseBody responseBody = response.body();
@@ -705,34 +751,37 @@ public class RawAgentsClient {
                       Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                       throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
                     }
+                    catch (JsonProcessingException e) {
+                      throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                    }
                     catch (IOException e) {
                       throw new VectrosApiException("Network error executing HTTP request", e);
                     }
                   }
 
                   /**
-                   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A run started before this list existed appears only in your root key's list of its context until it expires; it can always be read by its id. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
+                   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
                    */
                   public VectrosApiHttpResponse<RunPage> listRuns() {
                     return listRuns(ListRunsRequest.builder().build());
                   }
 
                   /**
-                   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A run started before this list existed appears only in your root key's list of its context until it expires; it can always be read by its id. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
+                   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
                    */
                   public VectrosApiHttpResponse<RunPage> listRuns(RequestOptions requestOptions) {
                     return listRuns(ListRunsRequest.builder().build(),requestOptions);
                   }
 
                   /**
-                   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A run started before this list existed appears only in your root key's list of its context until it expires; it can always be read by its id. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
+                   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
                    */
                   public VectrosApiHttpResponse<RunPage> listRuns(ListRunsRequest request) {
                     return listRuns(request,null);
                   }
 
                   /**
-                   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A run started before this list existed appears only in your root key's list of its context until it expires; it can always be read by its id. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
+                   * Returns a page of runs, newest first. Each run is what <code>GET /v1/runs/{id}</code> returns without <code>usage</code> (read a run by its id for its charge). A credential lists the runs it started (for a token bound to a user, that user's runs) in its app context. Your root key lists every run, so it must name <code>contextId</code> (that context's runs), <code>userId</code> (the runs started by tokens bound to that user; across your app contexts, grouped by context and newest first within each, unless <code>contextId</code> is named too), or both. Requires the <code>runs:r</code> scope. A grant naming agents (<code>runs:r:&lt;agent&gt;</code>) lists only runs of those agents. Runs are kept for at least 30 days after they end. A page may hold fewer runs than <code>limit</code>, or none, while <code>nextCursor</code> is present: a request reads a bounded part of the runs it could list, so a filter that matches few of them returns a short page to go on from. Keep reading until <code>nextCursor</code> is absent.
                    */
                   public VectrosApiHttpResponse<RunPage> listRuns(ListRunsRequest request,
                       RequestOptions requestOptions) {
@@ -771,6 +820,9 @@ public class RawAgentsClient {
                       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                         client = clientOptions.httpClientWithTimeout(requestOptions);
                       }
+                      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                      }
                       try (Response response = client.newCall(okhttpRequest).execute()) {
                         ResponseBody responseBody = response.body();
                         String responseBodyString = responseBody != null ? responseBody.string() : "{}";
@@ -792,6 +844,9 @@ public class RawAgentsClient {
                         }
                         Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                         throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                      }
+                      catch (JsonProcessingException e) {
+                        throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                       }
                       catch (IOException e) {
                         throw new VectrosApiException("Network error executing HTTP request", e);
@@ -820,7 +875,7 @@ public class RawAgentsClient {
                         }
                         RequestBody body;
                         try {
-                          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                         }
                         catch(Exception e) {
                           throw new RuntimeException(e);
@@ -838,6 +893,7 @@ public class RawAgentsClient {
                         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                           client = clientOptions.httpClientWithTimeout(requestOptions);
                         }
+                        okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
                         client = client.newBuilder().callTimeout(0, TimeUnit.SECONDS).build();
                         try {
                           Response response = client.newCall(okhttpRequest).execute();
@@ -865,6 +921,9 @@ public class RawAgentsClient {
                           }
                           Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
                           throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                        }
+                        catch (JsonProcessingException e) {
+                          throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
                         }
                         catch (IOException e) {
                           throw new VectrosApiException("Network error executing HTTP request", e);

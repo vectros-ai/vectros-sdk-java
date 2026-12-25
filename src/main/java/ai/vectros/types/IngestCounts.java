@@ -106,7 +106,6 @@ public final class IngestCounts {
 
     private Optional<IngestEntry> parentChunks = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -178,6 +177,14 @@ public final class IngestCounts {
 
     public IngestCounts build() {
       return new IngestCounts(text, semantic, hybrid, parentChunks, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("text") || key.equalsIgnoreCase("semantic") || key.equalsIgnoreCase("hybrid") || key.equalsIgnoreCase("parentChunks")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

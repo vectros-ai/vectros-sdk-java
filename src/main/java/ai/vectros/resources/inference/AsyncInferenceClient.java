@@ -6,6 +6,7 @@ package ai.vectros.resources.inference;
 
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.VectrosApiHttpResponse;
 import ai.vectros.resources.inference.requests.ChatRequest;
 import ai.vectros.resources.inference.requests.DocumentAskRequest;
 import ai.vectros.resources.inference.requests.RagRequest;
@@ -38,29 +39,57 @@ public class AsyncInferenceClient {
    * Returns the whole platform model catalog, whatever your plan: <code>availableOn</code> names each model's plan tiers. Each entry also carries the context window and the credit rates per 1K input and output tokens: <code>regionPricing.base</code> for global-region requests, <code>regionPricing.us</code> for default requests, <code>longContext</code> for prompts over its threshold, and <code>cachePricing</code> for prompt-cache tokens on a model that has cache prices. A model reached through a <code>providerAlias</code> is not listed. Use this to populate model pickers and to validate a request before calling <code>/v1/chat</code>, <code>/v1/rag</code>, or <code>/v1/documents/{id}/ask</code>.
    */
   public CompletableFuture<ModelsResponse> listInferenceModels() {
-    return this.rawClient.listInferenceModels().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelsResponse>> rawFuture = this.rawClient.listInferenceModels();
+    CompletableFuture<ModelsResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the whole platform model catalog, whatever your plan: <code>availableOn</code> names each model's plan tiers. Each entry also carries the context window and the credit rates per 1K input and output tokens: <code>regionPricing.base</code> for global-region requests, <code>regionPricing.us</code> for default requests, <code>longContext</code> for prompts over its threshold, and <code>cachePricing</code> for prompt-cache tokens on a model that has cache prices. A model reached through a <code>providerAlias</code> is not listed. Use this to populate model pickers and to validate a request before calling <code>/v1/chat</code>, <code>/v1/rag</code>, or <code>/v1/documents/{id}/ask</code>.
    */
   public CompletableFuture<ModelsResponse> listInferenceModels(RequestOptions requestOptions) {
-    return this.rawClient.listInferenceModels(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelsResponse>> rawFuture = this.rawClient.listInferenceModels(requestOptions);
+    CompletableFuture<ModelsResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Streams a model response as Server-Sent Events (SSE). Send the full conversation history in the <code>messages</code> array; a message with role <code>system</code> is extracted and used as the system prompt. On a pre-paid account, token cost is debited from your inference balance; usage-billed accounts accrue it for post-billing. A request routed through your own <code>providerAlias</code> incurs no Vectros token cost. A per-call platform fee is charged to your monthly credit allowance, except when the call fails before any output is streamed: 0.2 credits for a call of up to 60 seconds, then 1 credit per 5 minutes of the call's duration. Requires the <code>inference:r</code> scope.
+   * Streams a model response as Server-Sent Events (SSE). Send the full conversation history in the <code>messages</code> array; a message with role <code>system</code> is extracted and used as the system prompt. On a pre-paid account, token cost is debited from your inference balance; usage-billed accounts accrue it for post-billing. A request routed through your own <code>providerAlias</code> incurs no Vectros token cost. A per-call platform fee is charged to your monthly credit allowance, except when the call fails before any output is streamed: 0.2 credits for a call of up to 30 seconds, then 2 credits per 5 minutes of the call's duration. Requires the <code>inference:r</code> scope.
    */
   public CompletableFuture<Iterable<ChatStreamEvent>> chatInference(ChatRequest request) {
-    return this.rawClient.chatInference(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Iterable<ChatStreamEvent>>> rawFuture = this.rawClient.chatInference(request);
+    CompletableFuture<Iterable<ChatStreamEvent>> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Streams a model response as Server-Sent Events (SSE). Send the full conversation history in the <code>messages</code> array; a message with role <code>system</code> is extracted and used as the system prompt. On a pre-paid account, token cost is debited from your inference balance; usage-billed accounts accrue it for post-billing. A request routed through your own <code>providerAlias</code> incurs no Vectros token cost. A per-call platform fee is charged to your monthly credit allowance, except when the call fails before any output is streamed: 0.2 credits for a call of up to 60 seconds, then 1 credit per 5 minutes of the call's duration. Requires the <code>inference:r</code> scope.
+   * Streams a model response as Server-Sent Events (SSE). Send the full conversation history in the <code>messages</code> array; a message with role <code>system</code> is extracted and used as the system prompt. On a pre-paid account, token cost is debited from your inference balance; usage-billed accounts accrue it for post-billing. A request routed through your own <code>providerAlias</code> incurs no Vectros token cost. A per-call platform fee is charged to your monthly credit allowance, except when the call fails before any output is streamed: 0.2 credits for a call of up to 30 seconds, then 2 credits per 5 minutes of the call's duration. Requires the <code>inference:r</code> scope.
    */
   public CompletableFuture<Iterable<ChatStreamEvent>> chatInference(ChatRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.chatInference(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Iterable<ChatStreamEvent>>> rawFuture = this.rawClient.chatInference(request, requestOptions);
+    CompletableFuture<Iterable<ChatStreamEvent>> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -68,7 +97,14 @@ public class AsyncInferenceClient {
    */
   public CompletableFuture<Iterable<DocumentAskStreamEvent>> documentAsk(String id,
       DocumentAskRequest request) {
-    return this.rawClient.documentAsk(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Iterable<DocumentAskStreamEvent>>> rawFuture = this.rawClient.documentAsk(id, request);
+    CompletableFuture<Iterable<DocumentAskStreamEvent>> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -76,14 +112,28 @@ public class AsyncInferenceClient {
    */
   public CompletableFuture<Iterable<DocumentAskStreamEvent>> documentAsk(String id,
       DocumentAskRequest request, RequestOptions requestOptions) {
-    return this.rawClient.documentAsk(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Iterable<DocumentAskStreamEvent>>> rawFuture = this.rawClient.documentAsk(id, request, requestOptions);
+    CompletableFuture<Iterable<DocumentAskStreamEvent>> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Runs hybrid search over your indexed content, then streams a model answer grounded in the top results. The SSE stream emits a <code>search_results</code> event first (carrying the matched results and their metadata), an optional <code>truncation_warning</code> if some retrieved results were dropped before the prompt was built — either because they didn't fit the model's context window or because a result had no groundable text to include — then <code>content_delta</code> chunks, and finally a terminal <code>done</code> event. Requires the <code>inference:r</code> scope.
    */
   public CompletableFuture<Iterable<RagStreamEvent>> ragInference(RagRequest request) {
-    return this.rawClient.ragInference(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Iterable<RagStreamEvent>>> rawFuture = this.rawClient.ragInference(request);
+    CompletableFuture<Iterable<RagStreamEvent>> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -91,6 +141,13 @@ public class AsyncInferenceClient {
    */
   public CompletableFuture<Iterable<RagStreamEvent>> ragInference(RagRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.ragInference(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Iterable<RagStreamEvent>>> rawFuture = this.rawClient.ragInference(request, requestOptions);
+    CompletableFuture<Iterable<RagStreamEvent>> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 }

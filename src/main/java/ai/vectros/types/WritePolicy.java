@@ -95,7 +95,6 @@ public final class WritePolicy {
 
     private Optional<WritePolicyOperation> delete = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -152,6 +151,14 @@ public final class WritePolicy {
 
     public WritePolicy build() {
       return new WritePolicy(create, update, delete, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("create") || key.equalsIgnoreCase("update") || key.equalsIgnoreCase("delete")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

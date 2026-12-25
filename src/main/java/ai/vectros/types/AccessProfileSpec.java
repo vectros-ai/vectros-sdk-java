@@ -92,7 +92,6 @@ public final class AccessProfileSpec {
 
     private Optional<List<ScopeClause>> scopes = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -140,6 +139,14 @@ public final class AccessProfileSpec {
 
     public AccessProfileSpec build() {
       return new AccessProfileSpec(roleId, scopes, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("roleId") || key.equalsIgnoreCase("scopes")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

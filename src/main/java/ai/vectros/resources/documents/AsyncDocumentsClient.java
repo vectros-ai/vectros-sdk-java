@@ -6,6 +6,7 @@ package ai.vectros.resources.documents;
 
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.VectrosApiHttpResponse;
 import ai.vectros.resources.documents.requests.DeleteDocumentRequest;
 import ai.vectros.resources.documents.requests.DocumentLookupRequest;
 import ai.vectros.resources.documents.requests.DocumentPatchRequest;
@@ -15,17 +16,22 @@ import ai.vectros.resources.documents.requests.GetDocumentRequest;
 import ai.vectros.resources.documents.requests.GetDocumentTextRequest;
 import ai.vectros.resources.documents.requests.GetDocumentVersionsRequest;
 import ai.vectros.resources.documents.requests.IngestDocumentRequest;
+import ai.vectros.resources.documents.requests.ListDocumentStoredCopiesRequest;
 import ai.vectros.resources.documents.requests.ListDocumentsRequest;
 import ai.vectros.resources.documents.requests.LookupDocumentsRequest;
+import ai.vectros.resources.documents.requests.RestoreDocumentVersionRequest;
 import ai.vectros.resources.documents.requests.UpdateDocumentRequest;
 import ai.vectros.types.DocumentDownloadResponse;
 import ai.vectros.types.DocumentLookupPage;
 import ai.vectros.types.DocumentPage;
 import ai.vectros.types.DocumentRequest;
 import ai.vectros.types.DocumentResponse;
+import ai.vectros.types.DocumentRestoreResponse;
 import ai.vectros.types.DocumentTextResponse;
 import ai.vectros.types.FileUploadResponse;
 import ai.vectros.types.ModelDataVersionPage;
+import ai.vectros.types.StoredCopiesResponse;
+import ai.vectros.types.VersionRestoreRequest;
 import java.lang.String;
 import java.lang.Void;
 import java.util.concurrent.CompletableFuture;
@@ -51,21 +57,42 @@ public class AsyncDocumentsClient {
    * Returns a paginated list of your documents, optionally filtered by folder (<code>folderId</code>), owner (<code>userId</code> or <code>scope</code>) and/or type (<code>type</code>). The response is a <code>{data, nextCursor}</code> envelope; pass <code>nextCursor</code> back as <code>startFrom</code> to fetch the next page. A page can hold fewer documents than <code>limit</code>, or none, while <code>nextCursor</code> is still set: keep paging until <code>nextCursor</code> is null. Requires the <code>documents:r</code> scope.
    */
   public CompletableFuture<DocumentPage> listDocuments() {
-    return this.rawClient.listDocuments().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentPage>> rawFuture = this.rawClient.listDocuments();
+    CompletableFuture<DocumentPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of your documents, optionally filtered by folder (<code>folderId</code>), owner (<code>userId</code> or <code>scope</code>) and/or type (<code>type</code>). The response is a <code>{data, nextCursor}</code> envelope; pass <code>nextCursor</code> back as <code>startFrom</code> to fetch the next page. A page can hold fewer documents than <code>limit</code>, or none, while <code>nextCursor</code> is still set: keep paging until <code>nextCursor</code> is null. Requires the <code>documents:r</code> scope.
    */
   public CompletableFuture<DocumentPage> listDocuments(RequestOptions requestOptions) {
-    return this.rawClient.listDocuments(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentPage>> rawFuture = this.rawClient.listDocuments(requestOptions);
+    CompletableFuture<DocumentPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of your documents, optionally filtered by folder (<code>folderId</code>), owner (<code>userId</code> or <code>scope</code>) and/or type (<code>type</code>). The response is a <code>{data, nextCursor}</code> envelope; pass <code>nextCursor</code> back as <code>startFrom</code> to fetch the next page. A page can hold fewer documents than <code>limit</code>, or none, while <code>nextCursor</code> is still set: keep paging until <code>nextCursor</code> is null. Requires the <code>documents:r</code> scope.
    */
   public CompletableFuture<DocumentPage> listDocuments(ListDocumentsRequest request) {
-    return this.rawClient.listDocuments(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentPage>> rawFuture = this.rawClient.listDocuments(request);
+    CompletableFuture<DocumentPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -73,58 +100,114 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentPage> listDocuments(ListDocumentsRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.listDocuments(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentPage>> rawFuture = this.rawClient.listDocuments(request, requestOptions);
+    CompletableFuture<DocumentPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
+   * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document of the same type with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
    */
   public CompletableFuture<DocumentResponse> ingestDocument(DocumentRequest body) {
-    return this.rawClient.ingestDocument(body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.ingestDocument(body);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
+   * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document of the same type with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
    */
   public CompletableFuture<DocumentResponse> ingestDocument(DocumentRequest body,
       RequestOptions requestOptions) {
-    return this.rawClient.ingestDocument(body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.ingestDocument(body, requestOptions);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
+   * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document of the same type with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
    */
   public CompletableFuture<DocumentResponse> ingestDocument(IngestDocumentRequest request) {
-    return this.rawClient.ingestDocument(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.ingestDocument(request);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
+   * Creates a document from a raw text string and queues it for asynchronous indexing so it becomes searchable. Optionally supply an <code>externalId</code> to make the create idempotent — if a document of the same type with the same <code>externalId</code> already exists in your context, that existing document is returned unchanged instead of a duplicate being created. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing document was returned) tells the two apart. To overwrite an existing document's content instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>documents:u</code> scope). Requires the <code>documents:c</code> scope to create. Being returned the existing document on a collision is a read of that document's data and additionally requires the <code>documents:r</code> scope — a credential holding <code>documents:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the document. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant.
    */
   public CompletableFuture<DocumentResponse> ingestDocument(IngestDocumentRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.ingestDocument(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.ingestDocument(request, requestOptions);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a single document by its ID, including its full structured payload. Requires the <code>documents:r</code> scope.
    */
   public CompletableFuture<DocumentResponse> getDocument(String id) {
-    return this.rawClient.getDocument(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.getDocument(id);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a single document by its ID, including its full structured payload. Requires the <code>documents:r</code> scope.
    */
   public CompletableFuture<DocumentResponse> getDocument(String id, RequestOptions requestOptions) {
-    return this.rawClient.getDocument(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.getDocument(id, requestOptions);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a single document by its ID, including its full structured payload. Requires the <code>documents:r</code> scope.
    */
   public CompletableFuture<DocumentResponse> getDocument(String id, GetDocumentRequest request) {
-    return this.rawClient.getDocument(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.getDocument(id, request);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -132,14 +215,28 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentResponse> getDocument(String id, GetDocumentRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.getDocument(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.getDocument(id, request, requestOptions);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Replaces the mutable fields of a document. This is a full replacement of the payload — to merge fields instead, use PATCH. If you supply new <code>text</code>, the document body is re-ingested and re-queued for indexing. Requires the <code>documents:u</code> scope.
    */
   public CompletableFuture<DocumentResponse> updateDocument(String id, DocumentRequest body) {
-    return this.rawClient.updateDocument(id, body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.updateDocument(id, body);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -147,7 +244,14 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentResponse> updateDocument(String id, DocumentRequest body,
       RequestOptions requestOptions) {
-    return this.rawClient.updateDocument(id, body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.updateDocument(id, body, requestOptions);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -155,7 +259,14 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentResponse> updateDocument(String id,
       UpdateDocumentRequest request) {
-    return this.rawClient.updateDocument(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.updateDocument(id, request);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -163,74 +274,144 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentResponse> updateDocument(String id,
       UpdateDocumentRequest request, RequestOptions requestOptions) {
-    return this.rawClient.updateDocument(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.updateDocument(id, request, requestOptions);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Permanently deletes the document and removes it from the search index. This cannot be undone. Requires the <code>documents:d</code> scope.
+   * Permanently deletes the document and removes it from the search index. While its version history and its stored text or file are still kept, <code>POST /v1/documents/{id}/restore</code> can bring it back as a new document, without the values of its sensitive fields. The text or file is kept only for the recovery window (<code>recoveryWindowDays</code>, 35 days by default); after that, or without version history, or for a public-media document, the deletion cannot be undone. Requires the <code>documents:d</code> scope.
    */
   public CompletableFuture<Void> deleteDocument(String id) {
-    return this.rawClient.deleteDocument(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteDocument(id);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Permanently deletes the document and removes it from the search index. This cannot be undone. Requires the <code>documents:d</code> scope.
+   * Permanently deletes the document and removes it from the search index. While its version history and its stored text or file are still kept, <code>POST /v1/documents/{id}/restore</code> can bring it back as a new document, without the values of its sensitive fields. The text or file is kept only for the recovery window (<code>recoveryWindowDays</code>, 35 days by default); after that, or without version history, or for a public-media document, the deletion cannot be undone. Requires the <code>documents:d</code> scope.
    */
   public CompletableFuture<Void> deleteDocument(String id, RequestOptions requestOptions) {
-    return this.rawClient.deleteDocument(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteDocument(id, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Permanently deletes the document and removes it from the search index. This cannot be undone. Requires the <code>documents:d</code> scope.
+   * Permanently deletes the document and removes it from the search index. While its version history and its stored text or file are still kept, <code>POST /v1/documents/{id}/restore</code> can bring it back as a new document, without the values of its sensitive fields. The text or file is kept only for the recovery window (<code>recoveryWindowDays</code>, 35 days by default); after that, or without version history, or for a public-media document, the deletion cannot be undone. Requires the <code>documents:d</code> scope.
    */
   public CompletableFuture<Void> deleteDocument(String id, DeleteDocumentRequest request) {
-    return this.rawClient.deleteDocument(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteDocument(id, request);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Permanently deletes the document and removes it from the search index. This cannot be undone. Requires the <code>documents:d</code> scope.
+   * Permanently deletes the document and removes it from the search index. While its version history and its stored text or file are still kept, <code>POST /v1/documents/{id}/restore</code> can bring it back as a new document, without the values of its sensitive fields. The text or file is kept only for the recovery window (<code>recoveryWindowDays</code>, 35 days by default); after that, or without version history, or for a public-media document, the deletion cannot be undone. Requires the <code>documents:d</code> scope.
    */
   public CompletableFuture<Void> deleteDocument(String id, DeleteDocumentRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.deleteDocument(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteDocument(id, request, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, ownership) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest) are immutable and rejected if present. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
+   * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, <code>status</code>, <code>userId</code>, <code>scopes</code>) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). Any other field except <code>expectedVersion</code> is rejected: <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest), which are immutable, and the fields only a response carries, such as <code>id</code> and <code>version</code>. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
    */
   public CompletableFuture<DocumentResponse> patchDocument(String id) {
-    return this.rawClient.patchDocument(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.patchDocument(id);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, ownership) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest) are immutable and rejected if present. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
+   * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, <code>status</code>, <code>userId</code>, <code>scopes</code>) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). Any other field except <code>expectedVersion</code> is rejected: <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest), which are immutable, and the fields only a response carries, such as <code>id</code> and <code>version</code>. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
    */
   public CompletableFuture<DocumentResponse> patchDocument(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.patchDocument(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.patchDocument(id, requestOptions);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, ownership) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest) are immutable and rejected if present. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
+   * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, <code>status</code>, <code>userId</code>, <code>scopes</code>) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). Any other field except <code>expectedVersion</code> is rejected: <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest), which are immutable, and the fields only a response carries, such as <code>id</code> and <code>version</code>. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
    */
   public CompletableFuture<DocumentResponse> patchDocument(String id,
       DocumentPatchRequest request) {
-    return this.rawClient.patchDocument(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.patchDocument(id, request);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, ownership) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest) are immutable and rejected if present. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
+   * Partially updates a document using an RFC 7386 JSON Merge Patch. The <code>payload</code> object is deep-merged: keys you send overwrite existing values (recursing into nested objects), a key set to <code>null</code> is deleted, and keys you omit are preserved — unlike PUT, which replaces the whole payload. Top-level fields (<code>title</code>, <code>folderId</code>, <code>schemaId</code>, <code>status</code>, <code>userId</code>, <code>scopes</code>) are set when present and left unchanged when omitted; sending a top-level field as <code>null</code> is rejected. Supplying <code>text</code> re-ingests the document body (same as PUT). Any other field except <code>expectedVersion</code> is rejected: <code>indexMode</code>, <code>externalId</code>, and <code>storeText</code> (text retention is fixed at ingest), which are immutable, and the fields only a response carries, such as <code>id</code> and <code>version</code>. The merged result is validated against the bound schema. Pass <code>expectedVersion</code> for optimistic concurrency (409 on conflict). Requires the <code>documents:u</code> scope.
    */
   public CompletableFuture<DocumentResponse> patchDocument(String id, DocumentPatchRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.patchDocument(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentResponse>> rawFuture = this.rawClient.patchDocument(id, request, requestOptions);
+    CompletableFuture<DocumentResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Finds documents of a given type by field value. Supported fields: <code>externalId</code> (the document's first-class external identifier — no schema declaration required) and any field declared as a lookup field on the bound schema. A lookup on a sensitive field is rejected here because the value would appear in the URL query string; use POST /v1/documents/lookup (the request-body variant) for a sensitive field instead. <code>type</code>'s schema resolves with basedOn-aware shadowing: your own <code>userId</code>- or <code>scope</code>-owned variant if you have one, otherwise the shared base — for a scoped credential the owner is always your own token identity; <code>userId</code>/<code>scope</code> here only apply as an explicit owner selector for a root API key. Results are paginated: set <code>limit</code> for the page size and feed the returned <code>nextCursor</code> back as <code>startFrom</code> to fetch the next page. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope.
    */
   public CompletableFuture<DocumentLookupPage> lookupDocuments(LookupDocumentsRequest request) {
-    return this.rawClient.lookupDocuments(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentLookupPage>> rawFuture = this.rawClient.lookupDocuments(request);
+    CompletableFuture<DocumentLookupPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -238,7 +419,14 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentLookupPage> lookupDocuments(LookupDocumentsRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.lookupDocuments(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentLookupPage>> rawFuture = this.rawClient.lookupDocuments(request, requestOptions);
+    CompletableFuture<DocumentLookupPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -246,7 +434,14 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentLookupPage> lookupDocumentsByBody(
       DocumentLookupRequest request) {
-    return this.rawClient.lookupDocumentsByBody(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentLookupPage>> rawFuture = this.rawClient.lookupDocumentsByBody(request);
+    CompletableFuture<DocumentLookupPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -254,14 +449,28 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentLookupPage> lookupDocumentsByBody(DocumentLookupRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.lookupDocumentsByBody(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentLookupPage>> rawFuture = this.rawClient.lookupDocumentsByBody(request, requestOptions);
+    CompletableFuture<DocumentLookupPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a short-lived signed link to the original uploaded file. Each fetch of the link counts the bytes it serves toward your data-out usage. Only available for file-backed documents (created via POST /v1/documents/upload); text-only documents return 400. For a document of a type with <code>fileProfile: PUBLIC_MEDIA</code>, the link is to a private copy of the processed image, whether or not the image is public. For an image, the uploaded file is deleted once the image is processed, and the processed image carries no location data. A private copy of the processed image is kept with the document and deleted with it. A rejected image has no download. An image still being processed has no download yet. A taken-down image has no download. Each of these answers <code>409</code> with <code>errorCode</code> <code>NO_DOWNLOAD_FOR_MEDIA</code>. Requires the <code>documents:r</code> scope.
    */
   public CompletableFuture<DocumentDownloadResponse> getDocumentDownloadUrl(String id) {
-    return this.rawClient.getDocumentDownloadUrl(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentDownloadResponse>> rawFuture = this.rawClient.getDocumentDownloadUrl(id);
+    CompletableFuture<DocumentDownloadResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -269,7 +478,14 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentDownloadResponse> getDocumentDownloadUrl(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getDocumentDownloadUrl(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentDownloadResponse>> rawFuture = this.rawClient.getDocumentDownloadUrl(id, requestOptions);
+    CompletableFuture<DocumentDownloadResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -277,7 +493,14 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentDownloadResponse> getDocumentDownloadUrl(String id,
       GetDocumentDownloadUrlRequest request) {
-    return this.rawClient.getDocumentDownloadUrl(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentDownloadResponse>> rawFuture = this.rawClient.getDocumentDownloadUrl(id, request);
+    CompletableFuture<DocumentDownloadResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -285,14 +508,28 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentDownloadResponse> getDocumentDownloadUrl(String id,
       GetDocumentDownloadUrlRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getDocumentDownloadUrl(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentDownloadResponse>> rawFuture = this.rawClient.getDocumentDownloadUrl(id, request, requestOptions);
+    CompletableFuture<DocumentDownloadResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the document's full text body when it is retained: always for text-ingested documents, and for file-uploaded documents unless they were uploaded with <code>storeText=false</code> (which discards the extracted text once indexing completes — the original file remains available via <code>GET /v1/documents/{id}/download</code>). Returns 404 when the document does not exist, its text was not retained, extraction has not yet completed, or no text could be extracted from its file (see the document's <code>extraction</code>). To read a long text in parts, pass <code>limit</code> (and <code>offset</code> from the second part on): offsets and lengths count Unicode characters (code points), <code>totalLength</code> is the length of the whole text, and <code>nextOffset</code> is where the next part starts, absent once the end is reached. Requires the <code>documents:r</code> scope.
    */
   public CompletableFuture<DocumentTextResponse> getDocumentText(String id) {
-    return this.rawClient.getDocumentText(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentTextResponse>> rawFuture = this.rawClient.getDocumentText(id);
+    CompletableFuture<DocumentTextResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -300,7 +537,14 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentTextResponse> getDocumentText(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getDocumentText(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentTextResponse>> rawFuture = this.rawClient.getDocumentText(id, requestOptions);
+    CompletableFuture<DocumentTextResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -308,7 +552,14 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentTextResponse> getDocumentText(String id,
       GetDocumentTextRequest request) {
-    return this.rawClient.getDocumentText(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentTextResponse>> rawFuture = this.rawClient.getDocumentText(id, request);
+    CompletableFuture<DocumentTextResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -316,52 +567,232 @@ public class AsyncDocumentsClient {
    */
   public CompletableFuture<DocumentTextResponse> getDocumentText(String id,
       GetDocumentTextRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getDocumentText(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<DocumentTextResponse>> rawFuture = this.rawClient.getDocumentText(id, request, requestOptions);
+    CompletableFuture<DocumentTextResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope.
+   * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
    */
   public CompletableFuture<ModelDataVersionPage> getDocumentVersions(String id) {
-    return this.rawClient.getDocumentVersions(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getDocumentVersions(id);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope.
+   * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
    */
   public CompletableFuture<ModelDataVersionPage> getDocumentVersions(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getDocumentVersions(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getDocumentVersions(id, requestOptions);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope.
+   * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
    */
   public CompletableFuture<ModelDataVersionPage> getDocumentVersions(String id,
       GetDocumentVersionsRequest request) {
-    return this.rawClient.getDocumentVersions(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getDocumentVersions(id, request);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope.
+   * Returns the audit trail of changes (CREATE, UPDATE, DELETE) for a document. History is recorded only for documents bound to a schema that has audit history enabled (the default for typed documents); untyped documents have no version history. The response is a <code>{data, nextCursor}</code> envelope. Requires the <code>documents:r</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
    */
   public CompletableFuture<ModelDataVersionPage> getDocumentVersions(String id,
       GetDocumentVersionsRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getDocumentVersions(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getDocumentVersions(id, request, requestOptions);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Starts a file-based document by returning a short-lived presigned S3 PUT URL. Upload the file bytes directly to <code>uploadUrl</code>; the document is then automatically queued for text extraction and asynchronous indexing. Any type of file can be uploaded. Text is extracted only from document formats (plain text, CSV, TSV, Markdown, JSON, YAML, HTML, XML, PDF, RTF, Word, Excel, PowerPoint, Outlook messages, OpenDocument, EPUB, e-mail messages and mbox exports, WordPerfect, Visio, Publisher, OneNote and Apple iWork), and which format a file is in is decided from its content, not from <code>fileType</code>. Any other file (audio, video, images, archives such as zip) is stored and can be downloaded, but is not read: its <code>extraction.outcome</code> is <code>NOT_EXTRACTED</code>. So is any file over 51,000,000 bytes; above that size the request is refused unless the file's type, as given in <code>fileType</code> or inferred from the extension of <code>fileName</code>, is one text is never extracted from (see <code>size</code>). <strong>Each upload is charged when its file arrives:</strong> 0.1 credit for any file over 51,000,000 bytes, and for an image, audio or video file in a format the upload recognizes from its content (PNG, JPEG, GIF, TIFF, WebP, HEIC, HEIF, AVIF and Photoshop images; MP3 with an ID3 tag, WAV, FLAC, MIDI and M4A audio; MP4, QuickTime, M4V, 3GP, AVI, Matroska and WebM video, and other MP4-family containers), which are stored without their text being read. Any other file, including an image, audio or video file in another format (such as SVG or BMP), an archive, an executable or a file of unrecognized type, and an image for a document of a public-media type, costs 0.1 credit plus 0.02 credit for every started 1,000,000 bytes after the first (a 5,000,000-byte PDF or zip costs 0.18 credit). A re-upload is a new upload and is charged again. If the price of the declared <code>size</code> does not fit within your account's remaining credit limit for the month, this request is refused (<code>402</code>). If it no longer fits when the file arrives, the file is deleted without being processed and nothing is charged: the document's <code>indexFailure.code</code> is <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>. Supplying an <code>externalId</code> makes this idempotent — re-initiating an upload with the same <code>externalId</code> re-issues a fresh presigned URL for the SAME existing document, targeting a newly-staged object rather than the document's current one — your PUT lands there first, and the document only adopts it once the upload is validated (so a re-upload inherently replaces the file body) rather than creating a duplicate. For a document of a public-media type the file is never replaced: while its upload is still pending, the same request issues a URL for the SAME object instead, and once the upload has arrived it is refused (<code>409</code>, errorCode <code>PUBLIC_MEDIA_IMMUTABLE</code>). An image uploaded as a document of a public-media type is re-encoded: to PNG when it has transparency, otherwise to JPEG, with its longest edge at most 2048 pixels; an animated GIF or WebP keeps only its first frame. The response's <code>created</code> field (and the HTTP status — 201 when a new document was minted, 200 when an existing one was matched) tells the two apart. With <code>?upsert=true</code>, the submitted <code>payload</code>/<code>title</code> are also applied to the matched document (file-body divergence cannot be diffed at upload-init — the bytes have not arrived yet — so the re-upload itself replaces the body). Creating a NEW document requires the <code>documents:c</code> scope. Re-uploading over an EXISTING document overwrites (and re-indexes) its body, so it is an update: it requires the <code>documents:u</code> scope (as does <code>?upsert=true</code> for the metadata). <strong>Your PUT to <code>uploadUrl</code> MUST send every header in the response's <code>requiredHeaders</code>, with its value unchanged</strong> (<code>Content-Type</code> and <code>If-None-Match</code>; older clients read the latter from <code>requiredHeaderName</code> and <code>requiredHeaderValue</code>). Each is a signed part of the presigned request — the PUT never reaches this service either way, so neither failure uses this API's JSON error shape. Omitting one, or sending a different value, invalidates the request's signature and S3 rejects it with a 403 <code>SignatureDoesNotMatch</code>. Sending <code>If-None-Match: *</code> makes the URL single-use: <code>requiredHeaderName</code> is always <code>If-None-Match</code> and <code>requiredHeaderValue</code> is always <code>*</code> — a create, a recovery upload for a document whose earlier file is missing, and a re-upload ALL target a freshly-minted, never-written key (for a pending public-media document, its not-yet-written object), so the same S3 conditional-write precondition applies uniformly (S3's own documented conditional-write behavior): a replay after the object already exists (from your own completed PUT, or anyone else's) fails with <code>412 Precondition Failed</code>; a replay after the object was deleted and never re-created finds an absent key again and can succeed — single-use is a property of the object's existence, not a one-time token. <strong>Either precondition can also fail with <code>409 Conflict</code> if your PUT genuinely races a concurrent delete on the same object.</strong> Whichever of <code>412</code> or <code>409</code> you receive, the remedy is the same: call this endpoint again for a fresh URL rather than retrying the same PUT — a fresh call targets a new key (for a public-media document, see above), so it is never subject to whatever raced the previous one. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant. <strong><code>size</code>, the exact length of the file in bytes, is required</strong> (without it, <code>400</code> with errorCode <code>SIZE_REQUIRED</code>). The upload is bound: the file's media type and its length are part of <code>uploadUrl</code>'s signature, so a PUT with another <code>Content-Type</code> or another length is refused with <code>403 SignatureDoesNotMatch</code> before anything is stored. An empty file cannot be uploaded. For a public-media type, a <code>429</code> with errorCode <code>PUBLIC_MEDIA_BACKLOG_FULL</code> means too many images in this app context are waiting to be set on a record: set or delete some, then try again (no <code>Retry-After</code>).
+   * Lists the earlier copies of a document's text, or of its file, that storage still keeps, so that <code>POST /v1/documents/{id}/restore</code> can put one back: each with the <code>versionId</code> to restore it with, when it was stored, and until when it is kept (<code>availableUntil</code>: the time it was replaced plus the document's recovery window, <code>recoveryWindowDays</code>). A copy of data that was erased is never listed. Examines the document's newest 100 version-history entries (<code>truncated</code> says when there are more). Requires the <code>documents:r</code> scope.
+   */
+  public CompletableFuture<StoredCopiesResponse> listDocumentStoredCopies(String id) {
+    CompletableFuture<VectrosApiHttpResponse<StoredCopiesResponse>> rawFuture = this.rawClient.listDocumentStoredCopies(id);
+    CompletableFuture<StoredCopiesResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Lists the earlier copies of a document's text, or of its file, that storage still keeps, so that <code>POST /v1/documents/{id}/restore</code> can put one back: each with the <code>versionId</code> to restore it with, when it was stored, and until when it is kept (<code>availableUntil</code>: the time it was replaced plus the document's recovery window, <code>recoveryWindowDays</code>). A copy of data that was erased is never listed. Examines the document's newest 100 version-history entries (<code>truncated</code> says when there are more). Requires the <code>documents:r</code> scope.
+   */
+  public CompletableFuture<StoredCopiesResponse> listDocumentStoredCopies(String id,
+      RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<StoredCopiesResponse>> rawFuture = this.rawClient.listDocumentStoredCopies(id, requestOptions);
+    CompletableFuture<StoredCopiesResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Lists the earlier copies of a document's text, or of its file, that storage still keeps, so that <code>POST /v1/documents/{id}/restore</code> can put one back: each with the <code>versionId</code> to restore it with, when it was stored, and until when it is kept (<code>availableUntil</code>: the time it was replaced plus the document's recovery window, <code>recoveryWindowDays</code>). A copy of data that was erased is never listed. Examines the document's newest 100 version-history entries (<code>truncated</code> says when there are more). Requires the <code>documents:r</code> scope.
+   */
+  public CompletableFuture<StoredCopiesResponse> listDocumentStoredCopies(String id,
+      ListDocumentStoredCopiesRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<StoredCopiesResponse>> rawFuture = this.rawClient.listDocumentStoredCopies(id, request);
+    CompletableFuture<StoredCopiesResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Lists the earlier copies of a document's text, or of its file, that storage still keeps, so that <code>POST /v1/documents/{id}/restore</code> can put one back: each with the <code>versionId</code> to restore it with, when it was stored, and until when it is kept (<code>availableUntil</code>: the time it was replaced plus the document's recovery window, <code>recoveryWindowDays</code>). A copy of data that was erased is never listed. Examines the document's newest 100 version-history entries (<code>truncated</code> says when there are more). Requires the <code>documents:r</code> scope.
+   */
+  public CompletableFuture<StoredCopiesResponse> listDocumentStoredCopies(String id,
+      ListDocumentStoredCopiesRequest request, RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<StoredCopiesResponse>> rawFuture = this.rawClient.listDocumentStoredCopies(id, request, requestOptions);
+    CompletableFuture<StoredCopiesResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Puts a document back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/documents/{id}/versions</code>). The document's <code>title</code>, <code>payload</code>, text and file are put back. The restore is an ordinary update: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a document's ownership, scopes, folder, schema or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+   * <p>The earlier text and file are kept in storage only for the document's recovery window (<code>recoveryWindowDays</code>, 35 days by default); <code>GET /v1/documents/{id}/stored-copies</code> lists those still kept. When one is no longer kept it is listed in <code>notRestored</code>, or the request answers <code>410</code> when nothing else would change. An earlier file is processed as an upload of it: stored, its text extracted and indexed, and charged as an upload (<code>fileRestorePending</code>); the document's file is replaced when that completes. A public-media document's file is never restored.</p>
+   * <p>A document that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW document (<code>201</code>, <code>restoredFromId</code>), created in the same app context through the normal create path (a text document) or the upload path (a file document), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you. Restoring it again from the same version returns the document already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). It requires the <code>documents:c</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough). A deleted public-media document cannot be restored (<code>409</code>, <code>PUBLIC_MEDIA_IMMUTABLE</code>).</p>
+   * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>documents:r</code> and <code>documents:u</code> scopes. Only documents of a type with audit history enabled have version history. Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+   */
+  public CompletableFuture<DocumentRestoreResponse> restoreDocumentVersion(String id,
+      VersionRestoreRequest body) {
+    CompletableFuture<VectrosApiHttpResponse<DocumentRestoreResponse>> rawFuture = this.rawClient.restoreDocumentVersion(id, body);
+    CompletableFuture<DocumentRestoreResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Puts a document back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/documents/{id}/versions</code>). The document's <code>title</code>, <code>payload</code>, text and file are put back. The restore is an ordinary update: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a document's ownership, scopes, folder, schema or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+   * <p>The earlier text and file are kept in storage only for the document's recovery window (<code>recoveryWindowDays</code>, 35 days by default); <code>GET /v1/documents/{id}/stored-copies</code> lists those still kept. When one is no longer kept it is listed in <code>notRestored</code>, or the request answers <code>410</code> when nothing else would change. An earlier file is processed as an upload of it: stored, its text extracted and indexed, and charged as an upload (<code>fileRestorePending</code>); the document's file is replaced when that completes. A public-media document's file is never restored.</p>
+   * <p>A document that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW document (<code>201</code>, <code>restoredFromId</code>), created in the same app context through the normal create path (a text document) or the upload path (a file document), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you. Restoring it again from the same version returns the document already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). It requires the <code>documents:c</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough). A deleted public-media document cannot be restored (<code>409</code>, <code>PUBLIC_MEDIA_IMMUTABLE</code>).</p>
+   * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>documents:r</code> and <code>documents:u</code> scopes. Only documents of a type with audit history enabled have version history. Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+   */
+  public CompletableFuture<DocumentRestoreResponse> restoreDocumentVersion(String id,
+      VersionRestoreRequest body, RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<DocumentRestoreResponse>> rawFuture = this.rawClient.restoreDocumentVersion(id, body, requestOptions);
+    CompletableFuture<DocumentRestoreResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Puts a document back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/documents/{id}/versions</code>). The document's <code>title</code>, <code>payload</code>, text and file are put back. The restore is an ordinary update: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a document's ownership, scopes, folder, schema or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+   * <p>The earlier text and file are kept in storage only for the document's recovery window (<code>recoveryWindowDays</code>, 35 days by default); <code>GET /v1/documents/{id}/stored-copies</code> lists those still kept. When one is no longer kept it is listed in <code>notRestored</code>, or the request answers <code>410</code> when nothing else would change. An earlier file is processed as an upload of it: stored, its text extracted and indexed, and charged as an upload (<code>fileRestorePending</code>); the document's file is replaced when that completes. A public-media document's file is never restored.</p>
+   * <p>A document that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW document (<code>201</code>, <code>restoredFromId</code>), created in the same app context through the normal create path (a text document) or the upload path (a file document), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you. Restoring it again from the same version returns the document already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). It requires the <code>documents:c</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough). A deleted public-media document cannot be restored (<code>409</code>, <code>PUBLIC_MEDIA_IMMUTABLE</code>).</p>
+   * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>documents:r</code> and <code>documents:u</code> scopes. Only documents of a type with audit history enabled have version history. Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+   */
+  public CompletableFuture<DocumentRestoreResponse> restoreDocumentVersion(String id,
+      RestoreDocumentVersionRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<DocumentRestoreResponse>> rawFuture = this.rawClient.restoreDocumentVersion(id, request);
+    CompletableFuture<DocumentRestoreResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Puts a document back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/documents/{id}/versions</code>). The document's <code>title</code>, <code>payload</code>, text and file are put back. The restore is an ordinary update: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a document's ownership, scopes, folder, schema or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+   * <p>The earlier text and file are kept in storage only for the document's recovery window (<code>recoveryWindowDays</code>, 35 days by default); <code>GET /v1/documents/{id}/stored-copies</code> lists those still kept. When one is no longer kept it is listed in <code>notRestored</code>, or the request answers <code>410</code> when nothing else would change. An earlier file is processed as an upload of it: stored, its text extracted and indexed, and charged as an upload (<code>fileRestorePending</code>); the document's file is replaced when that completes. A public-media document's file is never restored.</p>
+   * <p>A document that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW document (<code>201</code>, <code>restoredFromId</code>), created in the same app context through the normal create path (a text document) or the upload path (a file document), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you. Restoring it again from the same version returns the document already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). It requires the <code>documents:c</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough). A deleted public-media document cannot be restored (<code>409</code>, <code>PUBLIC_MEDIA_IMMUTABLE</code>).</p>
+   * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>documents:r</code> and <code>documents:u</code> scopes. Only documents of a type with audit history enabled have version history. Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+   */
+  public CompletableFuture<DocumentRestoreResponse> restoreDocumentVersion(String id,
+      RestoreDocumentVersionRequest request, RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<DocumentRestoreResponse>> rawFuture = this.rawClient.restoreDocumentVersion(id, request, requestOptions);
+    CompletableFuture<DocumentRestoreResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Starts a file-based document by returning a short-lived presigned S3 PUT URL. Upload the file bytes directly to <code>uploadUrl</code>; the document is then automatically queued for text extraction and asynchronous indexing. Any type of file can be uploaded. Text is extracted only from document formats (plain text, CSV, TSV, Markdown, JSON, YAML, HTML, XML, PDF, RTF, Word, Excel, PowerPoint, Outlook messages, OpenDocument, EPUB, e-mail messages and mbox exports, WordPerfect, Visio, Publisher, OneNote and Apple iWork), and which format a file is in is decided from its content, not from <code>fileType</code>. Any other file (audio, video, images, archives such as zip) is stored and can be downloaded, but is not read: its <code>extraction.outcome</code> is <code>NOT_EXTRACTED</code>. So is any file over 51,000,000 bytes; above that size the request is refused unless the file's type, as given in <code>fileType</code> or inferred from the extension of <code>fileName</code>, is one text is never extracted from (see <code>size</code>). <strong>Each upload is charged when its file arrives:</strong> 0.1 credit for any file over 51,000,000 bytes, and for an image, audio or video file in a format the upload recognizes from its content (PNG, JPEG, GIF, TIFF, WebP, HEIC, HEIF, AVIF and Photoshop images; MP3 with an ID3 tag, WAV, FLAC, MIDI and M4A audio; MP4, QuickTime, M4V, 3GP, AVI, Matroska and WebM video, and other MP4-family containers), which are stored without their text being read. Any other file, including an image, audio or video file in another format (such as SVG or BMP), an archive, an executable or a file of unrecognized type, and an image for a document of a public-media type, costs 0.1 credit plus 0.02 credit for every started 1,000,000 bytes after the first (a 5,000,000-byte PDF or zip costs 0.18 credit). A re-upload is a new upload and is charged again. If the price of the declared <code>size</code> does not fit within your account's remaining credit limit for the month, this request is refused (<code>402</code>). If it no longer fits when the file arrives, the file is deleted without being processed and nothing is charged: the document's <code>indexFailure.code</code> is <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>. Supplying an <code>externalId</code> makes this idempotent — re-initiating an upload with the same <code>externalId</code> re-issues a fresh presigned URL for the SAME existing document, targeting a newly-staged object rather than the document's current one — your PUT lands there first, and the document only adopts it once the upload is validated (so a re-upload inherently replaces the file body) rather than creating a duplicate. For a document of a public-media type the file is never replaced: while its upload is still pending, the same request issues a URL for the SAME object instead, and once the upload has arrived it is refused (<code>409</code>, errorCode <code>PUBLIC_MEDIA_IMMUTABLE</code>). An image uploaded as a document of a public-media type is re-encoded: to PNG when it has transparency, otherwise to JPEG, with its longest edge at most 2048 pixels; an animated GIF or WebP keeps only its first frame. The response's <code>created</code> field (and the HTTP status — 201 when a new document was minted, 200 when an existing one was matched) tells the two apart. With <code>?upsert=true</code>, the submitted <code>payload</code> and <code>fileName</code> (as the <code>title</code>) are also applied to the matched document (file-body divergence cannot be diffed at upload-init — the bytes have not arrived yet — so the re-upload itself replaces the body). Creating a NEW document requires the <code>documents:c</code> scope. Re-uploading over an EXISTING document overwrites (and re-indexes) its body, so it is an update: it requires the <code>documents:u</code> scope (as does <code>?upsert=true</code> for the metadata). <strong>Your PUT to <code>uploadUrl</code> MUST send every header in the response's <code>requiredHeaders</code>, with its value unchanged</strong> (<code>Content-Type</code> and <code>If-None-Match</code>; older clients read the latter from <code>requiredHeaderName</code> and <code>requiredHeaderValue</code>). Each is a signed part of the presigned request — the PUT never reaches this service either way, so neither failure uses this API's JSON error shape. Omitting one, or sending a different value, invalidates the request's signature and S3 rejects it with a 403 <code>SignatureDoesNotMatch</code>. Sending <code>If-None-Match: *</code> makes the URL single-use: <code>requiredHeaderName</code> is always <code>If-None-Match</code> and <code>requiredHeaderValue</code> is always <code>*</code> — a create, a recovery upload for a document whose earlier file is missing, and a re-upload ALL target a freshly-minted, never-written key (for a pending public-media document, its not-yet-written object), so the same S3 conditional-write precondition applies uniformly (S3's own documented conditional-write behavior): a replay after the object already exists (from your own completed PUT, or anyone else's) fails with <code>412 Precondition Failed</code>; a replay after the object was deleted and never re-created finds an absent key again and can succeed — single-use is a property of the object's existence, not a one-time token. <strong>Either precondition can also fail with <code>409 Conflict</code> if your PUT genuinely races a concurrent delete on the same object.</strong> Whichever of <code>412</code> or <code>409</code> you receive, the remedy is the same: call this endpoint again for a fresh URL rather than retrying the same PUT — a fresh call targets a new key (for a public-media document, see above), so it is never subject to whatever raced the previous one. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant. <strong><code>size</code>, the exact length of the file in bytes, is required</strong> (without it, <code>400</code> with errorCode <code>SIZE_REQUIRED</code>). The upload is bound: the file's media type and its length are part of <code>uploadUrl</code>'s signature, so a PUT with another <code>Content-Type</code> or another length is refused with <code>403 SignatureDoesNotMatch</code> before anything is stored. An empty file cannot be uploaded. For a public-media type, a <code>429</code> with errorCode <code>PUBLIC_MEDIA_BACKLOG_FULL</code> means too many images in this app context are waiting to be set on a record: set or delete some, then try again (no <code>Retry-After</code>).
    */
   public CompletableFuture<FileUploadResponse> uploadDocument(FileUploadRequest request) {
-    return this.rawClient.uploadDocument(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FileUploadResponse>> rawFuture = this.rawClient.uploadDocument(request);
+    CompletableFuture<FileUploadResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Starts a file-based document by returning a short-lived presigned S3 PUT URL. Upload the file bytes directly to <code>uploadUrl</code>; the document is then automatically queued for text extraction and asynchronous indexing. Any type of file can be uploaded. Text is extracted only from document formats (plain text, CSV, TSV, Markdown, JSON, YAML, HTML, XML, PDF, RTF, Word, Excel, PowerPoint, Outlook messages, OpenDocument, EPUB, e-mail messages and mbox exports, WordPerfect, Visio, Publisher, OneNote and Apple iWork), and which format a file is in is decided from its content, not from <code>fileType</code>. Any other file (audio, video, images, archives such as zip) is stored and can be downloaded, but is not read: its <code>extraction.outcome</code> is <code>NOT_EXTRACTED</code>. So is any file over 51,000,000 bytes; above that size the request is refused unless the file's type, as given in <code>fileType</code> or inferred from the extension of <code>fileName</code>, is one text is never extracted from (see <code>size</code>). <strong>Each upload is charged when its file arrives:</strong> 0.1 credit for any file over 51,000,000 bytes, and for an image, audio or video file in a format the upload recognizes from its content (PNG, JPEG, GIF, TIFF, WebP, HEIC, HEIF, AVIF and Photoshop images; MP3 with an ID3 tag, WAV, FLAC, MIDI and M4A audio; MP4, QuickTime, M4V, 3GP, AVI, Matroska and WebM video, and other MP4-family containers), which are stored without their text being read. Any other file, including an image, audio or video file in another format (such as SVG or BMP), an archive, an executable or a file of unrecognized type, and an image for a document of a public-media type, costs 0.1 credit plus 0.02 credit for every started 1,000,000 bytes after the first (a 5,000,000-byte PDF or zip costs 0.18 credit). A re-upload is a new upload and is charged again. If the price of the declared <code>size</code> does not fit within your account's remaining credit limit for the month, this request is refused (<code>402</code>). If it no longer fits when the file arrives, the file is deleted without being processed and nothing is charged: the document's <code>indexFailure.code</code> is <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>. Supplying an <code>externalId</code> makes this idempotent — re-initiating an upload with the same <code>externalId</code> re-issues a fresh presigned URL for the SAME existing document, targeting a newly-staged object rather than the document's current one — your PUT lands there first, and the document only adopts it once the upload is validated (so a re-upload inherently replaces the file body) rather than creating a duplicate. For a document of a public-media type the file is never replaced: while its upload is still pending, the same request issues a URL for the SAME object instead, and once the upload has arrived it is refused (<code>409</code>, errorCode <code>PUBLIC_MEDIA_IMMUTABLE</code>). An image uploaded as a document of a public-media type is re-encoded: to PNG when it has transparency, otherwise to JPEG, with its longest edge at most 2048 pixels; an animated GIF or WebP keeps only its first frame. The response's <code>created</code> field (and the HTTP status — 201 when a new document was minted, 200 when an existing one was matched) tells the two apart. With <code>?upsert=true</code>, the submitted <code>payload</code>/<code>title</code> are also applied to the matched document (file-body divergence cannot be diffed at upload-init — the bytes have not arrived yet — so the re-upload itself replaces the body). Creating a NEW document requires the <code>documents:c</code> scope. Re-uploading over an EXISTING document overwrites (and re-indexes) its body, so it is an update: it requires the <code>documents:u</code> scope (as does <code>?upsert=true</code> for the metadata). <strong>Your PUT to <code>uploadUrl</code> MUST send every header in the response's <code>requiredHeaders</code>, with its value unchanged</strong> (<code>Content-Type</code> and <code>If-None-Match</code>; older clients read the latter from <code>requiredHeaderName</code> and <code>requiredHeaderValue</code>). Each is a signed part of the presigned request — the PUT never reaches this service either way, so neither failure uses this API's JSON error shape. Omitting one, or sending a different value, invalidates the request's signature and S3 rejects it with a 403 <code>SignatureDoesNotMatch</code>. Sending <code>If-None-Match: *</code> makes the URL single-use: <code>requiredHeaderName</code> is always <code>If-None-Match</code> and <code>requiredHeaderValue</code> is always <code>*</code> — a create, a recovery upload for a document whose earlier file is missing, and a re-upload ALL target a freshly-minted, never-written key (for a pending public-media document, its not-yet-written object), so the same S3 conditional-write precondition applies uniformly (S3's own documented conditional-write behavior): a replay after the object already exists (from your own completed PUT, or anyone else's) fails with <code>412 Precondition Failed</code>; a replay after the object was deleted and never re-created finds an absent key again and can succeed — single-use is a property of the object's existence, not a one-time token. <strong>Either precondition can also fail with <code>409 Conflict</code> if your PUT genuinely races a concurrent delete on the same object.</strong> Whichever of <code>412</code> or <code>409</code> you receive, the remedy is the same: call this endpoint again for a fresh URL rather than retrying the same PUT — a fresh call targets a new key (for a public-media document, see above), so it is never subject to whatever raced the previous one. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant. <strong><code>size</code>, the exact length of the file in bytes, is required</strong> (without it, <code>400</code> with errorCode <code>SIZE_REQUIRED</code>). The upload is bound: the file's media type and its length are part of <code>uploadUrl</code>'s signature, so a PUT with another <code>Content-Type</code> or another length is refused with <code>403 SignatureDoesNotMatch</code> before anything is stored. An empty file cannot be uploaded. For a public-media type, a <code>429</code> with errorCode <code>PUBLIC_MEDIA_BACKLOG_FULL</code> means too many images in this app context are waiting to be set on a record: set or delete some, then try again (no <code>Retry-After</code>).
+   * Starts a file-based document by returning a short-lived presigned S3 PUT URL. Upload the file bytes directly to <code>uploadUrl</code>; the document is then automatically queued for text extraction and asynchronous indexing. Any type of file can be uploaded. Text is extracted only from document formats (plain text, CSV, TSV, Markdown, JSON, YAML, HTML, XML, PDF, RTF, Word, Excel, PowerPoint, Outlook messages, OpenDocument, EPUB, e-mail messages and mbox exports, WordPerfect, Visio, Publisher, OneNote and Apple iWork), and which format a file is in is decided from its content, not from <code>fileType</code>. Any other file (audio, video, images, archives such as zip) is stored and can be downloaded, but is not read: its <code>extraction.outcome</code> is <code>NOT_EXTRACTED</code>. So is any file over 51,000,000 bytes; above that size the request is refused unless the file's type, as given in <code>fileType</code> or inferred from the extension of <code>fileName</code>, is one text is never extracted from (see <code>size</code>). <strong>Each upload is charged when its file arrives:</strong> 0.1 credit for any file over 51,000,000 bytes, and for an image, audio or video file in a format the upload recognizes from its content (PNG, JPEG, GIF, TIFF, WebP, HEIC, HEIF, AVIF and Photoshop images; MP3 with an ID3 tag, WAV, FLAC, MIDI and M4A audio; MP4, QuickTime, M4V, 3GP, AVI, Matroska and WebM video, and other MP4-family containers), which are stored without their text being read. Any other file, including an image, audio or video file in another format (such as SVG or BMP), an archive, an executable or a file of unrecognized type, and an image for a document of a public-media type, costs 0.1 credit plus 0.02 credit for every started 1,000,000 bytes after the first (a 5,000,000-byte PDF or zip costs 0.18 credit). A re-upload is a new upload and is charged again. If the price of the declared <code>size</code> does not fit within your account's remaining credit limit for the month, this request is refused (<code>402</code>). If it no longer fits when the file arrives, the file is deleted without being processed and nothing is charged: the document's <code>indexFailure.code</code> is <code>SUBSCRIPTION_LIMIT_EXCEEDED</code>. Supplying an <code>externalId</code> makes this idempotent — re-initiating an upload with the same <code>externalId</code> re-issues a fresh presigned URL for the SAME existing document, targeting a newly-staged object rather than the document's current one — your PUT lands there first, and the document only adopts it once the upload is validated (so a re-upload inherently replaces the file body) rather than creating a duplicate. For a document of a public-media type the file is never replaced: while its upload is still pending, the same request issues a URL for the SAME object instead, and once the upload has arrived it is refused (<code>409</code>, errorCode <code>PUBLIC_MEDIA_IMMUTABLE</code>). An image uploaded as a document of a public-media type is re-encoded: to PNG when it has transparency, otherwise to JPEG, with its longest edge at most 2048 pixels; an animated GIF or WebP keeps only its first frame. The response's <code>created</code> field (and the HTTP status — 201 when a new document was minted, 200 when an existing one was matched) tells the two apart. With <code>?upsert=true</code>, the submitted <code>payload</code> and <code>fileName</code> (as the <code>title</code>) are also applied to the matched document (file-body divergence cannot be diffed at upload-init — the bytes have not arrived yet — so the re-upload itself replaces the body). Creating a NEW document requires the <code>documents:c</code> scope. Re-uploading over an EXISTING document overwrites (and re-indexes) its body, so it is an update: it requires the <code>documents:u</code> scope (as does <code>?upsert=true</code> for the metadata). <strong>Your PUT to <code>uploadUrl</code> MUST send every header in the response's <code>requiredHeaders</code>, with its value unchanged</strong> (<code>Content-Type</code> and <code>If-None-Match</code>; older clients read the latter from <code>requiredHeaderName</code> and <code>requiredHeaderValue</code>). Each is a signed part of the presigned request — the PUT never reaches this service either way, so neither failure uses this API's JSON error shape. Omitting one, or sending a different value, invalidates the request's signature and S3 rejects it with a 403 <code>SignatureDoesNotMatch</code>. Sending <code>If-None-Match: *</code> makes the URL single-use: <code>requiredHeaderName</code> is always <code>If-None-Match</code> and <code>requiredHeaderValue</code> is always <code>*</code> — a create, a recovery upload for a document whose earlier file is missing, and a re-upload ALL target a freshly-minted, never-written key (for a pending public-media document, its not-yet-written object), so the same S3 conditional-write precondition applies uniformly (S3's own documented conditional-write behavior): a replay after the object already exists (from your own completed PUT, or anyone else's) fails with <code>412 Precondition Failed</code>; a replay after the object was deleted and never re-created finds an absent key again and can succeed — single-use is a property of the object's existence, not a one-time token. <strong>Either precondition can also fail with <code>409 Conflict</code> if your PUT genuinely races a concurrent delete on the same object.</strong> Whichever of <code>412</code> or <code>409</code> you receive, the remedy is the same: call this endpoint again for a fresh URL rather than retrying the same PUT — a fresh call targets a new key (for a public-media document, see above), so it is never subject to whatever raced the previous one. Supplying <code>externalId</code> WITHOUT <code>schemaId</code> is refused (<code>400</code>) unless you also pass <code>confirmUntyped=true</code> — externalId uniqueness is scoped per schema, so omitting <code>schemaId</code> by mistake would otherwise silently create a separate untyped document instead of targeting the typed one you likely meant. <strong><code>size</code>, the exact length of the file in bytes, is required</strong> (without it, <code>400</code> with errorCode <code>SIZE_REQUIRED</code>). The upload is bound: the file's media type and its length are part of <code>uploadUrl</code>'s signature, so a PUT with another <code>Content-Type</code> or another length is refused with <code>403 SignatureDoesNotMatch</code> before anything is stored. An empty file cannot be uploaded. For a public-media type, a <code>429</code> with errorCode <code>PUBLIC_MEDIA_BACKLOG_FULL</code> means too many images in this app context are waiting to be set on a record: set or delete some, then try again (no <code>Retry-After</code>).
    */
   public CompletableFuture<FileUploadResponse> uploadDocument(FileUploadRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.uploadDocument(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<FileUploadResponse>> rawFuture = this.rawClient.uploadDocument(request, requestOptions);
+    CompletableFuture<FileUploadResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 }

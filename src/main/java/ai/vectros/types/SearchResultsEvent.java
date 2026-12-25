@@ -223,7 +223,6 @@ public final class SearchResultsEvent {
 
     private List<RagSearchResult> results = new ArrayList<>();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -243,7 +242,6 @@ public final class SearchResultsEvent {
 
     /**
      * <p>Backward-compatible alias of <code>type</code>. Always <code>search_results</code>.</p>
-     * <p>Backward-compatible alias of <code>type</code>. Always <code>search_results</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -254,7 +252,6 @@ public final class SearchResultsEvent {
     }
 
     /**
-     * <p>The total number of matches found, which may exceed the number of <code>results</code> returned when a result limit is applied.</p>
      * <p>The total number of matches found, which may exceed the number of <code>results</code> returned when a result limit is applied.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -267,7 +264,6 @@ public final class SearchResultsEvent {
 
     /**
      * <p>Wall-clock duration of the retrieval step, in milliseconds.</p>
-     * <p>Wall-clock duration of the retrieval step, in milliseconds.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -278,7 +274,6 @@ public final class SearchResultsEvent {
     }
 
     /**
-     * <p>True when more matching results may exist than <code>results</code> returned — raise <code>search.limit</code> (maximum 100) or narrow your filters.</p>
      * <p>True when more matching results may exist than <code>results</code> returned — raise <code>search.limit</code> (maximum 100) or narrow your filters.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -376,6 +371,14 @@ public final class SearchResultsEvent {
     @java.lang.Override
     public SearchResultsEvent build() {
       return new SearchResultsEvent(event, results, totalResults, searchTimeMs, degraded, degradedLegs, hasMore, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("event") || key.equalsIgnoreCase("results") || key.equalsIgnoreCase("totalResults") || key.equalsIgnoreCase("searchTimeMs") || key.equalsIgnoreCase("degraded") || key.equalsIgnoreCase("degradedLegs") || key.equalsIgnoreCase("hasMore")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

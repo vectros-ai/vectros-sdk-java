@@ -93,7 +93,6 @@ public final class RunInput {
   public static final class Builder implements TextStage, _FinalStage {
     private String text;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -107,7 +106,6 @@ public final class RunInput {
 
     /**
      * <p>The input text, 1 to 100,000 characters.</p>
-     * <p>The input text, 1 to 100,000 characters.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -120,6 +118,14 @@ public final class RunInput {
     @java.lang.Override
     public RunInput build() {
       return new RunInput(text, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("text")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

@@ -48,7 +48,7 @@ public final class AgentToolEntry {
   }
 
   /**
-   * @return The tool's name: a tool catalog name, or for a script tool the name the model sees, 1-64 letters, digits, <code>_</code> or <code>-</code>, which must not be a catalog tool's name.
+   * @return The tool's name: a tool catalog name, or for a script tool the name the model sees, 1-64 letters, digits, <code>_</code> or <code>-</code>, which must not be a catalog tool's name or start with <code>vectros_</code>.
    */
   @JsonProperty("name")
   public String getName() {
@@ -107,7 +107,7 @@ public final class AgentToolEntry {
 
   public interface NameStage {
     /**
-     * <p>The tool's name: a tool catalog name, or for a script tool the name the model sees, 1-64 letters, digits, <code>_</code> or <code>-</code>, which must not be a catalog tool's name.</p>
+     * <p>The tool's name: a tool catalog name, or for a script tool the name the model sees, 1-64 letters, digits, <code>_</code> or <code>-</code>, which must not be a catalog tool's name or start with <code>vectros_</code>.</p>
      */
     _FinalStage name(@NotNull String name);
 
@@ -152,7 +152,6 @@ public final class AgentToolEntry {
 
     private Optional<Boolean> allowWrites = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -168,8 +167,7 @@ public final class AgentToolEntry {
     }
 
     /**
-     * <p>The tool's name: a tool catalog name, or for a script tool the name the model sees, 1-64 letters, digits, <code>_</code> or <code>-</code>, which must not be a catalog tool's name.</p>
-     * <p>The tool's name: a tool catalog name, or for a script tool the name the model sees, 1-64 letters, digits, <code>_</code> or <code>-</code>, which must not be a catalog tool's name.</p>
+     * <p>The tool's name: a tool catalog name, or for a script tool the name the model sees, 1-64 letters, digits, <code>_</code> or <code>-</code>, which must not be a catalog tool's name or start with <code>vectros_</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -244,6 +242,14 @@ public final class AgentToolEntry {
     @java.lang.Override
     public AgentToolEntry build() {
       return new AgentToolEntry(name, allowWrites, script, description, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("name") || key.equalsIgnoreCase("allowWrites") || key.equalsIgnoreCase("script") || key.equalsIgnoreCase("description")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

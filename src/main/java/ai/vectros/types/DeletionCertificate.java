@@ -32,7 +32,7 @@ public final class DeletionCertificate {
 
   private final Optional<String> certificateId;
 
-  private final Optional<DeletionCertificateKind> kind;
+  private final Optional<String> kind;
 
   private final Optional<String> accountId;
 
@@ -65,7 +65,7 @@ public final class DeletionCertificate {
   private final Map<String, Object> additionalProperties;
 
   private DeletionCertificate(Optional<Integer> schemaVersion, Optional<String> certificateId,
-      Optional<DeletionCertificateKind> kind, Optional<String> accountId, Optional<String> tenantId,
+      Optional<String> kind, Optional<String> accountId, Optional<String> tenantId,
       Optional<String> contextId, Optional<String> requestId, Optional<String> requestedAt,
       Optional<String> completedAt, Optional<DeletionCertificateInitiator> initiator,
       Optional<Map<String, Long>> counts, Optional<List<DeletionCertificateTenant>> tenants,
@@ -113,7 +113,7 @@ public final class DeletionCertificate {
    * @return <code>subject_erasure</code>, <code>context_deletion</code> or <code>account_deletion</code>.
    */
   @JsonProperty("kind")
-  public Optional<DeletionCertificateKind> getKind() {
+  public Optional<String> getKind() {
     return kind;
   }
 
@@ -266,7 +266,7 @@ public final class DeletionCertificate {
 
     private Optional<String> certificateId = Optional.empty();
 
-    private Optional<DeletionCertificateKind> kind = Optional.empty();
+    private Optional<String> kind = Optional.empty();
 
     private Optional<String> accountId = Optional.empty();
 
@@ -296,7 +296,6 @@ public final class DeletionCertificate {
 
     private Optional<String> fingerprint = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -364,12 +363,12 @@ public final class DeletionCertificate {
         value = "kind",
         nulls = Nulls.SKIP
     )
-    public Builder kind(Optional<DeletionCertificateKind> kind) {
+    public Builder kind(Optional<String> kind) {
       this.kind = kind;
       return this;
     }
 
-    public Builder kind(DeletionCertificateKind kind) {
+    public Builder kind(String kind) {
       this.kind = Optional.ofNullable(kind);
       return this;
     }
@@ -614,6 +613,14 @@ public final class DeletionCertificate {
 
     public DeletionCertificate build() {
       return new DeletionCertificate(schemaVersion, certificateId, kind, accountId, tenantId, contextId, requestId, requestedAt, completedAt, initiator, counts, tenants, accountStores, residuals, pending, fingerprintAlgorithm, fingerprint, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("schemaVersion") || key.equalsIgnoreCase("certificateId") || key.equalsIgnoreCase("kind") || key.equalsIgnoreCase("accountId") || key.equalsIgnoreCase("tenantId") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("requestId") || key.equalsIgnoreCase("requestedAt") || key.equalsIgnoreCase("completedAt") || key.equalsIgnoreCase("initiator") || key.equalsIgnoreCase("counts") || key.equalsIgnoreCase("tenants") || key.equalsIgnoreCase("accountStores") || key.equalsIgnoreCase("residuals") || key.equalsIgnoreCase("pending") || key.equalsIgnoreCase("fingerprintAlgorithm") || key.equalsIgnoreCase("fingerprint")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

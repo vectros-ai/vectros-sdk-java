@@ -102,7 +102,6 @@ public final class ReadAccessSection {
 
     private Optional<Long> rowCredits = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -165,6 +164,14 @@ public final class ReadAccessSection {
 
     public ReadAccessSection build() {
       return new ReadAccessSection(storageBytes, rows, rowCredits, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("storageBytes") || key.equalsIgnoreCase("rows") || key.equalsIgnoreCase("rowCredits")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -14,9 +14,11 @@ import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.lang.Double;
+import java.lang.Integer;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -30,7 +32,7 @@ public final class PublicRecordResponse {
 
   private final Optional<String> type;
 
-  private final Optional<Map<String, Map<String, Object>>> fields;
+  private final Optional<Map<String, Object>> fields;
 
   private final Optional<String> publishedAt;
 
@@ -38,11 +40,14 @@ public final class PublicRecordResponse {
 
   private final Optional<Double> distanceMeters;
 
+  private final Optional<Map<String, List<List<Integer>>>> highlights;
+
   private final Map<String, Object> additionalProperties;
 
   private PublicRecordResponse(Optional<String> publicId, Optional<String> type,
-      Optional<Map<String, Map<String, Object>>> fields, Optional<String> publishedAt,
+      Optional<Map<String, Object>> fields, Optional<String> publishedAt,
       Optional<Map<String, Object>> geoPrecision, Optional<Double> distanceMeters,
+      Optional<Map<String, List<List<Integer>>>> highlights,
       Map<String, Object> additionalProperties) {
     this.publicId = publicId;
     this.type = type;
@@ -50,6 +55,7 @@ public final class PublicRecordResponse {
     this.publishedAt = publishedAt;
     this.geoPrecision = geoPrecision;
     this.distanceMeters = distanceMeters;
+    this.highlights = highlights;
     this.additionalProperties = additionalProperties;
   }
 
@@ -73,7 +79,7 @@ public final class PublicRecordResponse {
    * @return The record's public fields.
    */
   @JsonProperty("fields")
-  public Optional<Map<String, Map<String, Object>>> getFields() {
+  public Optional<Map<String, Object>> getFields() {
     return fields;
   }
 
@@ -101,6 +107,14 @@ public final class PublicRecordResponse {
     return distanceMeters;
   }
 
+  /**
+   * @return Search results only, when the search was sent with <code>highlight=true</code>: where the words of <code>q</code> appear in the record's public text fields. Each key is a searchable field of <code>fields</code> whose value is a string; its value lists the matched words as <code>[start, end]</code> pairs, in order, where <code>start</code> is the offset of the word's first character and <code>end</code> the offset just after its last, in UTF-16 code units of the value as served. A word is matched the way this search matched it: with the same <code>textMode</code>, <code>stopwords</code> and <code>stemming</code>, so in a <code>text</code> search <code>invoice</code> also marks <code>invoices</code> unless the type indexes without stemming or <code>stemming=false</code>. A field with no match is left out, and at most 50 words are given per field. Only the first 65,536 UTF-16 code units of a field are marked. At most 262,144 UTF-16 code units of a record are scanned, its fields in the order served. An empty object means no public text field matched, for example a <code>hybrid</code> result found by meaning only.
+   */
+  @JsonProperty("highlights")
+  public Optional<Map<String, List<List<Integer>>>> getHighlights() {
+    return highlights;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -113,12 +127,12 @@ public final class PublicRecordResponse {
   }
 
   private boolean equalTo(PublicRecordResponse other) {
-    return publicId.equals(other.publicId) && type.equals(other.type) && fields.equals(other.fields) && publishedAt.equals(other.publishedAt) && geoPrecision.equals(other.geoPrecision) && distanceMeters.equals(other.distanceMeters);
+    return publicId.equals(other.publicId) && type.equals(other.type) && fields.equals(other.fields) && publishedAt.equals(other.publishedAt) && geoPrecision.equals(other.geoPrecision) && distanceMeters.equals(other.distanceMeters) && highlights.equals(other.highlights);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.publicId, this.type, this.fields, this.publishedAt, this.geoPrecision, this.distanceMeters);
+    return Objects.hash(this.publicId, this.type, this.fields, this.publishedAt, this.geoPrecision, this.distanceMeters, this.highlights);
   }
 
   @java.lang.Override
@@ -138,7 +152,7 @@ public final class PublicRecordResponse {
 
     private Optional<String> type = Optional.empty();
 
-    private Optional<Map<String, Map<String, Object>>> fields = Optional.empty();
+    private Optional<Map<String, Object>> fields = Optional.empty();
 
     private Optional<String> publishedAt = Optional.empty();
 
@@ -146,7 +160,8 @@ public final class PublicRecordResponse {
 
     private Optional<Double> distanceMeters = Optional.empty();
 
-    @JsonAnySetter
+    private Optional<Map<String, List<List<Integer>>>> highlights = Optional.empty();
+
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -159,6 +174,7 @@ public final class PublicRecordResponse {
       publishedAt(other.getPublishedAt());
       geoPrecision(other.getGeoPrecision());
       distanceMeters(other.getDistanceMeters());
+      highlights(other.getHighlights());
       return this;
     }
 
@@ -203,12 +219,12 @@ public final class PublicRecordResponse {
         value = "fields",
         nulls = Nulls.SKIP
     )
-    public Builder fields(Optional<Map<String, Map<String, Object>>> fields) {
+    public Builder fields(Optional<Map<String, Object>> fields) {
       this.fields = fields;
       return this;
     }
 
-    public Builder fields(Map<String, Map<String, Object>> fields) {
+    public Builder fields(Map<String, Object> fields) {
       this.fields = Optional.ofNullable(fields);
       return this;
     }
@@ -264,8 +280,33 @@ public final class PublicRecordResponse {
       return this;
     }
 
+    /**
+     * <p>Search results only, when the search was sent with <code>highlight=true</code>: where the words of <code>q</code> appear in the record's public text fields. Each key is a searchable field of <code>fields</code> whose value is a string; its value lists the matched words as <code>[start, end]</code> pairs, in order, where <code>start</code> is the offset of the word's first character and <code>end</code> the offset just after its last, in UTF-16 code units of the value as served. A word is matched the way this search matched it: with the same <code>textMode</code>, <code>stopwords</code> and <code>stemming</code>, so in a <code>text</code> search <code>invoice</code> also marks <code>invoices</code> unless the type indexes without stemming or <code>stemming=false</code>. A field with no match is left out, and at most 50 words are given per field. Only the first 65,536 UTF-16 code units of a field are marked. At most 262,144 UTF-16 code units of a record are scanned, its fields in the order served. An empty object means no public text field matched, for example a <code>hybrid</code> result found by meaning only.</p>
+     */
+    @JsonSetter(
+        value = "highlights",
+        nulls = Nulls.SKIP
+    )
+    public Builder highlights(Optional<Map<String, List<List<Integer>>>> highlights) {
+      this.highlights = highlights;
+      return this;
+    }
+
+    public Builder highlights(Map<String, List<List<Integer>>> highlights) {
+      this.highlights = Optional.ofNullable(highlights);
+      return this;
+    }
+
     public PublicRecordResponse build() {
-      return new PublicRecordResponse(publicId, type, fields, publishedAt, geoPrecision, distanceMeters, additionalProperties);
+      return new PublicRecordResponse(publicId, type, fields, publishedAt, geoPrecision, distanceMeters, highlights, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("publicId") || key.equalsIgnoreCase("type") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("publishedAt") || key.equalsIgnoreCase("geoPrecision") || key.equalsIgnoreCase("distanceMeters") || key.equalsIgnoreCase("highlights")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -4,11 +4,14 @@
 
 package ai.vectros.resources.auth;
 
+import ai.vectros.core.BodyProperties;
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.MediaTypes;
 import ai.vectros.core.ObjectMappers;
+import ai.vectros.core.PathSegments;
 import ai.vectros.core.QueryStringMapper;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.RetryInterceptor;
 import ai.vectros.core.VectrosApiApiException;
 import ai.vectros.core.VectrosApiException;
 import ai.vectros.core.VectrosApiHttpResponse;
@@ -145,8 +148,12 @@ public class AsyncRawAuthClient {
       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
         client = clientOptions.httpClientWithTimeout(requestOptions);
       }
+      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+      }
       CompletableFuture<VectrosApiHttpResponse<JwksResponse>> future = new CompletableFuture<>();
-      client.newCall(okhttpRequest).enqueue(new Callback() {
+      RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+      okhttpCall.enqueue(new Callback() {
         @Override
         public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
           try (ResponseBody responseBody = response.body()) {
@@ -172,6 +179,9 @@ public class AsyncRawAuthClient {
             future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
             return;
           }
+          catch (JsonProcessingException e) {
+            future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+          }
           catch (IOException e) {
             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
           }
@@ -180,6 +190,11 @@ public class AsyncRawAuthClient {
         @Override
         public void onFailure(@NotNull Call call, @NotNull IOException e) {
           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+        }
+      });
+      future.whenComplete((result_, throwable_) -> {
+        if (future.isCancelled()) {
+          okhttpCall.cancel();
         }
       });
       return future;
@@ -245,6 +260,9 @@ public class AsyncRawAuthClient {
         if (request.getRevealedSensitive().isPresent()) {
           QueryStringMapper.addQueryParameter(httpUrl, "revealedSensitive", request.getRevealedSensitive().get(), false);
         }
+        if (request.getActingViaKind().isPresent()) {
+          QueryStringMapper.addQueryParameter(httpUrl, "actingViaKind", request.getActingViaKind().get(), false);
+        }
         if (request.getStartFrom().isPresent()) {
           QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
         }
@@ -266,8 +284,12 @@ public class AsyncRawAuthClient {
         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
           client = clientOptions.httpClientWithTimeout(requestOptions);
         }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+        }
         CompletableFuture<VectrosApiHttpResponse<ReadAccessLogPage>> future = new CompletableFuture<>();
-        client.newCall(okhttpRequest).enqueue(new Callback() {
+        RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+        okhttpCall.enqueue(new Callback() {
           @Override
           public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
             try (ResponseBody responseBody = response.body()) {
@@ -295,6 +317,9 @@ public class AsyncRawAuthClient {
               future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
               return;
             }
+            catch (JsonProcessingException e) {
+              future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+            }
             catch (IOException e) {
               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
             }
@@ -305,18 +330,23 @@ public class AsyncRawAuthClient {
             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
           }
         });
+        future.whenComplete((result_, throwable_) -> {
+          if (future.isCancelled()) {
+            okhttpCall.cancel();
+          }
+        });
         return future;
       }
 
       /**
-       * Lists your scoped API keys (<code>ssk_*</code>) in your credential's own environment — a live key lists live keys, a test key lists test keys. Revoked keys are excluded. Requires the <code>keys:r</code> scope.
+       * Lists your scoped API keys (<code>ssk_*</code>) in your credential's own environment — a live key lists live keys, a test key lists test keys. A credential confined to one app context sees only that context's keys. Revoked keys are excluded. Requires the <code>keys:r</code> scope.
        */
       public CompletableFuture<VectrosApiHttpResponse<ScopedKeyPage>> listScopedKeys() {
         return listScopedKeys(null);
       }
 
       /**
-       * Lists your scoped API keys (<code>ssk_*</code>) in your credential's own environment — a live key lists live keys, a test key lists test keys. Revoked keys are excluded. Requires the <code>keys:r</code> scope.
+       * Lists your scoped API keys (<code>ssk_*</code>) in your credential's own environment — a live key lists live keys, a test key lists test keys. A credential confined to one app context sees only that context's keys. Revoked keys are excluded. Requires the <code>keys:r</code> scope.
        */
       public CompletableFuture<VectrosApiHttpResponse<ScopedKeyPage>> listScopedKeys(
           RequestOptions requestOptions) {
@@ -337,8 +367,12 @@ public class AsyncRawAuthClient {
           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
             client = clientOptions.httpClientWithTimeout(requestOptions);
           }
+          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+          }
           CompletableFuture<VectrosApiHttpResponse<ScopedKeyPage>> future = new CompletableFuture<>();
-          client.newCall(okhttpRequest).enqueue(new Callback() {
+          RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+          okhttpCall.enqueue(new Callback() {
             @Override
             public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
               try (ResponseBody responseBody = response.body()) {
@@ -364,6 +398,9 @@ public class AsyncRawAuthClient {
                 future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                 return;
               }
+              catch (JsonProcessingException e) {
+                future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+              }
               catch (IOException e) {
                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
               }
@@ -372,6 +409,11 @@ public class AsyncRawAuthClient {
             @Override
             public void onFailure(@NotNull Call call, @NotNull IOException e) {
               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+            }
+          });
+          future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+              okhttpCall.cancel();
             }
           });
           return future;
@@ -399,7 +441,7 @@ public class AsyncRawAuthClient {
             }
             RequestBody body;
             try {
-              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
             }
             catch(JsonProcessingException e) {
               throw new VectrosApiException("Failed to serialize request", e);
@@ -415,8 +457,10 @@ public class AsyncRawAuthClient {
             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
               client = clientOptions.httpClientWithTimeout(requestOptions);
             }
+            okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
             CompletableFuture<VectrosApiHttpResponse<ScopedKeyResponse>> future = new CompletableFuture<>();
-            client.newCall(okhttpRequest).enqueue(new Callback() {
+            RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+            okhttpCall.enqueue(new Callback() {
               @Override
               public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                 try (ResponseBody responseBody = response.body()) {
@@ -450,6 +494,9 @@ public class AsyncRawAuthClient {
                   future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                   return;
                 }
+                catch (JsonProcessingException e) {
+                  future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                }
                 catch (IOException e) {
                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                 }
@@ -458,6 +505,11 @@ public class AsyncRawAuthClient {
               @Override
               public void onFailure(@NotNull Call call, @NotNull IOException e) {
                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+              }
+            });
+            future.whenComplete((result_, throwable_) -> {
+              if (future.isCancelled()) {
+                okhttpCall.cancel();
               }
             });
             return future;
@@ -495,7 +547,7 @@ public class AsyncRawAuthClient {
             HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
               .addPathSegments("v1/admin/keys/scoped")
-              .addPathSegment(keyId);if (requestOptions != null) {
+              .addPathSegment(PathSegments.validate(keyId));if (requestOptions != null) {
                 requestOptions.getQueryParameters().forEach((_key, _value) -> {
                   httpUrl.addQueryParameter(_key, _value);
                 } );
@@ -510,8 +562,12 @@ public class AsyncRawAuthClient {
               if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                 client = clientOptions.httpClientWithTimeout(requestOptions);
               }
+              if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+              }
               CompletableFuture<VectrosApiHttpResponse<ScopedKeyResponse>> future = new CompletableFuture<>();
-              client.newCall(okhttpRequest).enqueue(new Callback() {
+              RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+              okhttpCall.enqueue(new Callback() {
                 @Override
                 public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                   try (ResponseBody responseBody = response.body()) {
@@ -539,6 +595,9 @@ public class AsyncRawAuthClient {
                     future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                     return;
                   }
+                  catch (JsonProcessingException e) {
+                    future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                  }
                   catch (IOException e) {
                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                   }
@@ -547,6 +606,11 @@ public class AsyncRawAuthClient {
                 @Override
                 public void onFailure(@NotNull Call call, @NotNull IOException e) {
                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                }
+              });
+              future.whenComplete((result_, throwable_) -> {
+                if (future.isCancelled()) {
+                  okhttpCall.cancel();
                 }
               });
               return future;
@@ -583,14 +647,14 @@ public class AsyncRawAuthClient {
               HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                 .addPathSegments("v1/admin/keys/scoped")
-                .addPathSegment(keyId);if (requestOptions != null) {
+                .addPathSegment(PathSegments.validate(keyId));if (requestOptions != null) {
                   requestOptions.getQueryParameters().forEach((_key, _value) -> {
                     httpUrl.addQueryParameter(_key, _value);
                   } );
                 }
                 Request.Builder _requestBuilder = new Request.Builder()
                   .url(httpUrl.build())
-                  .method("DELETE", null)
+                  .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
                   .headers(Headers.of(clientOptions.headers(requestOptions)))
                   .addHeader("Accept", "application/json");
                 Request okhttpRequest = _requestBuilder.build();
@@ -598,8 +662,12 @@ public class AsyncRawAuthClient {
                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                   client = clientOptions.httpClientWithTimeout(requestOptions);
                 }
+                if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                  okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                }
                 CompletableFuture<VectrosApiHttpResponse<Void>> future = new CompletableFuture<>();
-                client.newCall(okhttpRequest).enqueue(new Callback() {
+                RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                okhttpCall.enqueue(new Callback() {
                   @Override
                   public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                     try (ResponseBody responseBody = response.body()) {
@@ -629,6 +697,9 @@ public class AsyncRawAuthClient {
                       future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                       return;
                     }
+                    catch (JsonProcessingException e) {
+                      future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                    }
                     catch (IOException e) {
                       future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                     }
@@ -637,6 +708,11 @@ public class AsyncRawAuthClient {
                   @Override
                   public void onFailure(@NotNull Call call, @NotNull IOException e) {
                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                  }
+                });
+                future.whenComplete((result_, throwable_) -> {
+                  if (future.isCancelled()) {
+                    okhttpCall.cancel();
                   }
                 });
                 return future;
@@ -694,8 +770,12 @@ public class AsyncRawAuthClient {
                   if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                     client = clientOptions.httpClientWithTimeout(requestOptions);
                   }
+                  if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                    okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                  }
                   CompletableFuture<VectrosApiHttpResponse<AdminLogsResponse>> future = new CompletableFuture<>();
-                  client.newCall(okhttpRequest).enqueue(new Callback() {
+                  RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                  okhttpCall.enqueue(new Callback() {
                     @Override
                     public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                       try (ResponseBody responseBody = response.body()) {
@@ -725,6 +805,9 @@ public class AsyncRawAuthClient {
                         future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                         return;
                       }
+                      catch (JsonProcessingException e) {
+                        future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                      }
                       catch (IOException e) {
                         future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                       }
@@ -733,6 +816,11 @@ public class AsyncRawAuthClient {
                     @Override
                     public void onFailure(@NotNull Call call, @NotNull IOException e) {
                       future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                    }
+                  });
+                  future.whenComplete((result_, throwable_) -> {
+                    if (future.isCancelled()) {
+                      okhttpCall.cancel();
                     }
                   });
                   return future;
@@ -771,7 +859,7 @@ public class AsyncRawAuthClient {
                   HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                     .addPathSegments("v1/app-contexts")
-                    .addPathSegment(contextId)
+                    .addPathSegment(PathSegments.validate(contextId))
                     .addPathSegments("profiles");if (request.getStartFrom().isPresent()) {
                       QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
                     }
@@ -793,8 +881,12 @@ public class AsyncRawAuthClient {
                     if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                       client = clientOptions.httpClientWithTimeout(requestOptions);
                     }
+                    if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                      okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                    }
                     CompletableFuture<VectrosApiHttpResponse<AccessProfilePage>> future = new CompletableFuture<>();
-                    client.newCall(okhttpRequest).enqueue(new Callback() {
+                    RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                    okhttpCall.enqueue(new Callback() {
                       @Override
                       public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                         try (ResponseBody responseBody = response.body()) {
@@ -822,6 +914,9 @@ public class AsyncRawAuthClient {
                           future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                           return;
                         }
+                        catch (JsonProcessingException e) {
+                          future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                        }
                         catch (IOException e) {
                           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                         }
@@ -832,11 +927,16 @@ public class AsyncRawAuthClient {
                         future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                       }
                     });
+                    future.whenComplete((result_, throwable_) -> {
+                      if (future.isCancelled()) {
+                        okhttpCall.cancel();
+                      }
+                    });
                     return future;
                   }
 
                   /**
-                   * Creates a new access profile under the given app context. This call is idempotent by <code>principalId</code>: if a profile with the same <code>principalId</code> already exists, the existing profile is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing profile was returned) tells the two apart. To overwrite an existing profile's <code>scopes</code>/<code>roleId</code>, <code>identityOverrides</code>, and <code>status</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope, and applies the same <code>identityOverrides</code> bounds the update endpoint documents — a scoped credential may not repoint or clear an identity value it does not itself hold). The <code>principalId</code> must name a principal that already exists: a <code>usr_</code> principal must be a live user in your tenant, so create the user before granting it a profile. A <code>usr_</code> id that names no such user is rejected, and no profile is created. <code>key_</code> principals are not checked this way. You must provide exactly one of <code>scopes</code> (an inline list of scopes) or <code>roleId</code> (a reference to a role); supplying both, or neither, is rejected. <code>identityOverrides</code> is keyed by ownership namespace in <code>scope:&lt;namespace&gt;</code> form — <code>scope:org</code> and <code>scope:client</code> for the reserved namespaces, or any namespace you have registered — and may name at most two; any other key (including the account identifier or <code>userId</code>) is rejected. If you use a scoped credential, the profile's effective scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
+                   * Creates a new access profile under the given app context. This call is idempotent by <code>principalId</code>: if a profile with the same <code>principalId</code> already exists, the existing profile is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing profile was returned) tells the two apart. To overwrite an existing profile's <code>scopes</code>/<code>roleIds</code>, <code>identityOverrides</code>, <code>assumable</code>, and <code>status</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope, and applies the same <code>identityOverrides</code> bounds the update endpoint documents — a scoped credential may not repoint or clear an identity value it does not itself hold). The <code>principalId</code> must name a principal that already exists: a <code>usr_</code> principal must be a live user in your tenant, so create the user before granting it a profile. A <code>usr_</code> id that names no such user is rejected, and no profile is created. <code>key_</code> principals are not checked this way. You must provide exactly one of <code>scopes</code> (an inline list of scopes) or <code>roleIds</code> (references to one or more roles); supplying both, or neither, is rejected. <code>identityOverrides</code> is keyed by ownership namespace in <code>scope:&lt;namespace&gt;</code> form — <code>scope:org</code> and <code>scope:client</code> for the reserved namespaces, or any namespace you have registered — and may name at most two; any other key (including the account identifier or <code>userId</code>) is rejected. If you use a scoped credential, the profile's effective scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
                    */
                   public CompletableFuture<VectrosApiHttpResponse<AccessProfileResponse>> createAccessProfile(
                       String contextId, AccessProfileRequest body) {
@@ -844,7 +944,7 @@ public class AsyncRawAuthClient {
                   }
 
                   /**
-                   * Creates a new access profile under the given app context. This call is idempotent by <code>principalId</code>: if a profile with the same <code>principalId</code> already exists, the existing profile is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing profile was returned) tells the two apart. To overwrite an existing profile's <code>scopes</code>/<code>roleId</code>, <code>identityOverrides</code>, and <code>status</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope, and applies the same <code>identityOverrides</code> bounds the update endpoint documents — a scoped credential may not repoint or clear an identity value it does not itself hold). The <code>principalId</code> must name a principal that already exists: a <code>usr_</code> principal must be a live user in your tenant, so create the user before granting it a profile. A <code>usr_</code> id that names no such user is rejected, and no profile is created. <code>key_</code> principals are not checked this way. You must provide exactly one of <code>scopes</code> (an inline list of scopes) or <code>roleId</code> (a reference to a role); supplying both, or neither, is rejected. <code>identityOverrides</code> is keyed by ownership namespace in <code>scope:&lt;namespace&gt;</code> form — <code>scope:org</code> and <code>scope:client</code> for the reserved namespaces, or any namespace you have registered — and may name at most two; any other key (including the account identifier or <code>userId</code>) is rejected. If you use a scoped credential, the profile's effective scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
+                   * Creates a new access profile under the given app context. This call is idempotent by <code>principalId</code>: if a profile with the same <code>principalId</code> already exists, the existing profile is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing profile was returned) tells the two apart. To overwrite an existing profile's <code>scopes</code>/<code>roleIds</code>, <code>identityOverrides</code>, <code>assumable</code>, and <code>status</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope, and applies the same <code>identityOverrides</code> bounds the update endpoint documents — a scoped credential may not repoint or clear an identity value it does not itself hold). The <code>principalId</code> must name a principal that already exists: a <code>usr_</code> principal must be a live user in your tenant, so create the user before granting it a profile. A <code>usr_</code> id that names no such user is rejected, and no profile is created. <code>key_</code> principals are not checked this way. You must provide exactly one of <code>scopes</code> (an inline list of scopes) or <code>roleIds</code> (references to one or more roles); supplying both, or neither, is rejected. <code>identityOverrides</code> is keyed by ownership namespace in <code>scope:&lt;namespace&gt;</code> form — <code>scope:org</code> and <code>scope:client</code> for the reserved namespaces, or any namespace you have registered — and may name at most two; any other key (including the account identifier or <code>userId</code>) is rejected. If you use a scoped credential, the profile's effective scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
                    */
                   public CompletableFuture<VectrosApiHttpResponse<AccessProfileResponse>> createAccessProfile(
                       String contextId, AccessProfileRequest body, RequestOptions requestOptions) {
@@ -852,7 +952,7 @@ public class AsyncRawAuthClient {
                   }
 
                   /**
-                   * Creates a new access profile under the given app context. This call is idempotent by <code>principalId</code>: if a profile with the same <code>principalId</code> already exists, the existing profile is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing profile was returned) tells the two apart. To overwrite an existing profile's <code>scopes</code>/<code>roleId</code>, <code>identityOverrides</code>, and <code>status</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope, and applies the same <code>identityOverrides</code> bounds the update endpoint documents — a scoped credential may not repoint or clear an identity value it does not itself hold). The <code>principalId</code> must name a principal that already exists: a <code>usr_</code> principal must be a live user in your tenant, so create the user before granting it a profile. A <code>usr_</code> id that names no such user is rejected, and no profile is created. <code>key_</code> principals are not checked this way. You must provide exactly one of <code>scopes</code> (an inline list of scopes) or <code>roleId</code> (a reference to a role); supplying both, or neither, is rejected. <code>identityOverrides</code> is keyed by ownership namespace in <code>scope:&lt;namespace&gt;</code> form — <code>scope:org</code> and <code>scope:client</code> for the reserved namespaces, or any namespace you have registered — and may name at most two; any other key (including the account identifier or <code>userId</code>) is rejected. If you use a scoped credential, the profile's effective scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
+                   * Creates a new access profile under the given app context. This call is idempotent by <code>principalId</code>: if a profile with the same <code>principalId</code> already exists, the existing profile is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing profile was returned) tells the two apart. To overwrite an existing profile's <code>scopes</code>/<code>roleIds</code>, <code>identityOverrides</code>, <code>assumable</code>, and <code>status</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope, and applies the same <code>identityOverrides</code> bounds the update endpoint documents — a scoped credential may not repoint or clear an identity value it does not itself hold). The <code>principalId</code> must name a principal that already exists: a <code>usr_</code> principal must be a live user in your tenant, so create the user before granting it a profile. A <code>usr_</code> id that names no such user is rejected, and no profile is created. <code>key_</code> principals are not checked this way. You must provide exactly one of <code>scopes</code> (an inline list of scopes) or <code>roleIds</code> (references to one or more roles); supplying both, or neither, is rejected. <code>identityOverrides</code> is keyed by ownership namespace in <code>scope:&lt;namespace&gt;</code> form — <code>scope:org</code> and <code>scope:client</code> for the reserved namespaces, or any namespace you have registered — and may name at most two; any other key (including the account identifier or <code>userId</code>) is rejected. If you use a scoped credential, the profile's effective scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
                    */
                   public CompletableFuture<VectrosApiHttpResponse<AccessProfileResponse>> createAccessProfile(
                       String contextId, CreateAccessProfileRequest request) {
@@ -860,7 +960,7 @@ public class AsyncRawAuthClient {
                   }
 
                   /**
-                   * Creates a new access profile under the given app context. This call is idempotent by <code>principalId</code>: if a profile with the same <code>principalId</code> already exists, the existing profile is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing profile was returned) tells the two apart. To overwrite an existing profile's <code>scopes</code>/<code>roleId</code>, <code>identityOverrides</code>, and <code>status</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope, and applies the same <code>identityOverrides</code> bounds the update endpoint documents — a scoped credential may not repoint or clear an identity value it does not itself hold). The <code>principalId</code> must name a principal that already exists: a <code>usr_</code> principal must be a live user in your tenant, so create the user before granting it a profile. A <code>usr_</code> id that names no such user is rejected, and no profile is created. <code>key_</code> principals are not checked this way. You must provide exactly one of <code>scopes</code> (an inline list of scopes) or <code>roleId</code> (a reference to a role); supplying both, or neither, is rejected. <code>identityOverrides</code> is keyed by ownership namespace in <code>scope:&lt;namespace&gt;</code> form — <code>scope:org</code> and <code>scope:client</code> for the reserved namespaces, or any namespace you have registered — and may name at most two; any other key (including the account identifier or <code>userId</code>) is rejected. If you use a scoped credential, the profile's effective scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
+                   * Creates a new access profile under the given app context. This call is idempotent by <code>principalId</code>: if a profile with the same <code>principalId</code> already exists, the existing profile is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing profile was returned) tells the two apart. To overwrite an existing profile's <code>scopes</code>/<code>roleIds</code>, <code>identityOverrides</code>, <code>assumable</code>, and <code>status</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope, and applies the same <code>identityOverrides</code> bounds the update endpoint documents — a scoped credential may not repoint or clear an identity value it does not itself hold). The <code>principalId</code> must name a principal that already exists: a <code>usr_</code> principal must be a live user in your tenant, so create the user before granting it a profile. A <code>usr_</code> id that names no such user is rejected, and no profile is created. <code>key_</code> principals are not checked this way. You must provide exactly one of <code>scopes</code> (an inline list of scopes) or <code>roleIds</code> (references to one or more roles); supplying both, or neither, is rejected. <code>identityOverrides</code> is keyed by ownership namespace in <code>scope:&lt;namespace&gt;</code> form — <code>scope:org</code> and <code>scope:client</code> for the reserved namespaces, or any namespace you have registered — and may name at most two; any other key (including the account identifier or <code>userId</code>) is rejected. If you use a scoped credential, the profile's effective scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
                    */
                   public CompletableFuture<VectrosApiHttpResponse<AccessProfileResponse>> createAccessProfile(
                       String contextId, CreateAccessProfileRequest request,
@@ -868,7 +968,7 @@ public class AsyncRawAuthClient {
                     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                       .addPathSegments("v1/app-contexts")
-                      .addPathSegment(contextId)
+                      .addPathSegment(PathSegments.validate(contextId))
                       .addPathSegments("profiles");if (request.getUpsert().isPresent()) {
                         QueryStringMapper.addQueryParameter(httpUrl, "upsert", request.getUpsert().get(), false);
                       }
@@ -879,7 +979,7 @@ public class AsyncRawAuthClient {
                       }
                       RequestBody body;
                       try {
-                        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                       }
                       catch(Exception e) {
                         throw new RuntimeException(e);
@@ -895,8 +995,12 @@ public class AsyncRawAuthClient {
                       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                         client = clientOptions.httpClientWithTimeout(requestOptions);
                       }
+                      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                      }
                       CompletableFuture<VectrosApiHttpResponse<AccessProfileResponse>> future = new CompletableFuture<>();
-                      client.newCall(okhttpRequest).enqueue(new Callback() {
+                      RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                      okhttpCall.enqueue(new Callback() {
                         @Override
                         public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                           try (ResponseBody responseBody = response.body()) {
@@ -930,6 +1034,9 @@ public class AsyncRawAuthClient {
                             future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                             return;
                           }
+                          catch (JsonProcessingException e) {
+                            future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                          }
                           catch (IOException e) {
                             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                           }
@@ -938,6 +1045,11 @@ public class AsyncRawAuthClient {
                         @Override
                         public void onFailure(@NotNull Call call, @NotNull IOException e) {
                           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                        }
+                      });
+                      future.whenComplete((result_, throwable_) -> {
+                        if (future.isCancelled()) {
+                          okhttpCall.cancel();
                         }
                       });
                       return future;
@@ -995,8 +1107,12 @@ public class AsyncRawAuthClient {
                         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                           client = clientOptions.httpClientWithTimeout(requestOptions);
                         }
+                        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                        }
                         CompletableFuture<VectrosApiHttpResponse<AppContextPage>> future = new CompletableFuture<>();
-                        client.newCall(okhttpRequest).enqueue(new Callback() {
+                        RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                        okhttpCall.enqueue(new Callback() {
                           @Override
                           public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                             try (ResponseBody responseBody = response.body()) {
@@ -1022,6 +1138,9 @@ public class AsyncRawAuthClient {
                               future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                               return;
                             }
+                            catch (JsonProcessingException e) {
+                              future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                            }
                             catch (IOException e) {
                               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                             }
@@ -1032,11 +1151,16 @@ public class AsyncRawAuthClient {
                             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                           }
                         });
+                        future.whenComplete((result_, throwable_) -> {
+                          if (future.isCancelled()) {
+                            okhttpCall.cancel();
+                          }
+                        });
                         return future;
                       }
 
                       /**
-                       * Creates a new app context. This call is idempotent by <code>contextId</code>: if an app context with the same <code>contextId</code> already exists, the existing app context is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing context was returned) tells the two apart. Fields applied when the context is created: <code>name</code> (required), <code>description</code>, <code>companyName</code>; <code>readAccessLogDefault</code> (the PHI read-access-logging context default); the per-principal metering trio (<code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, which only take effect for an account with the corresponding feature enabled); <code>identityProjectionClaims</code> (requires the platform provisioning capability; see its own field description); and <code>allowSelfErasure</code> and <code>selfErasureGraceDays</code> (end-user account deletion; they also require the provisioning capability). An omitted (or null) field is left unset (for <code>readAccessLogDefault</code>, no context default: read-access logging is then off unless a schema turns it on). When an existing context is returned, none of the submitted fields are applied and a value that differs from the stored one is not an error: the response shows the stored values. (Sending <code>identityProjectionClaims</code>, <code>allowSelfErasure</code> or <code>selfErasureGraceDays</code> without the provisioning capability is refused either way.) To apply the submitted fields to an existing context instead, set <code>?upsert=true</code>, which then also requires the <code>app-contexts:u</code> scope. The reserved <code>contextId</code> value <code>vectros-admin</code> cannot be created through this endpoint; it is provisioned automatically for your account. Requires the <code>app-contexts:c</code> scope.
+                       * Creates a new app context. This call is idempotent by <code>contextId</code>: if an app context with the same <code>contextId</code> already exists, the existing app context is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing context was returned) tells the two apart. Fields applied when the context is created: <code>name</code> (required), <code>description</code>, <code>companyName</code>; <code>readAccessLogDefault</code> (the PHI read-access-logging context default); the per-principal metering trio (<code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, which only take effect for an account with the corresponding feature enabled); <code>identityProjectionClaims</code> (requires the platform provisioning capability; see its own field description); <code>allowSelfErasure</code> and <code>selfErasureGraceDays</code> (end-user account deletion; they also require the provisioning capability); <code>excludeUntypedFromPersonExport</code> (person-level exports; the same provisioning requirement); <code>allowSelfExport</code>, <code>selfExportMasksSensitive</code>, <code>selfExportReadyEmail</code>, and <code>selfExportReadyEmailOptional</code> (exports people run of their own data; the same provisioning requirement); and <code>recoveryWindowDays</code> (how long replaced and deleted copies are kept). An omitted (or null) field is left unset (for <code>readAccessLogDefault</code>, no context default: read-access logging is then off unless a schema turns it on). When an existing context is returned, none of the submitted fields are applied and a value that differs from the stored one is not an error: the response shows the stored values. (Sending <code>identityProjectionClaims</code> without the provisioning capability is refused either way.) To apply the submitted fields to an existing context instead, set <code>?upsert=true</code>, which then also requires the <code>app-contexts:u</code> scope. The reserved <code>contextId</code> value <code>vectros-admin</code> cannot be created through this endpoint; it is provisioned automatically for your account. Requires the <code>app-contexts:c</code> scope.
                        */
                       public CompletableFuture<VectrosApiHttpResponse<AppContextResponse>> createAppContext(
                           AppContextRequest body) {
@@ -1044,7 +1168,7 @@ public class AsyncRawAuthClient {
                       }
 
                       /**
-                       * Creates a new app context. This call is idempotent by <code>contextId</code>: if an app context with the same <code>contextId</code> already exists, the existing app context is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing context was returned) tells the two apart. Fields applied when the context is created: <code>name</code> (required), <code>description</code>, <code>companyName</code>; <code>readAccessLogDefault</code> (the PHI read-access-logging context default); the per-principal metering trio (<code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, which only take effect for an account with the corresponding feature enabled); <code>identityProjectionClaims</code> (requires the platform provisioning capability; see its own field description); and <code>allowSelfErasure</code> and <code>selfErasureGraceDays</code> (end-user account deletion; they also require the provisioning capability). An omitted (or null) field is left unset (for <code>readAccessLogDefault</code>, no context default: read-access logging is then off unless a schema turns it on). When an existing context is returned, none of the submitted fields are applied and a value that differs from the stored one is not an error: the response shows the stored values. (Sending <code>identityProjectionClaims</code>, <code>allowSelfErasure</code> or <code>selfErasureGraceDays</code> without the provisioning capability is refused either way.) To apply the submitted fields to an existing context instead, set <code>?upsert=true</code>, which then also requires the <code>app-contexts:u</code> scope. The reserved <code>contextId</code> value <code>vectros-admin</code> cannot be created through this endpoint; it is provisioned automatically for your account. Requires the <code>app-contexts:c</code> scope.
+                       * Creates a new app context. This call is idempotent by <code>contextId</code>: if an app context with the same <code>contextId</code> already exists, the existing app context is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing context was returned) tells the two apart. Fields applied when the context is created: <code>name</code> (required), <code>description</code>, <code>companyName</code>; <code>readAccessLogDefault</code> (the PHI read-access-logging context default); the per-principal metering trio (<code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, which only take effect for an account with the corresponding feature enabled); <code>identityProjectionClaims</code> (requires the platform provisioning capability; see its own field description); <code>allowSelfErasure</code> and <code>selfErasureGraceDays</code> (end-user account deletion; they also require the provisioning capability); <code>excludeUntypedFromPersonExport</code> (person-level exports; the same provisioning requirement); <code>allowSelfExport</code>, <code>selfExportMasksSensitive</code>, <code>selfExportReadyEmail</code>, and <code>selfExportReadyEmailOptional</code> (exports people run of their own data; the same provisioning requirement); and <code>recoveryWindowDays</code> (how long replaced and deleted copies are kept). An omitted (or null) field is left unset (for <code>readAccessLogDefault</code>, no context default: read-access logging is then off unless a schema turns it on). When an existing context is returned, none of the submitted fields are applied and a value that differs from the stored one is not an error: the response shows the stored values. (Sending <code>identityProjectionClaims</code> without the provisioning capability is refused either way.) To apply the submitted fields to an existing context instead, set <code>?upsert=true</code>, which then also requires the <code>app-contexts:u</code> scope. The reserved <code>contextId</code> value <code>vectros-admin</code> cannot be created through this endpoint; it is provisioned automatically for your account. Requires the <code>app-contexts:c</code> scope.
                        */
                       public CompletableFuture<VectrosApiHttpResponse<AppContextResponse>> createAppContext(
                           AppContextRequest body, RequestOptions requestOptions) {
@@ -1052,7 +1176,7 @@ public class AsyncRawAuthClient {
                       }
 
                       /**
-                       * Creates a new app context. This call is idempotent by <code>contextId</code>: if an app context with the same <code>contextId</code> already exists, the existing app context is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing context was returned) tells the two apart. Fields applied when the context is created: <code>name</code> (required), <code>description</code>, <code>companyName</code>; <code>readAccessLogDefault</code> (the PHI read-access-logging context default); the per-principal metering trio (<code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, which only take effect for an account with the corresponding feature enabled); <code>identityProjectionClaims</code> (requires the platform provisioning capability; see its own field description); and <code>allowSelfErasure</code> and <code>selfErasureGraceDays</code> (end-user account deletion; they also require the provisioning capability). An omitted (or null) field is left unset (for <code>readAccessLogDefault</code>, no context default: read-access logging is then off unless a schema turns it on). When an existing context is returned, none of the submitted fields are applied and a value that differs from the stored one is not an error: the response shows the stored values. (Sending <code>identityProjectionClaims</code>, <code>allowSelfErasure</code> or <code>selfErasureGraceDays</code> without the provisioning capability is refused either way.) To apply the submitted fields to an existing context instead, set <code>?upsert=true</code>, which then also requires the <code>app-contexts:u</code> scope. The reserved <code>contextId</code> value <code>vectros-admin</code> cannot be created through this endpoint; it is provisioned automatically for your account. Requires the <code>app-contexts:c</code> scope.
+                       * Creates a new app context. This call is idempotent by <code>contextId</code>: if an app context with the same <code>contextId</code> already exists, the existing app context is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing context was returned) tells the two apart. Fields applied when the context is created: <code>name</code> (required), <code>description</code>, <code>companyName</code>; <code>readAccessLogDefault</code> (the PHI read-access-logging context default); the per-principal metering trio (<code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, which only take effect for an account with the corresponding feature enabled); <code>identityProjectionClaims</code> (requires the platform provisioning capability; see its own field description); <code>allowSelfErasure</code> and <code>selfErasureGraceDays</code> (end-user account deletion; they also require the provisioning capability); <code>excludeUntypedFromPersonExport</code> (person-level exports; the same provisioning requirement); <code>allowSelfExport</code>, <code>selfExportMasksSensitive</code>, <code>selfExportReadyEmail</code>, and <code>selfExportReadyEmailOptional</code> (exports people run of their own data; the same provisioning requirement); and <code>recoveryWindowDays</code> (how long replaced and deleted copies are kept). An omitted (or null) field is left unset (for <code>readAccessLogDefault</code>, no context default: read-access logging is then off unless a schema turns it on). When an existing context is returned, none of the submitted fields are applied and a value that differs from the stored one is not an error: the response shows the stored values. (Sending <code>identityProjectionClaims</code> without the provisioning capability is refused either way.) To apply the submitted fields to an existing context instead, set <code>?upsert=true</code>, which then also requires the <code>app-contexts:u</code> scope. The reserved <code>contextId</code> value <code>vectros-admin</code> cannot be created through this endpoint; it is provisioned automatically for your account. Requires the <code>app-contexts:c</code> scope.
                        */
                       public CompletableFuture<VectrosApiHttpResponse<AppContextResponse>> createAppContext(
                           CreateAppContextRequest request) {
@@ -1060,7 +1184,7 @@ public class AsyncRawAuthClient {
                       }
 
                       /**
-                       * Creates a new app context. This call is idempotent by <code>contextId</code>: if an app context with the same <code>contextId</code> already exists, the existing app context is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing context was returned) tells the two apart. Fields applied when the context is created: <code>name</code> (required), <code>description</code>, <code>companyName</code>; <code>readAccessLogDefault</code> (the PHI read-access-logging context default); the per-principal metering trio (<code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, which only take effect for an account with the corresponding feature enabled); <code>identityProjectionClaims</code> (requires the platform provisioning capability; see its own field description); and <code>allowSelfErasure</code> and <code>selfErasureGraceDays</code> (end-user account deletion; they also require the provisioning capability). An omitted (or null) field is left unset (for <code>readAccessLogDefault</code>, no context default: read-access logging is then off unless a schema turns it on). When an existing context is returned, none of the submitted fields are applied and a value that differs from the stored one is not an error: the response shows the stored values. (Sending <code>identityProjectionClaims</code>, <code>allowSelfErasure</code> or <code>selfErasureGraceDays</code> without the provisioning capability is refused either way.) To apply the submitted fields to an existing context instead, set <code>?upsert=true</code>, which then also requires the <code>app-contexts:u</code> scope. The reserved <code>contextId</code> value <code>vectros-admin</code> cannot be created through this endpoint; it is provisioned automatically for your account. Requires the <code>app-contexts:c</code> scope.
+                       * Creates a new app context. This call is idempotent by <code>contextId</code>: if an app context with the same <code>contextId</code> already exists, the existing app context is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing context was returned) tells the two apart. Fields applied when the context is created: <code>name</code> (required), <code>description</code>, <code>companyName</code>; <code>readAccessLogDefault</code> (the PHI read-access-logging context default); the per-principal metering trio (<code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code>, which only take effect for an account with the corresponding feature enabled); <code>identityProjectionClaims</code> (requires the platform provisioning capability; see its own field description); <code>allowSelfErasure</code> and <code>selfErasureGraceDays</code> (end-user account deletion; they also require the provisioning capability); <code>excludeUntypedFromPersonExport</code> (person-level exports; the same provisioning requirement); <code>allowSelfExport</code>, <code>selfExportMasksSensitive</code>, <code>selfExportReadyEmail</code>, and <code>selfExportReadyEmailOptional</code> (exports people run of their own data; the same provisioning requirement); and <code>recoveryWindowDays</code> (how long replaced and deleted copies are kept). An omitted (or null) field is left unset (for <code>readAccessLogDefault</code>, no context default: read-access logging is then off unless a schema turns it on). When an existing context is returned, none of the submitted fields are applied and a value that differs from the stored one is not an error: the response shows the stored values. (Sending <code>identityProjectionClaims</code> without the provisioning capability is refused either way.) To apply the submitted fields to an existing context instead, set <code>?upsert=true</code>, which then also requires the <code>app-contexts:u</code> scope. The reserved <code>contextId</code> value <code>vectros-admin</code> cannot be created through this endpoint; it is provisioned automatically for your account. Requires the <code>app-contexts:c</code> scope.
                        */
                       public CompletableFuture<VectrosApiHttpResponse<AppContextResponse>> createAppContext(
                           CreateAppContextRequest request, RequestOptions requestOptions) {
@@ -1076,7 +1200,7 @@ public class AsyncRawAuthClient {
                           }
                           RequestBody body;
                           try {
-                            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                           }
                           catch(Exception e) {
                             throw new RuntimeException(e);
@@ -1092,8 +1216,12 @@ public class AsyncRawAuthClient {
                           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                             client = clientOptions.httpClientWithTimeout(requestOptions);
                           }
+                          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                          }
                           CompletableFuture<VectrosApiHttpResponse<AppContextResponse>> future = new CompletableFuture<>();
-                          client.newCall(okhttpRequest).enqueue(new Callback() {
+                          RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                          okhttpCall.enqueue(new Callback() {
                             @Override
                             public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                               try (ResponseBody responseBody = response.body()) {
@@ -1127,6 +1255,9 @@ public class AsyncRawAuthClient {
                                 future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                 return;
                               }
+                              catch (JsonProcessingException e) {
+                                future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                              }
                               catch (IOException e) {
                                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                               }
@@ -1135,6 +1266,11 @@ public class AsyncRawAuthClient {
                             @Override
                             public void onFailure(@NotNull Call call, @NotNull IOException e) {
                               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                            }
+                          });
+                          future.whenComplete((result_, throwable_) -> {
+                            if (future.isCancelled()) {
+                              okhttpCall.cancel();
                             }
                           });
                           return future;
@@ -1173,7 +1309,7 @@ public class AsyncRawAuthClient {
                           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                             .addPathSegments("v1/app-contexts")
-                            .addPathSegment(contextId)
+                            .addPathSegment(PathSegments.validate(contextId))
                             .addPathSegments("roles");if (request.getStartFrom().isPresent()) {
                               QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
                             }
@@ -1195,8 +1331,12 @@ public class AsyncRawAuthClient {
                             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                               client = clientOptions.httpClientWithTimeout(requestOptions);
                             }
+                            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                            }
                             CompletableFuture<VectrosApiHttpResponse<RolePage>> future = new CompletableFuture<>();
-                            client.newCall(okhttpRequest).enqueue(new Callback() {
+                            RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                            okhttpCall.enqueue(new Callback() {
                               @Override
                               public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                 try (ResponseBody responseBody = response.body()) {
@@ -1224,6 +1364,9 @@ public class AsyncRawAuthClient {
                                   future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                   return;
                                 }
+                                catch (JsonProcessingException e) {
+                                  future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                }
                                 catch (IOException e) {
                                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                 }
@@ -1234,11 +1377,16 @@ public class AsyncRawAuthClient {
                                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                               }
                             });
+                            future.whenComplete((result_, throwable_) -> {
+                              if (future.isCancelled()) {
+                                okhttpCall.cancel();
+                              }
+                            });
                             return future;
                           }
 
                           /**
-                           * Creates a new role under the given app context. This call is idempotent by <code>roleId</code>: if a role with the same <code>roleId</code> already exists, the existing role is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing role was returned) tells the two apart. To overwrite an existing role's <code>name</code>/<code>description</code>/<code>scopes</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope). If you use a scoped credential, the role's scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
+                           * Creates a new role under the given app context. This call is idempotent by <code>roleId</code>: if a role with the same <code>roleId</code> already exists, the existing role is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing role was returned) tells the two apart. To overwrite an existing role's <code>name</code>/<code>description</code>/<code>scopes</code>/<code>assumable</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope). If you use a scoped credential, the role's scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
                            */
                           public CompletableFuture<VectrosApiHttpResponse<RoleResponse>> createRole(
                               String contextId, RoleRequest body) {
@@ -1246,7 +1394,7 @@ public class AsyncRawAuthClient {
                           }
 
                           /**
-                           * Creates a new role under the given app context. This call is idempotent by <code>roleId</code>: if a role with the same <code>roleId</code> already exists, the existing role is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing role was returned) tells the two apart. To overwrite an existing role's <code>name</code>/<code>description</code>/<code>scopes</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope). If you use a scoped credential, the role's scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
+                           * Creates a new role under the given app context. This call is idempotent by <code>roleId</code>: if a role with the same <code>roleId</code> already exists, the existing role is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing role was returned) tells the two apart. To overwrite an existing role's <code>name</code>/<code>description</code>/<code>scopes</code>/<code>assumable</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope). If you use a scoped credential, the role's scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
                            */
                           public CompletableFuture<VectrosApiHttpResponse<RoleResponse>> createRole(
                               String contextId, RoleRequest body, RequestOptions requestOptions) {
@@ -1254,7 +1402,7 @@ public class AsyncRawAuthClient {
                           }
 
                           /**
-                           * Creates a new role under the given app context. This call is idempotent by <code>roleId</code>: if a role with the same <code>roleId</code> already exists, the existing role is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing role was returned) tells the two apart. To overwrite an existing role's <code>name</code>/<code>description</code>/<code>scopes</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope). If you use a scoped credential, the role's scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
+                           * Creates a new role under the given app context. This call is idempotent by <code>roleId</code>: if a role with the same <code>roleId</code> already exists, the existing role is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing role was returned) tells the two apart. To overwrite an existing role's <code>name</code>/<code>description</code>/<code>scopes</code>/<code>assumable</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope). If you use a scoped credential, the role's scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
                            */
                           public CompletableFuture<VectrosApiHttpResponse<RoleResponse>> createRole(
                               String contextId, CreateRoleRequest request) {
@@ -1262,7 +1410,7 @@ public class AsyncRawAuthClient {
                           }
 
                           /**
-                           * Creates a new role under the given app context. This call is idempotent by <code>roleId</code>: if a role with the same <code>roleId</code> already exists, the existing role is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing role was returned) tells the two apart. To overwrite an existing role's <code>name</code>/<code>description</code>/<code>scopes</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope). If you use a scoped credential, the role's scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
+                           * Creates a new role under the given app context. This call is idempotent by <code>roleId</code>: if a role with the same <code>roleId</code> already exists, the existing role is returned (with status 200) instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing role was returned) tells the two apart. To overwrite an existing role's <code>name</code>/<code>description</code>/<code>scopes</code>/<code>assumable</code> instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>profiles:u</code> scope). If you use a scoped credential, the role's scopes may not exceed your own; a root API key (<code>sk_</code>) is exempt. Requires the <code>profiles:c</code> scope.
                            */
                           public CompletableFuture<VectrosApiHttpResponse<RoleResponse>> createRole(
                               String contextId, CreateRoleRequest request,
@@ -1270,7 +1418,7 @@ public class AsyncRawAuthClient {
                             HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                               .addPathSegments("v1/app-contexts")
-                              .addPathSegment(contextId)
+                              .addPathSegment(PathSegments.validate(contextId))
                               .addPathSegments("roles");if (request.getUpsert().isPresent()) {
                                 QueryStringMapper.addQueryParameter(httpUrl, "upsert", request.getUpsert().get(), false);
                               }
@@ -1281,7 +1429,7 @@ public class AsyncRawAuthClient {
                               }
                               RequestBody body;
                               try {
-                                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                               }
                               catch(Exception e) {
                                 throw new RuntimeException(e);
@@ -1297,8 +1445,12 @@ public class AsyncRawAuthClient {
                               if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                 client = clientOptions.httpClientWithTimeout(requestOptions);
                               }
+                              if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                              }
                               CompletableFuture<VectrosApiHttpResponse<RoleResponse>> future = new CompletableFuture<>();
-                              client.newCall(okhttpRequest).enqueue(new Callback() {
+                              RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                              okhttpCall.enqueue(new Callback() {
                                 @Override
                                 public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                   try (ResponseBody responseBody = response.body()) {
@@ -1332,6 +1484,9 @@ public class AsyncRawAuthClient {
                                     future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                     return;
                                   }
+                                  catch (JsonProcessingException e) {
+                                    future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                  }
                                   catch (IOException e) {
                                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                   }
@@ -1340,6 +1495,11 @@ public class AsyncRawAuthClient {
                                 @Override
                                 public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                }
+                              });
+                              future.whenComplete((result_, throwable_) -> {
+                                if (future.isCancelled()) {
+                                  okhttpCall.cancel();
                                 }
                               });
                               return future;
@@ -1380,9 +1540,9 @@ public class AsyncRawAuthClient {
                               HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                 .addPathSegments("v1/app-contexts")
-                                .addPathSegment(contextId)
+                                .addPathSegment(PathSegments.validate(contextId))
                                 .addPathSegments("profiles")
-                                .addPathSegment(principalId);if (requestOptions != null) {
+                                .addPathSegment(PathSegments.validate(principalId));if (requestOptions != null) {
                                   requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                     httpUrl.addQueryParameter(_key, _value);
                                   } );
@@ -1397,8 +1557,12 @@ public class AsyncRawAuthClient {
                                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                   client = clientOptions.httpClientWithTimeout(requestOptions);
                                 }
+                                if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                  okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                }
                                 CompletableFuture<VectrosApiHttpResponse<AccessProfileResponse>> future = new CompletableFuture<>();
-                                client.newCall(okhttpRequest).enqueue(new Callback() {
+                                RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                okhttpCall.enqueue(new Callback() {
                                   @Override
                                   public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                     try (ResponseBody responseBody = response.body()) {
@@ -1426,6 +1590,9 @@ public class AsyncRawAuthClient {
                                       future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                       return;
                                     }
+                                    catch (JsonProcessingException e) {
+                                      future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                    }
                                     catch (IOException e) {
                                       future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                     }
@@ -1436,11 +1603,16 @@ public class AsyncRawAuthClient {
                                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                   }
                                 });
+                                future.whenComplete((result_, throwable_) -> {
+                                  if (future.isCancelled()) {
+                                    okhttpCall.cancel();
+                                  }
+                                });
                                 return future;
                               }
 
                               /**
-                               * Updates an access profile. This is a partial update: any field you omit (or send as null) keeps its existing value. A profile must reference either inline <code>scopes</code> or a <code>roleId</code>, never both — so setting <code>scopes</code> clears any <code>roleId</code>, and setting <code>roleId</code> clears any inline <code>scopes</code>. The <code>contextId</code> and <code>principalId</code> are immutable. Status changes (for example active to suspended) take effect within about five minutes. If you use a scoped credential, the profile's effective scopes may not exceed your own, and its <code>identityOverrides</code> are bounded twice: you may only set a value your own identity holds, and you may only change or clear a value the profile already holds if that value is yours as well. Repointing or clearing another principal's established identity therefore returns 403. A root API key (<code>sk_</code>) is exempt. If you set <code>roleId</code>, it must reference a role that already exists in this context. Requires the <code>profiles:u</code> scope.
+                               * Updates an access profile. This is a partial update: any field you omit (or send as null) keeps its existing value. A profile must reference either inline <code>scopes</code> or <code>roleIds</code>, never both — so setting <code>scopes</code> clears any <code>roleIds</code>, and setting <code>roleIds</code> clears any inline <code>scopes</code>. The <code>contextId</code> and <code>principalId</code> are immutable. Status changes (for example active to suspended) take effect within about five minutes for scoped API keys; a scoped token already issued keeps working until it expires. If you use a scoped credential, the profile's effective scopes may not exceed your own, and its <code>identityOverrides</code> are bounded twice: you may only set a value your own identity holds, and you may only change or clear a value the profile already holds if that value is yours as well. Repointing or clearing another principal's established identity therefore returns 403. A root API key (<code>sk_</code>) is exempt. If you set <code>roleIds</code>, each must name a role that already exists in this context. Requires the <code>profiles:u</code> scope.
                                */
                               public CompletableFuture<VectrosApiHttpResponse<AccessProfileResponse>> updateAccessProfile(
                                   String contextId, String principalId,
@@ -1449,7 +1621,7 @@ public class AsyncRawAuthClient {
                               }
 
                               /**
-                               * Updates an access profile. This is a partial update: any field you omit (or send as null) keeps its existing value. A profile must reference either inline <code>scopes</code> or a <code>roleId</code>, never both — so setting <code>scopes</code> clears any <code>roleId</code>, and setting <code>roleId</code> clears any inline <code>scopes</code>. The <code>contextId</code> and <code>principalId</code> are immutable. Status changes (for example active to suspended) take effect within about five minutes. If you use a scoped credential, the profile's effective scopes may not exceed your own, and its <code>identityOverrides</code> are bounded twice: you may only set a value your own identity holds, and you may only change or clear a value the profile already holds if that value is yours as well. Repointing or clearing another principal's established identity therefore returns 403. A root API key (<code>sk_</code>) is exempt. If you set <code>roleId</code>, it must reference a role that already exists in this context. Requires the <code>profiles:u</code> scope.
+                               * Updates an access profile. This is a partial update: any field you omit (or send as null) keeps its existing value. A profile must reference either inline <code>scopes</code> or <code>roleIds</code>, never both — so setting <code>scopes</code> clears any <code>roleIds</code>, and setting <code>roleIds</code> clears any inline <code>scopes</code>. The <code>contextId</code> and <code>principalId</code> are immutable. Status changes (for example active to suspended) take effect within about five minutes for scoped API keys; a scoped token already issued keeps working until it expires. If you use a scoped credential, the profile's effective scopes may not exceed your own, and its <code>identityOverrides</code> are bounded twice: you may only set a value your own identity holds, and you may only change or clear a value the profile already holds if that value is yours as well. Repointing or clearing another principal's established identity therefore returns 403. A root API key (<code>sk_</code>) is exempt. If you set <code>roleIds</code>, each must name a role that already exists in this context. Requires the <code>profiles:u</code> scope.
                                */
                               public CompletableFuture<VectrosApiHttpResponse<AccessProfileResponse>> updateAccessProfile(
                                   String contextId, String principalId,
@@ -1458,16 +1630,16 @@ public class AsyncRawAuthClient {
                                 HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                   .addPathSegments("v1/app-contexts")
-                                  .addPathSegment(contextId)
+                                  .addPathSegment(PathSegments.validate(contextId))
                                   .addPathSegments("profiles")
-                                  .addPathSegment(principalId);if (requestOptions != null) {
+                                  .addPathSegment(PathSegments.validate(principalId));if (requestOptions != null) {
                                     requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                       httpUrl.addQueryParameter(_key, _value);
                                     } );
                                   }
                                   RequestBody body;
                                   try {
-                                    body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                                    body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                   }
                                   catch(JsonProcessingException e) {
                                     throw new VectrosApiException("Failed to serialize request", e);
@@ -1483,8 +1655,12 @@ public class AsyncRawAuthClient {
                                   if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                     client = clientOptions.httpClientWithTimeout(requestOptions);
                                   }
+                                  if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                    okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                  }
                                   CompletableFuture<VectrosApiHttpResponse<AccessProfileResponse>> future = new CompletableFuture<>();
-                                  client.newCall(okhttpRequest).enqueue(new Callback() {
+                                  RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                  okhttpCall.enqueue(new Callback() {
                                     @Override
                                     public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                       try (ResponseBody responseBody = response.body()) {
@@ -1518,6 +1694,9 @@ public class AsyncRawAuthClient {
                                         future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                         return;
                                       }
+                                      catch (JsonProcessingException e) {
+                                        future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                      }
                                       catch (IOException e) {
                                         future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                       }
@@ -1526,6 +1705,11 @@ public class AsyncRawAuthClient {
                                     @Override
                                     public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                       future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                    }
+                                  });
+                                  future.whenComplete((result_, throwable_) -> {
+                                    if (future.isCancelled()) {
+                                      okhttpCall.cancel();
                                     }
                                   });
                                   return future;
@@ -1567,16 +1751,16 @@ public class AsyncRawAuthClient {
                                   HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                     .addPathSegments("v1/app-contexts")
-                                    .addPathSegment(contextId)
+                                    .addPathSegment(PathSegments.validate(contextId))
                                     .addPathSegments("profiles")
-                                    .addPathSegment(principalId);if (requestOptions != null) {
+                                    .addPathSegment(PathSegments.validate(principalId));if (requestOptions != null) {
                                       requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                         httpUrl.addQueryParameter(_key, _value);
                                       } );
                                     }
                                     Request.Builder _requestBuilder = new Request.Builder()
                                       .url(httpUrl.build())
-                                      .method("DELETE", null)
+                                      .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
                                       .headers(Headers.of(clientOptions.headers(requestOptions)))
                                       .addHeader("Accept", "application/json");
                                     Request okhttpRequest = _requestBuilder.build();
@@ -1584,8 +1768,12 @@ public class AsyncRawAuthClient {
                                     if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                       client = clientOptions.httpClientWithTimeout(requestOptions);
                                     }
+                                    if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                      okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                    }
                                     CompletableFuture<VectrosApiHttpResponse<Void>> future = new CompletableFuture<>();
-                                    client.newCall(okhttpRequest).enqueue(new Callback() {
+                                    RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                    okhttpCall.enqueue(new Callback() {
                                       @Override
                                       public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                         try (ResponseBody responseBody = response.body()) {
@@ -1617,6 +1805,9 @@ public class AsyncRawAuthClient {
                                           future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                           return;
                                         }
+                                        catch (JsonProcessingException e) {
+                                          future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                        }
                                         catch (IOException e) {
                                           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                         }
@@ -1625,6 +1816,11 @@ public class AsyncRawAuthClient {
                                       @Override
                                       public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                         future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                      }
+                                    });
+                                    future.whenComplete((result_, throwable_) -> {
+                                      if (future.isCancelled()) {
+                                        okhttpCall.cancel();
                                       }
                                     });
                                     return future;
@@ -1663,7 +1859,7 @@ public class AsyncRawAuthClient {
                                     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                       .addPathSegments("v1/app-contexts")
-                                      .addPathSegment(contextId);if (requestOptions != null) {
+                                      .addPathSegment(PathSegments.validate(contextId));if (requestOptions != null) {
                                         requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                           httpUrl.addQueryParameter(_key, _value);
                                         } );
@@ -1678,8 +1874,12 @@ public class AsyncRawAuthClient {
                                       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                         client = clientOptions.httpClientWithTimeout(requestOptions);
                                       }
+                                      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                      }
                                       CompletableFuture<VectrosApiHttpResponse<AppContextResponse>> future = new CompletableFuture<>();
-                                      client.newCall(okhttpRequest).enqueue(new Callback() {
+                                      RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                      okhttpCall.enqueue(new Callback() {
                                         @Override
                                         public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                           try (ResponseBody responseBody = response.body()) {
@@ -1707,6 +1907,9 @@ public class AsyncRawAuthClient {
                                             future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                             return;
                                           }
+                                          catch (JsonProcessingException e) {
+                                            future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                          }
                                           catch (IOException e) {
                                             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                           }
@@ -1717,11 +1920,16 @@ public class AsyncRawAuthClient {
                                           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                         }
                                       });
+                                      future.whenComplete((result_, throwable_) -> {
+                                        if (future.isCancelled()) {
+                                          okhttpCall.cancel();
+                                        }
+                                      });
                                       return future;
                                     }
 
                                     /**
-                                     * Updates an app context. This is a partial update: any field you omit (or send as null) keeps its existing value. The <code>contextId</code> is immutable and is taken from the URL path, so any <code>contextId</code> in the request body is ignored. Patchable fields: <code>name</code>, <code>description</code>, <code>companyName</code>; the per-principal metering trio (<code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code> — only takes effect for an account with the corresponding feature enabled); <code>readAccessLogDefault</code> (the PHI read-access-logging context default); <code>identityProjectionClaims</code> (requires the platform provisioning capability on top of the ordinary scope below — see its own field description); and <code>allowSelfErasure</code> and <code>selfErasureGraceDays</code> (end-user account deletion; the same provisioning requirement). Requires the <code>app-contexts:u</code> scope.
+                                     * Updates an app context. This is a partial update: any field you omit (or send as null) keeps its existing value. The <code>contextId</code> is immutable and is taken from the URL path, so any <code>contextId</code> in the request body is ignored. Patchable fields: <code>name</code>, <code>description</code>, <code>companyName</code>; the per-principal metering trio (<code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code> — only takes effect for an account with the corresponding feature enabled); <code>readAccessLogDefault</code> (the PHI read-access-logging context default); <code>identityProjectionClaims</code> (requires the platform provisioning capability on top of the ordinary scope below — see its own field description); <code>allowSelfErasure</code> and <code>selfErasureGraceDays</code> (end-user account deletion; the same provisioning requirement); <code>excludeUntypedFromPersonExport</code> (person-level exports; the same provisioning requirement when the value changes); <code>allowSelfExport</code>, <code>selfExportMasksSensitive</code>, <code>selfExportReadyEmail</code>, and <code>selfExportReadyEmailOptional</code> (exports people run of their own data; the same provisioning requirement when a value changes); and <code>recoveryWindowDays</code> (how long replaced and deleted copies are kept). Requires the <code>app-contexts:u</code> scope.
                                      */
                                     public CompletableFuture<VectrosApiHttpResponse<AppContextResponse>> updateAppContext(
                                         String contextId, UpdateAppContextRequest request) {
@@ -1729,7 +1937,7 @@ public class AsyncRawAuthClient {
                                     }
 
                                     /**
-                                     * Updates an app context. This is a partial update: any field you omit (or send as null) keeps its existing value. The <code>contextId</code> is immutable and is taken from the URL path, so any <code>contextId</code> in the request body is ignored. Patchable fields: <code>name</code>, <code>description</code>, <code>companyName</code>; the per-principal metering trio (<code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code> — only takes effect for an account with the corresponding feature enabled); <code>readAccessLogDefault</code> (the PHI read-access-logging context default); <code>identityProjectionClaims</code> (requires the platform provisioning capability on top of the ordinary scope below — see its own field description); and <code>allowSelfErasure</code> and <code>selfErasureGraceDays</code> (end-user account deletion; the same provisioning requirement). Requires the <code>app-contexts:u</code> scope.
+                                     * Updates an app context. This is a partial update: any field you omit (or send as null) keeps its existing value. The <code>contextId</code> is immutable and is taken from the URL path, so any <code>contextId</code> in the request body is ignored. Patchable fields: <code>name</code>, <code>description</code>, <code>companyName</code>; the per-principal metering trio (<code>meteringAxis</code>, <code>principalBurstLimit</code>, <code>principalUsageCap</code> — only takes effect for an account with the corresponding feature enabled); <code>readAccessLogDefault</code> (the PHI read-access-logging context default); <code>identityProjectionClaims</code> (requires the platform provisioning capability on top of the ordinary scope below — see its own field description); <code>allowSelfErasure</code> and <code>selfErasureGraceDays</code> (end-user account deletion; the same provisioning requirement); <code>excludeUntypedFromPersonExport</code> (person-level exports; the same provisioning requirement when the value changes); <code>allowSelfExport</code>, <code>selfExportMasksSensitive</code>, <code>selfExportReadyEmail</code>, and <code>selfExportReadyEmailOptional</code> (exports people run of their own data; the same provisioning requirement when a value changes); and <code>recoveryWindowDays</code> (how long replaced and deleted copies are kept). Requires the <code>app-contexts:u</code> scope.
                                      */
                                     public CompletableFuture<VectrosApiHttpResponse<AppContextResponse>> updateAppContext(
                                         String contextId, UpdateAppContextRequest request,
@@ -1737,14 +1945,14 @@ public class AsyncRawAuthClient {
                                       HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                         .addPathSegments("v1/app-contexts")
-                                        .addPathSegment(contextId);if (requestOptions != null) {
+                                        .addPathSegment(PathSegments.validate(contextId));if (requestOptions != null) {
                                           requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                             httpUrl.addQueryParameter(_key, _value);
                                           } );
                                         }
                                         RequestBody body;
                                         try {
-                                          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                                          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                         }
                                         catch(JsonProcessingException e) {
                                           throw new VectrosApiException("Failed to serialize request", e);
@@ -1760,8 +1968,12 @@ public class AsyncRawAuthClient {
                                         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                           client = clientOptions.httpClientWithTimeout(requestOptions);
                                         }
+                                        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                        }
                                         CompletableFuture<VectrosApiHttpResponse<AppContextResponse>> future = new CompletableFuture<>();
-                                        client.newCall(okhttpRequest).enqueue(new Callback() {
+                                        RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                        okhttpCall.enqueue(new Callback() {
                                           @Override
                                           public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                             try (ResponseBody responseBody = response.body()) {
@@ -1795,6 +2007,9 @@ public class AsyncRawAuthClient {
                                               future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                               return;
                                             }
+                                            catch (JsonProcessingException e) {
+                                              future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                            }
                                             catch (IOException e) {
                                               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                             }
@@ -1805,23 +2020,12 @@ public class AsyncRawAuthClient {
                                             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                           }
                                         });
+                                        future.whenComplete((result_, throwable_) -> {
+                                          if (future.isCancelled()) {
+                                            okhttpCall.cancel();
+                                          }
+                                        });
                                         return future;
-                                      }
-
-                                      /**
-                                       * Permanently deletes an app context and everything in it — every record, document, folder, schema, role, access profile, and trusted-issuer registration belonging to the context. This is irreversible. If users signed in through an issuer registered in the context, its issuerId is retired. Only the same provider can register it again: the same issuer, jwksUri, audience and subClaim. Each user must then be invited again to regain access. The deletion runs asynchronously: the call returns 202 immediately and the context's data drains in the background. Poll the context's <code>status</code> field to observe when the teardown completes (<code>purging</code> while draining, then <code>deleted</code>). To guard against accidental deletion, you must echo the contextId back in the <code>confirm</code> query parameter (<code>?confirm={contextId}</code>). The reserved <code>default</code> and <code>vectros-admin</code> contexts cannot be deleted. This operation requires a root API key (one beginning with <code>sk_</code>): no scoped credential, not even one with full wildcard (<code>*</code>) scope, can trigger this teardown.
-                                       */
-                                      public CompletableFuture<VectrosApiHttpResponse<Void>> deleteAppContext(
-                                          String contextId) {
-                                        return deleteAppContext(contextId,DeleteAppContextRequest.builder().build());
-                                      }
-
-                                      /**
-                                       * Permanently deletes an app context and everything in it — every record, document, folder, schema, role, access profile, and trusted-issuer registration belonging to the context. This is irreversible. If users signed in through an issuer registered in the context, its issuerId is retired. Only the same provider can register it again: the same issuer, jwksUri, audience and subClaim. Each user must then be invited again to regain access. The deletion runs asynchronously: the call returns 202 immediately and the context's data drains in the background. Poll the context's <code>status</code> field to observe when the teardown completes (<code>purging</code> while draining, then <code>deleted</code>). To guard against accidental deletion, you must echo the contextId back in the <code>confirm</code> query parameter (<code>?confirm={contextId}</code>). The reserved <code>default</code> and <code>vectros-admin</code> contexts cannot be deleted. This operation requires a root API key (one beginning with <code>sk_</code>): no scoped credential, not even one with full wildcard (<code>*</code>) scope, can trigger this teardown.
-                                       */
-                                      public CompletableFuture<VectrosApiHttpResponse<Void>> deleteAppContext(
-                                          String contextId, RequestOptions requestOptions) {
-                                        return deleteAppContext(contextId,DeleteAppContextRequest.builder().build(),requestOptions);
                                       }
 
                                       /**
@@ -1841,9 +2045,7 @@ public class AsyncRawAuthClient {
                                         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                           .addPathSegments("v1/app-contexts")
-                                          .addPathSegment(contextId);if (request.getConfirm().isPresent()) {
-                                            QueryStringMapper.addQueryParameter(httpUrl, "confirm", request.getConfirm().get(), false);
-                                          }
+                                          .addPathSegment(PathSegments.validate(contextId));QueryStringMapper.addQueryParameter(httpUrl, "confirm", request.getConfirm(), false);
                                           if (requestOptions != null) {
                                             requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                               httpUrl.addQueryParameter(_key, _value);
@@ -1851,7 +2053,7 @@ public class AsyncRawAuthClient {
                                           }
                                           Request.Builder _requestBuilder = new Request.Builder()
                                             .url(httpUrl.build())
-                                            .method("DELETE", null)
+                                            .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
                                             .headers(Headers.of(clientOptions.headers(requestOptions)))
                                             .addHeader("Accept", "application/json");
                                           Request okhttpRequest = _requestBuilder.build();
@@ -1859,8 +2061,12 @@ public class AsyncRawAuthClient {
                                           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                             client = clientOptions.httpClientWithTimeout(requestOptions);
                                           }
+                                          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                          }
                                           CompletableFuture<VectrosApiHttpResponse<Void>> future = new CompletableFuture<>();
-                                          client.newCall(okhttpRequest).enqueue(new Callback() {
+                                          RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                          okhttpCall.enqueue(new Callback() {
                                             @Override
                                             public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                               try (ResponseBody responseBody = response.body()) {
@@ -1894,6 +2100,9 @@ public class AsyncRawAuthClient {
                                                 future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                 return;
                                               }
+                                              catch (JsonProcessingException e) {
+                                                future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                              }
                                               catch (IOException e) {
                                                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                               }
@@ -1902,6 +2111,11 @@ public class AsyncRawAuthClient {
                                             @Override
                                             public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                            }
+                                          });
+                                          future.whenComplete((result_, throwable_) -> {
+                                            if (future.isCancelled()) {
+                                              okhttpCall.cancel();
                                             }
                                           });
                                           return future;
@@ -1942,9 +2156,9 @@ public class AsyncRawAuthClient {
                                           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                             .addPathSegments("v1/app-contexts")
-                                            .addPathSegment(contextId)
+                                            .addPathSegment(PathSegments.validate(contextId))
                                             .addPathSegments("roles")
-                                            .addPathSegment(roleId);if (requestOptions != null) {
+                                            .addPathSegment(PathSegments.validate(roleId));if (requestOptions != null) {
                                               requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                 httpUrl.addQueryParameter(_key, _value);
                                               } );
@@ -1959,8 +2173,12 @@ public class AsyncRawAuthClient {
                                             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                               client = clientOptions.httpClientWithTimeout(requestOptions);
                                             }
+                                            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                            }
                                             CompletableFuture<VectrosApiHttpResponse<RoleResponse>> future = new CompletableFuture<>();
-                                            client.newCall(okhttpRequest).enqueue(new Callback() {
+                                            RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                            okhttpCall.enqueue(new Callback() {
                                               @Override
                                               public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                 try (ResponseBody responseBody = response.body()) {
@@ -1988,6 +2206,9 @@ public class AsyncRawAuthClient {
                                                   future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                   return;
                                                 }
+                                                catch (JsonProcessingException e) {
+                                                  future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                }
                                                 catch (IOException e) {
                                                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                 }
@@ -1996,6 +2217,11 @@ public class AsyncRawAuthClient {
                                               @Override
                                               public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                              }
+                                            });
+                                            future.whenComplete((result_, throwable_) -> {
+                                              if (future.isCancelled()) {
+                                                okhttpCall.cancel();
                                               }
                                             });
                                             return future;
@@ -2020,16 +2246,16 @@ public class AsyncRawAuthClient {
                                             HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                               .addPathSegments("v1/app-contexts")
-                                              .addPathSegment(contextId)
+                                              .addPathSegment(PathSegments.validate(contextId))
                                               .addPathSegments("roles")
-                                              .addPathSegment(roleId);if (requestOptions != null) {
+                                              .addPathSegment(PathSegments.validate(roleId));if (requestOptions != null) {
                                                 requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                   httpUrl.addQueryParameter(_key, _value);
                                                 } );
                                               }
                                               RequestBody body;
                                               try {
-                                                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                                                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                               }
                                               catch(JsonProcessingException e) {
                                                 throw new VectrosApiException("Failed to serialize request", e);
@@ -2045,8 +2271,12 @@ public class AsyncRawAuthClient {
                                               if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                 client = clientOptions.httpClientWithTimeout(requestOptions);
                                               }
+                                              if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                              }
                                               CompletableFuture<VectrosApiHttpResponse<RoleResponse>> future = new CompletableFuture<>();
-                                              client.newCall(okhttpRequest).enqueue(new Callback() {
+                                              RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                              okhttpCall.enqueue(new Callback() {
                                                 @Override
                                                 public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                   try (ResponseBody responseBody = response.body()) {
@@ -2078,6 +2308,9 @@ public class AsyncRawAuthClient {
                                                     future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                     return;
                                                   }
+                                                  catch (JsonProcessingException e) {
+                                                    future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                  }
                                                   catch (IOException e) {
                                                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                   }
@@ -2088,11 +2321,16 @@ public class AsyncRawAuthClient {
                                                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                 }
                                               });
+                                              future.whenComplete((result_, throwable_) -> {
+                                                if (future.isCancelled()) {
+                                                  okhttpCall.cancel();
+                                                }
+                                              });
                                               return future;
                                             }
 
                                             /**
-                                             * Deletes a role. A role that is still referenced by one or more access profiles cannot be deleted: the request is rejected with 409. Reassign or delete those profiles first, then retry. Requires the <code>profiles:d</code> scope.
+                                             * Deletes a role. A role that is still referenced by an access profile, a trigger rule, or an issuer's <code>selfSignupPolicies</code> in this app context cannot be deleted: the request is rejected with 409. Reassign or delete those references first, then retry. Requires the <code>profiles:d</code> scope.
                                              */
                                             public CompletableFuture<VectrosApiHttpResponse<Void>> deleteRole(
                                                 String contextId, String roleId) {
@@ -2100,7 +2338,7 @@ public class AsyncRawAuthClient {
                                             }
 
                                             /**
-                                             * Deletes a role. A role that is still referenced by one or more access profiles cannot be deleted: the request is rejected with 409. Reassign or delete those profiles first, then retry. Requires the <code>profiles:d</code> scope.
+                                             * Deletes a role. A role that is still referenced by an access profile, a trigger rule, or an issuer's <code>selfSignupPolicies</code> in this app context cannot be deleted: the request is rejected with 409. Reassign or delete those references first, then retry. Requires the <code>profiles:d</code> scope.
                                              */
                                             public CompletableFuture<VectrosApiHttpResponse<Void>> deleteRole(
                                                 String contextId, String roleId,
@@ -2109,7 +2347,7 @@ public class AsyncRawAuthClient {
                                             }
 
                                             /**
-                                             * Deletes a role. A role that is still referenced by one or more access profiles cannot be deleted: the request is rejected with 409. Reassign or delete those profiles first, then retry. Requires the <code>profiles:d</code> scope.
+                                             * Deletes a role. A role that is still referenced by an access profile, a trigger rule, or an issuer's <code>selfSignupPolicies</code> in this app context cannot be deleted: the request is rejected with 409. Reassign or delete those references first, then retry. Requires the <code>profiles:d</code> scope.
                                              */
                                             public CompletableFuture<VectrosApiHttpResponse<Void>> deleteRole(
                                                 String contextId, String roleId,
@@ -2118,7 +2356,7 @@ public class AsyncRawAuthClient {
                                             }
 
                                             /**
-                                             * Deletes a role. A role that is still referenced by one or more access profiles cannot be deleted: the request is rejected with 409. Reassign or delete those profiles first, then retry. Requires the <code>profiles:d</code> scope.
+                                             * Deletes a role. A role that is still referenced by an access profile, a trigger rule, or an issuer's <code>selfSignupPolicies</code> in this app context cannot be deleted: the request is rejected with 409. Reassign or delete those references first, then retry. Requires the <code>profiles:d</code> scope.
                                              */
                                             public CompletableFuture<VectrosApiHttpResponse<Void>> deleteRole(
                                                 String contextId, String roleId,
@@ -2127,16 +2365,16 @@ public class AsyncRawAuthClient {
                                               HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                                 .addPathSegments("v1/app-contexts")
-                                                .addPathSegment(contextId)
+                                                .addPathSegment(PathSegments.validate(contextId))
                                                 .addPathSegments("roles")
-                                                .addPathSegment(roleId);if (requestOptions != null) {
+                                                .addPathSegment(PathSegments.validate(roleId));if (requestOptions != null) {
                                                   requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                     httpUrl.addQueryParameter(_key, _value);
                                                   } );
                                                 }
                                                 Request.Builder _requestBuilder = new Request.Builder()
                                                   .url(httpUrl.build())
-                                                  .method("DELETE", null)
+                                                  .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
                                                   .headers(Headers.of(clientOptions.headers(requestOptions)))
                                                   .addHeader("Accept", "application/json");
                                                 Request okhttpRequest = _requestBuilder.build();
@@ -2144,8 +2382,12 @@ public class AsyncRawAuthClient {
                                                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                   client = clientOptions.httpClientWithTimeout(requestOptions);
                                                 }
+                                                if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                  okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                }
                                                 CompletableFuture<VectrosApiHttpResponse<Void>> future = new CompletableFuture<>();
-                                                client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                okhttpCall.enqueue(new Callback() {
                                                   @Override
                                                   public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                     try (ResponseBody responseBody = response.body()) {
@@ -2177,6 +2419,9 @@ public class AsyncRawAuthClient {
                                                       future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                       return;
                                                     }
+                                                    catch (JsonProcessingException e) {
+                                                      future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                    }
                                                     catch (IOException e) {
                                                       future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                     }
@@ -2185,6 +2430,11 @@ public class AsyncRawAuthClient {
                                                   @Override
                                                   public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                                  }
+                                                });
+                                                future.whenComplete((result_, throwable_) -> {
+                                                  if (future.isCancelled()) {
+                                                    okhttpCall.cancel();
                                                   }
                                                 });
                                                 return future;
@@ -2226,9 +2476,9 @@ public class AsyncRawAuthClient {
                                                 HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                                   .addPathSegments("v1/app-contexts")
-                                                  .addPathSegment(contextId)
+                                                  .addPathSegment(PathSegments.validate(contextId))
                                                   .addPathSegments("profiles")
-                                                  .addPathSegment(principalId)
+                                                  .addPathSegment(PathSegments.validate(principalId))
                                                   .addPathSegments("versions");if (request.getStartFrom().isPresent()) {
                                                     QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
                                                   }
@@ -2247,8 +2497,12 @@ public class AsyncRawAuthClient {
                                                   if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                     client = clientOptions.httpClientWithTimeout(requestOptions);
                                                   }
+                                                  if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                    okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                  }
                                                   CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> future = new CompletableFuture<>();
-                                                  client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                  RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                  okhttpCall.enqueue(new Callback() {
                                                     @Override
                                                     public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                       try (ResponseBody responseBody = response.body()) {
@@ -2276,6 +2530,9 @@ public class AsyncRawAuthClient {
                                                         future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                         return;
                                                       }
+                                                      catch (JsonProcessingException e) {
+                                                        future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                      }
                                                       catch (IOException e) {
                                                         future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                       }
@@ -2284,6 +2541,11 @@ public class AsyncRawAuthClient {
                                                     @Override
                                                     public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                       future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                                    }
+                                                  });
+                                                  future.whenComplete((result_, throwable_) -> {
+                                                    if (future.isCancelled()) {
+                                                      okhttpCall.cancel();
                                                     }
                                                   });
                                                   return future;
@@ -2325,7 +2587,7 @@ public class AsyncRawAuthClient {
                                                   HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                                     .addPathSegments("v1/app-contexts")
-                                                    .addPathSegment(contextId)
+                                                    .addPathSegment(PathSegments.validate(contextId))
                                                     .addPathSegments("deletion-certificate");if (requestOptions != null) {
                                                       requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                         httpUrl.addQueryParameter(_key, _value);
@@ -2341,8 +2603,12 @@ public class AsyncRawAuthClient {
                                                     if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                       client = clientOptions.httpClientWithTimeout(requestOptions);
                                                     }
+                                                    if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                      okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                    }
                                                     CompletableFuture<VectrosApiHttpResponse<DeletionCertificate>> future = new CompletableFuture<>();
-                                                    client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                    RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                    okhttpCall.enqueue(new Callback() {
                                                       @Override
                                                       public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                         try (ResponseBody responseBody = response.body()) {
@@ -2370,6 +2636,9 @@ public class AsyncRawAuthClient {
                                                           future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                           return;
                                                         }
+                                                        catch (JsonProcessingException e) {
+                                                          future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                        }
                                                         catch (IOException e) {
                                                           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                         }
@@ -2378,6 +2647,11 @@ public class AsyncRawAuthClient {
                                                       @Override
                                                       public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                         future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                                      }
+                                                    });
+                                                    future.whenComplete((result_, throwable_) -> {
+                                                      if (future.isCancelled()) {
+                                                        okhttpCall.cancel();
                                                       }
                                                     });
                                                     return future;
@@ -2419,9 +2693,9 @@ public class AsyncRawAuthClient {
                                                     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                                       .addPathSegments("v1/app-contexts")
-                                                      .addPathSegment(contextId)
+                                                      .addPathSegment(PathSegments.validate(contextId))
                                                       .addPathSegments("roles")
-                                                      .addPathSegment(roleId)
+                                                      .addPathSegment(PathSegments.validate(roleId))
                                                       .addPathSegments("versions");if (request.getStartFrom().isPresent()) {
                                                         QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
                                                       }
@@ -2440,8 +2714,12 @@ public class AsyncRawAuthClient {
                                                       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                         client = clientOptions.httpClientWithTimeout(requestOptions);
                                                       }
+                                                      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                      }
                                                       CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> future = new CompletableFuture<>();
-                                                      client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                      RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                      okhttpCall.enqueue(new Callback() {
                                                         @Override
                                                         public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                           try (ResponseBody responseBody = response.body()) {
@@ -2469,6 +2747,9 @@ public class AsyncRawAuthClient {
                                                             future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                             return;
                                                           }
+                                                          catch (JsonProcessingException e) {
+                                                            future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                          }
                                                           catch (IOException e) {
                                                             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                           }
@@ -2477,6 +2758,11 @@ public class AsyncRawAuthClient {
                                                         @Override
                                                         public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                                        }
+                                                      });
+                                                      future.whenComplete((result_, throwable_) -> {
+                                                        if (future.isCancelled()) {
+                                                          okhttpCall.cancel();
                                                         }
                                                       });
                                                       return future;
@@ -2538,8 +2824,12 @@ public class AsyncRawAuthClient {
                                                         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                           client = clientOptions.httpClientWithTimeout(requestOptions);
                                                         }
+                                                        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                        }
                                                         CompletableFuture<VectrosApiHttpResponse<UsageReportResponse>> future = new CompletableFuture<>();
-                                                        client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                        RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                        okhttpCall.enqueue(new Callback() {
                                                           @Override
                                                           public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                             try (ResponseBody responseBody = response.body()) {
@@ -2567,6 +2857,9 @@ public class AsyncRawAuthClient {
                                                               future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                               return;
                                                             }
+                                                            catch (JsonProcessingException e) {
+                                                              future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                            }
                                                             catch (IOException e) {
                                                               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                             }
@@ -2575,6 +2868,11 @@ public class AsyncRawAuthClient {
                                                           @Override
                                                           public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                                          }
+                                                        });
+                                                        future.whenComplete((result_, throwable_) -> {
+                                                          if (future.isCancelled()) {
+                                                            okhttpCall.cancel();
                                                           }
                                                         });
                                                         return future;
@@ -2615,7 +2913,7 @@ public class AsyncRawAuthClient {
                                                         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                                           .addPathSegments("v1/auth/issuers")
-                                                          .addPathSegment(issuerId);if (requestOptions != null) {
+                                                          .addPathSegment(PathSegments.validate(issuerId));if (requestOptions != null) {
                                                             requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                               httpUrl.addQueryParameter(_key, _value);
                                                             } );
@@ -2630,8 +2928,12 @@ public class AsyncRawAuthClient {
                                                           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                             client = clientOptions.httpClientWithTimeout(requestOptions);
                                                           }
+                                                          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                          }
                                                           CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> future = new CompletableFuture<>();
-                                                          client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                          RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                          okhttpCall.enqueue(new Callback() {
                                                             @Override
                                                             public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                               try (ResponseBody responseBody = response.body()) {
@@ -2659,6 +2961,9 @@ public class AsyncRawAuthClient {
                                                                 future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                 return;
                                                               }
+                                                              catch (JsonProcessingException e) {
+                                                                future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                              }
                                                               catch (IOException e) {
                                                                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                               }
@@ -2669,11 +2974,16 @@ public class AsyncRawAuthClient {
                                                               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                             }
                                                           });
+                                                          future.whenComplete((result_, throwable_) -> {
+                                                            if (future.isCancelled()) {
+                                                              okhttpCall.cancel();
+                                                            }
+                                                          });
                                                           return future;
                                                         }
 
                                                         /**
-                                                         * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
+                                                         * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>emailVerifiedCheck</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
                                                          */
                                                         public CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> updateIssuer(
                                                             String issuerId) {
@@ -2681,7 +2991,7 @@ public class AsyncRawAuthClient {
                                                         }
 
                                                         /**
-                                                         * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
+                                                         * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>emailVerifiedCheck</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
                                                          */
                                                         public CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> updateIssuer(
                                                             String issuerId,
@@ -2690,7 +3000,7 @@ public class AsyncRawAuthClient {
                                                         }
 
                                                         /**
-                                                         * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
+                                                         * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>emailVerifiedCheck</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
                                                          */
                                                         public CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> updateIssuer(
                                                             String issuerId,
@@ -2699,7 +3009,7 @@ public class AsyncRawAuthClient {
                                                         }
 
                                                         /**
-                                                         * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
+                                                         * Updates the mutable fields of a registered issuer: <code>subClaim</code>, <code>emailClaim</code>, <code>userinfoUri</code>, <code>emailVerifiedCheck</code>, <code>capturedClaims</code>, <code>acceptedIdTokenClientIds</code>, <code>restrictedToDomain</code> (a new non-blank value must already be a VERIFIED domain for your account; an empty string clears it where permitted; see <code>IssuerUpdateRequest.restrictedToDomain</code> for the full semantics), <code>status</code> (<code>active</code>/<code>suspended</code> — a registration awaiting verification (<code>pending_verification</code>) accepts no status change until it is verified; a suspended issuer's tokens are rejected identically to an unregistered issuer at exchange time), and <code>selfSignupPolicies</code>. Fields omitted from the body are left unchanged (partial update). <code>issuer</code>, <code>jwksUri</code>, <code>audience</code>, and <code>contextId</code> are trust-anchor / routing-pin fields and are immutable via this route — supplying a value that differs from the current registration is rejected with 400; supplying the current value back is a no-op. Rotating a trust anchor requires deleting and re-registering the issuer, which is itself refused while any user is bound through it. <strong><code>subClaim</code> is identity-determining, not merely cosmetic</strong>: it names which verified JWT claim is read as the federated user's identifier, so changing it on an issuer that already has bound users would silently re-identify (or, under self-signup, orphan) every one of them — changing it is therefore refused once any user has bound through this issuer, the same guard <code>DELETE</code> already applies, and is only free before the first real login. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only update an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId. A root API key may update any issuer.
                                                          */
                                                         public CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> updateIssuer(
                                                             String issuerId,
@@ -2708,14 +3018,14 @@ public class AsyncRawAuthClient {
                                                           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                                             .addPathSegments("v1/auth/issuers")
-                                                            .addPathSegment(issuerId);if (requestOptions != null) {
+                                                            .addPathSegment(PathSegments.validate(issuerId));if (requestOptions != null) {
                                                               requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                 httpUrl.addQueryParameter(_key, _value);
                                                               } );
                                                             }
                                                             RequestBody body;
                                                             try {
-                                                              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                                             }
                                                             catch(JsonProcessingException e) {
                                                               throw new VectrosApiException("Failed to serialize request", e);
@@ -2731,8 +3041,12 @@ public class AsyncRawAuthClient {
                                                             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                               client = clientOptions.httpClientWithTimeout(requestOptions);
                                                             }
+                                                            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                            }
                                                             CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> future = new CompletableFuture<>();
-                                                            client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                            RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                            okhttpCall.enqueue(new Callback() {
                                                               @Override
                                                               public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                 try (ResponseBody responseBody = response.body()) {
@@ -2766,6 +3080,9 @@ public class AsyncRawAuthClient {
                                                                   future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                   return;
                                                                 }
+                                                                catch (JsonProcessingException e) {
+                                                                  future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                }
                                                                 catch (IOException e) {
                                                                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                 }
@@ -2774,6 +3091,11 @@ public class AsyncRawAuthClient {
                                                               @Override
                                                               public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                                              }
+                                                            });
+                                                            future.whenComplete((result_, throwable_) -> {
+                                                              if (future.isCancelled()) {
+                                                                okhttpCall.cancel();
                                                               }
                                                             });
                                                             return future;
@@ -2815,14 +3137,14 @@ public class AsyncRawAuthClient {
                                                             HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                                               .addPathSegments("v1/auth/issuers")
-                                                              .addPathSegment(issuerId);if (requestOptions != null) {
+                                                              .addPathSegment(PathSegments.validate(issuerId));if (requestOptions != null) {
                                                                 requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                   httpUrl.addQueryParameter(_key, _value);
                                                                 } );
                                                               }
                                                               Request.Builder _requestBuilder = new Request.Builder()
                                                                 .url(httpUrl.build())
-                                                                .method("DELETE", null)
+                                                                .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
                                                                 .headers(Headers.of(clientOptions.headers(requestOptions)))
                                                                 .addHeader("Accept", "application/json");
                                                               Request okhttpRequest = _requestBuilder.build();
@@ -2830,8 +3152,12 @@ public class AsyncRawAuthClient {
                                                               if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                 client = clientOptions.httpClientWithTimeout(requestOptions);
                                                               }
+                                                              if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                                okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                              }
                                                               CompletableFuture<VectrosApiHttpResponse<Void>> future = new CompletableFuture<>();
-                                                              client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                              RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                              okhttpCall.enqueue(new Callback() {
                                                                 @Override
                                                                 public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                   try (ResponseBody responseBody = response.body()) {
@@ -2863,6 +3189,9 @@ public class AsyncRawAuthClient {
                                                                     future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                     return;
                                                                   }
+                                                                  catch (JsonProcessingException e) {
+                                                                    future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                  }
                                                                   catch (IOException e) {
                                                                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                   }
@@ -2871,6 +3200,11 @@ public class AsyncRawAuthClient {
                                                                 @Override
                                                                 public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                                                }
+                                                              });
+                                                              future.whenComplete((result_, throwable_) -> {
+                                                                if (future.isCancelled()) {
+                                                                  okhttpCall.cancel();
                                                                 }
                                                               });
                                                               return future;
@@ -2929,8 +3263,12 @@ public class AsyncRawAuthClient {
                                                                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                   client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                 }
+                                                                if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                                  okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                                }
                                                                 CompletableFuture<VectrosApiHttpResponse<IssuerPage>> future = new CompletableFuture<>();
-                                                                client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                okhttpCall.enqueue(new Callback() {
                                                                   @Override
                                                                   public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                     try (ResponseBody responseBody = response.body()) {
@@ -2956,6 +3294,9 @@ public class AsyncRawAuthClient {
                                                                       future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                       return;
                                                                     }
+                                                                    catch (JsonProcessingException e) {
+                                                                      future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                    }
                                                                     catch (IOException e) {
                                                                       future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                     }
@@ -2966,11 +3307,16 @@ public class AsyncRawAuthClient {
                                                                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                   }
                                                                 });
+                                                                future.whenComplete((result_, throwable_) -> {
+                                                                  if (future.isCancelled()) {
+                                                                    okhttpCall.cancel();
+                                                                  }
+                                                                });
                                                                 return future;
                                                               }
 
                                                               /**
-                                                               * Registers a trusted third-party IdP issuer that BYO-IdP token exchange (<code>POST /v1/auth/token/exchange</code>) may accept a <code>subject_token</code> from. Requires a root API key or the CLI bootstrap's provisioning capability — never an ordinary grantable scope. A credential authorized only via the provisioning capability may register only against the app context it is bound to; naming a different one returns 403. A root API key is unaffected and may register against any of its contexts. A registration without <code>restrictedToDomain</code> is created <code>pending_verification</code> with a one-time challenge (<code>verificationClaim</code>, <code>verificationNonce</code>, <code>verificationExpiresAt</code>) and accepts no token until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code> or, when it cannot be verified with a claim challenge, until an operator approves it (<code>POST /v1/auth/issuers/{issuerId}/request-approval</code>); it claims no <code>(issuer, audience)</code> pair until then, so registering never reveals whether another tenant holds one. A registration scoped to an already-verified domain with <code>restrictedToDomain</code> is <code>active</code> at once. Idempotent by <code>issuerId</code> within your tenant. If <code>issuerId</code> collides with a registration owned by a different app context than the one you're confined to, the request fails with 400 rather than returning that context's configuration. An app context may have at most one active issuer — deregister the existing one first if you need to replace it. One issuer MAY serve several contexts, each via its own registration row with a distinct <code>audience</code>. Optionally name <code>restrictedToDomain</code> to scope this registration's (issuer, audience) uniqueness to a specific VERIFIED domain rather than the bare pair — see that field's own description. A domain-scoped registration proves control of the DOMAIN, not of the issuer itself: it routes only tokens carrying that domain's <code>hd</code> claim.
+                                                               * Registers a trusted third-party IdP issuer that BYO-IdP token exchange (<code>POST /v1/auth/token/exchange</code>) may accept a <code>subject_token</code> from. Requires a root API key or the CLI bootstrap's provisioning capability — never an ordinary grantable scope. A credential authorized only via the provisioning capability may register only against the app context it is bound to; naming a different one returns 403. A root API key is unaffected and may register against any of its contexts. A registration without <code>restrictedToDomain</code> is created <code>pending_verification</code> with a one-time challenge (<code>verificationClaim</code>, <code>verificationNonce</code>, <code>verificationExpiresAt</code>) and accepts no token until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code> or, when it cannot be verified with a claim challenge, until Vectros approves it (<code>POST /v1/auth/issuers/{issuerId}/request-approval</code>); it claims no <code>(issuer, audience)</code> pair until then, so registering never reveals whether another tenant holds one. A registration scoped to an already-verified domain with <code>restrictedToDomain</code> is <code>active</code> at once. Idempotent by <code>issuerId</code> within your tenant. If <code>issuerId</code> collides with a registration owned by a different app context than the one you're confined to, the request fails with 400 rather than returning that context's configuration. An app context may have one issuer registration at a time, including one still awaiting verification — delete the existing one first if you need to replace it. One issuer MAY serve several contexts, each via its own registration row with a distinct <code>audience</code>. Optionally name <code>restrictedToDomain</code> to scope this registration's (issuer, audience) uniqueness to a specific VERIFIED domain rather than the bare pair — see that field's own description. A domain-scoped registration proves control of the DOMAIN, not of the issuer itself: it routes only tokens carrying that domain's <code>hd</code> claim.
                                                                */
                                                               public CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> registerIssuer(
                                                                   IssuerRequest request) {
@@ -2978,7 +3324,7 @@ public class AsyncRawAuthClient {
                                                               }
 
                                                               /**
-                                                               * Registers a trusted third-party IdP issuer that BYO-IdP token exchange (<code>POST /v1/auth/token/exchange</code>) may accept a <code>subject_token</code> from. Requires a root API key or the CLI bootstrap's provisioning capability — never an ordinary grantable scope. A credential authorized only via the provisioning capability may register only against the app context it is bound to; naming a different one returns 403. A root API key is unaffected and may register against any of its contexts. A registration without <code>restrictedToDomain</code> is created <code>pending_verification</code> with a one-time challenge (<code>verificationClaim</code>, <code>verificationNonce</code>, <code>verificationExpiresAt</code>) and accepts no token until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code> or, when it cannot be verified with a claim challenge, until an operator approves it (<code>POST /v1/auth/issuers/{issuerId}/request-approval</code>); it claims no <code>(issuer, audience)</code> pair until then, so registering never reveals whether another tenant holds one. A registration scoped to an already-verified domain with <code>restrictedToDomain</code> is <code>active</code> at once. Idempotent by <code>issuerId</code> within your tenant. If <code>issuerId</code> collides with a registration owned by a different app context than the one you're confined to, the request fails with 400 rather than returning that context's configuration. An app context may have at most one active issuer — deregister the existing one first if you need to replace it. One issuer MAY serve several contexts, each via its own registration row with a distinct <code>audience</code>. Optionally name <code>restrictedToDomain</code> to scope this registration's (issuer, audience) uniqueness to a specific VERIFIED domain rather than the bare pair — see that field's own description. A domain-scoped registration proves control of the DOMAIN, not of the issuer itself: it routes only tokens carrying that domain's <code>hd</code> claim.
+                                                               * Registers a trusted third-party IdP issuer that BYO-IdP token exchange (<code>POST /v1/auth/token/exchange</code>) may accept a <code>subject_token</code> from. Requires a root API key or the CLI bootstrap's provisioning capability — never an ordinary grantable scope. A credential authorized only via the provisioning capability may register only against the app context it is bound to; naming a different one returns 403. A root API key is unaffected and may register against any of its contexts. A registration without <code>restrictedToDomain</code> is created <code>pending_verification</code> with a one-time challenge (<code>verificationClaim</code>, <code>verificationNonce</code>, <code>verificationExpiresAt</code>) and accepts no token until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code> or, when it cannot be verified with a claim challenge, until Vectros approves it (<code>POST /v1/auth/issuers/{issuerId}/request-approval</code>); it claims no <code>(issuer, audience)</code> pair until then, so registering never reveals whether another tenant holds one. A registration scoped to an already-verified domain with <code>restrictedToDomain</code> is <code>active</code> at once. Idempotent by <code>issuerId</code> within your tenant. If <code>issuerId</code> collides with a registration owned by a different app context than the one you're confined to, the request fails with 400 rather than returning that context's configuration. An app context may have one issuer registration at a time, including one still awaiting verification — delete the existing one first if you need to replace it. One issuer MAY serve several contexts, each via its own registration row with a distinct <code>audience</code>. Optionally name <code>restrictedToDomain</code> to scope this registration's (issuer, audience) uniqueness to a specific VERIFIED domain rather than the bare pair — see that field's own description. A domain-scoped registration proves control of the DOMAIN, not of the issuer itself: it routes only tokens carrying that domain's <code>hd</code> claim.
                                                                */
                                                               public CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> registerIssuer(
                                                                   IssuerRequest request,
@@ -2992,7 +3338,7 @@ public class AsyncRawAuthClient {
                                                                   }
                                                                   RequestBody body;
                                                                   try {
-                                                                    body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                                    body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                                                   }
                                                                   catch(JsonProcessingException e) {
                                                                     throw new VectrosApiException("Failed to serialize request", e);
@@ -3008,8 +3354,12 @@ public class AsyncRawAuthClient {
                                                                   if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                     client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                   }
+                                                                  if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                                    okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                                  }
                                                                   CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> future = new CompletableFuture<>();
-                                                                  client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                  RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                  okhttpCall.enqueue(new Callback() {
                                                                     @Override
                                                                     public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                       try (ResponseBody responseBody = response.body()) {
@@ -3039,6 +3389,9 @@ public class AsyncRawAuthClient {
                                                                         future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                         return;
                                                                       }
+                                                                      catch (JsonProcessingException e) {
+                                                                        future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                      }
                                                                       catch (IOException e) {
                                                                         future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                       }
@@ -3049,11 +3402,16 @@ public class AsyncRawAuthClient {
                                                                       future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                     }
                                                                   });
+                                                                  future.whenComplete((result_, throwable_) -> {
+                                                                    if (future.isCancelled()) {
+                                                                      okhttpCall.cancel();
+                                                                    }
+                                                                  });
                                                                   return future;
                                                                 }
 
                                                                 /**
-                                                                 * Asks a platform operator to approve a <code>pending_verification</code> registration that cannot be verified with a claim challenge: its users sign in through an identity provider you have no admin console for (for example Google sign-in for personal accounts), or the issuer publishes no OpenID Connect discovery document. Until the operator approves it, the registration accepts no tokens. The first request extends the challenge to 30 days from the request; repeating it updates the note. After a denial you may request once more. Requires a root API key or the provisioning capability. A credential confined to one app context can only request approval for an issuer registered in that context; any other issuerId returns 404.
+                                                                 * Asks Vectros to approve a <code>pending_verification</code> registration that cannot be verified with a claim challenge: you cannot add a claim at the identity provider, or the issuer publishes no OpenID Connect discovery document. An issuer that many organizations share, for example that of Google (<code>https://accounts.google.com</code>), GitHub Actions, gitlab.com or personal Microsoft accounts, is not approved: register it with <code>restrictedToDomain</code>, or register an identity provider of your own. Until Vectros approves it, the registration accepts no tokens. The first request extends the challenge to 30 days from the request; repeating it updates the note. After a denial you may request once more. Requires a root API key or the provisioning capability. A credential confined to one app context can only request approval for an issuer registered in that context; any other issuerId returns 404.
                                                                  */
                                                                 public CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> requestIssuerApproval(
                                                                     String issuerId,
@@ -3062,7 +3420,7 @@ public class AsyncRawAuthClient {
                                                                 }
 
                                                                 /**
-                                                                 * Asks a platform operator to approve a <code>pending_verification</code> registration that cannot be verified with a claim challenge: its users sign in through an identity provider you have no admin console for (for example Google sign-in for personal accounts), or the issuer publishes no OpenID Connect discovery document. Until the operator approves it, the registration accepts no tokens. The first request extends the challenge to 30 days from the request; repeating it updates the note. After a denial you may request once more. Requires a root API key or the provisioning capability. A credential confined to one app context can only request approval for an issuer registered in that context; any other issuerId returns 404.
+                                                                 * Asks Vectros to approve a <code>pending_verification</code> registration that cannot be verified with a claim challenge: you cannot add a claim at the identity provider, or the issuer publishes no OpenID Connect discovery document. An issuer that many organizations share, for example that of Google (<code>https://accounts.google.com</code>), GitHub Actions, gitlab.com or personal Microsoft accounts, is not approved: register it with <code>restrictedToDomain</code>, or register an identity provider of your own. Until Vectros approves it, the registration accepts no tokens. The first request extends the challenge to 30 days from the request; repeating it updates the note. After a denial you may request once more. Requires a root API key or the provisioning capability. A credential confined to one app context can only request approval for an issuer registered in that context; any other issuerId returns 404.
                                                                  */
                                                                 public CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> requestIssuerApproval(
                                                                     String issuerId,
@@ -3071,7 +3429,7 @@ public class AsyncRawAuthClient {
                                                                   HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                                                     .addPathSegments("v1/auth/issuers")
-                                                                    .addPathSegment(issuerId)
+                                                                    .addPathSegment(PathSegments.validate(issuerId))
                                                                     .addPathSegments("request-approval");if (requestOptions != null) {
                                                                       requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                         httpUrl.addQueryParameter(_key, _value);
@@ -3079,7 +3437,7 @@ public class AsyncRawAuthClient {
                                                                     }
                                                                     RequestBody body;
                                                                     try {
-                                                                      body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                                      body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                                                     }
                                                                     catch(JsonProcessingException e) {
                                                                       throw new VectrosApiException("Failed to serialize request", e);
@@ -3095,8 +3453,12 @@ public class AsyncRawAuthClient {
                                                                     if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                       client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                     }
+                                                                    if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                                      okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                                    }
                                                                     CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> future = new CompletableFuture<>();
-                                                                    client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                    RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                    okhttpCall.enqueue(new Callback() {
                                                                       @Override
                                                                       public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                         try (ResponseBody responseBody = response.body()) {
@@ -3130,6 +3492,9 @@ public class AsyncRawAuthClient {
                                                                           future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                           return;
                                                                         }
+                                                                        catch (JsonProcessingException e) {
+                                                                          future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                        }
                                                                         catch (IOException e) {
                                                                           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                         }
@@ -3140,11 +3505,16 @@ public class AsyncRawAuthClient {
                                                                         future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                       }
                                                                     });
+                                                                    future.whenComplete((result_, throwable_) -> {
+                                                                      if (future.isCancelled()) {
+                                                                        okhttpCall.cancel();
+                                                                      }
+                                                                    });
                                                                     return future;
                                                                   }
 
                                                                   /**
-                                                                   * Proves you administer the IdP application a <code>pending_verification</code> registration names, activating it. A registration created without <code>restrictedToDomain</code> accepts no tokens until this succeeds. Configure your IdP, with an admin-controlled rule (an Auth0 Action, an Okta inline hook, an Entra claims-mapping policy, a Keycloak protocol mapper), to add the registration's <code>verificationClaim</code> to the tokens it issues, set to its <code>verificationNonce</code>; sign in once; and send that token here. The <code>jwksUri</code> you registered must be exactly the <code>jwks_uri</code> your issuer's OpenID Connect discovery document (<code>&lt;issuer&gt;/.well-known/openid-configuration</code>) publishes, and the token must verify against that key set — an issuer that publishes no discovery document cannot be verified this way; ask an operator to approve it instead with <code>POST /v1/auth/issuers/{issuerId}/request-approval</code>. The token is checked and discarded; it is never stored. The <code>(issuer, audience)</code> pair is claimed at this moment, so a pair another registration already holds is refused with 400. A challenge expires 7 days after registration, or 30 days after a request for operator approval; an expired registration cannot be verified — delete it and register again. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only verify an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId.
+                                                                   * Proves you administer the IdP application a <code>pending_verification</code> registration names, activating it. A registration created without <code>restrictedToDomain</code> accepts no tokens until this succeeds. Configure your IdP, with an admin-controlled rule (an Auth0 Action, an Okta inline hook, an Entra claims-mapping policy, a Keycloak protocol mapper), to add the registration's <code>verificationClaim</code> to the tokens it issues, set to its <code>verificationNonce</code>; sign in once; and send that token here. The <code>jwksUri</code> you registered must be exactly the <code>jwks_uri</code> your issuer's OpenID Connect discovery document (<code>&lt;issuer&gt;/.well-known/openid-configuration</code>) publishes, and the token must verify against that key set — an issuer that publishes no discovery document cannot be verified this way; ask Vectros to approve it instead with <code>POST /v1/auth/issuers/{issuerId}/request-approval</code>. The token is checked and discarded; it is never stored. The <code>(issuer, audience)</code> pair is claimed at this moment, so a pair another registration already holds is refused with 400. A challenge expires 7 days after registration, or 30 days after a request for approval; an expired registration cannot be verified — delete it and register again. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only verify an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId.
                                                                    */
                                                                   public CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> verifyIssuer(
                                                                       String issuerId,
@@ -3153,7 +3523,7 @@ public class AsyncRawAuthClient {
                                                                   }
 
                                                                   /**
-                                                                   * Proves you administer the IdP application a <code>pending_verification</code> registration names, activating it. A registration created without <code>restrictedToDomain</code> accepts no tokens until this succeeds. Configure your IdP, with an admin-controlled rule (an Auth0 Action, an Okta inline hook, an Entra claims-mapping policy, a Keycloak protocol mapper), to add the registration's <code>verificationClaim</code> to the tokens it issues, set to its <code>verificationNonce</code>; sign in once; and send that token here. The <code>jwksUri</code> you registered must be exactly the <code>jwks_uri</code> your issuer's OpenID Connect discovery document (<code>&lt;issuer&gt;/.well-known/openid-configuration</code>) publishes, and the token must verify against that key set — an issuer that publishes no discovery document cannot be verified this way; ask an operator to approve it instead with <code>POST /v1/auth/issuers/{issuerId}/request-approval</code>. The token is checked and discarded; it is never stored. The <code>(issuer, audience)</code> pair is claimed at this moment, so a pair another registration already holds is refused with 400. A challenge expires 7 days after registration, or 30 days after a request for operator approval; an expired registration cannot be verified — delete it and register again. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only verify an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId.
+                                                                   * Proves you administer the IdP application a <code>pending_verification</code> registration names, activating it. A registration created without <code>restrictedToDomain</code> accepts no tokens until this succeeds. Configure your IdP, with an admin-controlled rule (an Auth0 Action, an Okta inline hook, an Entra claims-mapping policy, a Keycloak protocol mapper), to add the registration's <code>verificationClaim</code> to the tokens it issues, set to its <code>verificationNonce</code>; sign in once; and send that token here. The <code>jwksUri</code> you registered must be exactly the <code>jwks_uri</code> your issuer's OpenID Connect discovery document (<code>&lt;issuer&gt;/.well-known/openid-configuration</code>) publishes, and the token must verify against that key set — an issuer that publishes no discovery document cannot be verified this way; ask Vectros to approve it instead with <code>POST /v1/auth/issuers/{issuerId}/request-approval</code>. The token is checked and discarded; it is never stored. The <code>(issuer, audience)</code> pair is claimed at this moment, so a pair another registration already holds is refused with 400. A challenge expires 7 days after registration, or 30 days after a request for approval; an expired registration cannot be verified — delete it and register again. Requires a root API key or the bootstrap's provisioning capability, gated identically to every other operation on this surface. A credential confined to one app context may only verify an issuer registered in that context; naming one registered in another context returns 404, identically to a nonexistent issuerId.
                                                                    */
                                                                   public CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> verifyIssuer(
                                                                       String issuerId,
@@ -3162,7 +3532,7 @@ public class AsyncRawAuthClient {
                                                                     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                                                       .addPathSegments("v1/auth/issuers")
-                                                                      .addPathSegment(issuerId)
+                                                                      .addPathSegment(PathSegments.validate(issuerId))
                                                                       .addPathSegments("verify");if (requestOptions != null) {
                                                                         requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                           httpUrl.addQueryParameter(_key, _value);
@@ -3170,7 +3540,7 @@ public class AsyncRawAuthClient {
                                                                       }
                                                                       RequestBody body;
                                                                       try {
-                                                                        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                                        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                                                       }
                                                                       catch(JsonProcessingException e) {
                                                                         throw new VectrosApiException("Failed to serialize request", e);
@@ -3186,8 +3556,12 @@ public class AsyncRawAuthClient {
                                                                       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                         client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                       }
+                                                                      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                                        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                                      }
                                                                       CompletableFuture<VectrosApiHttpResponse<IssuerResponse>> future = new CompletableFuture<>();
-                                                                      client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                      RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                      okhttpCall.enqueue(new Callback() {
                                                                         @Override
                                                                         public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                           try (ResponseBody responseBody = response.body()) {
@@ -3221,6 +3595,9 @@ public class AsyncRawAuthClient {
                                                                             future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                             return;
                                                                           }
+                                                                          catch (JsonProcessingException e) {
+                                                                            future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                          }
                                                                           catch (IOException e) {
                                                                             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                           }
@@ -3229,6 +3606,11 @@ public class AsyncRawAuthClient {
                                                                         @Override
                                                                         public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                                           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                                                        }
+                                                                      });
+                                                                      future.whenComplete((result_, throwable_) -> {
+                                                                        if (future.isCancelled()) {
+                                                                          okhttpCall.cancel();
                                                                         }
                                                                       });
                                                                       return future;
@@ -3264,8 +3646,12 @@ public class AsyncRawAuthClient {
                                                                         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                           client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                         }
+                                                                        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                                          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                                        }
                                                                         CompletableFuture<VectrosApiHttpResponse<PingResponse>> future = new CompletableFuture<>();
-                                                                        client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                        RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                        okhttpCall.enqueue(new Callback() {
                                                                           @Override
                                                                           public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                             try (ResponseBody responseBody = response.body()) {
@@ -3289,6 +3675,9 @@ public class AsyncRawAuthClient {
                                                                               future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                               return;
                                                                             }
+                                                                            catch (JsonProcessingException e) {
+                                                                              future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                            }
                                                                             catch (IOException e) {
                                                                               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                             }
@@ -3297,6 +3686,11 @@ public class AsyncRawAuthClient {
                                                                           @Override
                                                                           public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                                             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                                                          }
+                                                                        });
+                                                                        future.whenComplete((result_, throwable_) -> {
+                                                                          if (future.isCancelled()) {
+                                                                            okhttpCall.cancel();
                                                                           }
                                                                         });
                                                                         return future;
@@ -3338,7 +3732,7 @@ public class AsyncRawAuthClient {
                                                                         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                                                           .addPathSegments("v1/principals")
-                                                                          .addPathSegment(principalId)
+                                                                          .addPathSegment(PathSegments.validate(principalId))
                                                                           .addPathSegments("profiles");if (request.getStartFrom().isPresent()) {
                                                                             QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
                                                                           }
@@ -3360,8 +3754,12 @@ public class AsyncRawAuthClient {
                                                                           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                             client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                           }
+                                                                          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                                            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                                          }
                                                                           CompletableFuture<VectrosApiHttpResponse<AccessProfilePage>> future = new CompletableFuture<>();
-                                                                          client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                          RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                          okhttpCall.enqueue(new Callback() {
                                                                             @Override
                                                                             public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                               try (ResponseBody responseBody = response.body()) {
@@ -3389,6 +3787,9 @@ public class AsyncRawAuthClient {
                                                                                 future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                                 return;
                                                                               }
+                                                                              catch (JsonProcessingException e) {
+                                                                                future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                              }
                                                                               catch (IOException e) {
                                                                                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                               }
@@ -3397,6 +3798,11 @@ public class AsyncRawAuthClient {
                                                                             @Override
                                                                             public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                                               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                                                            }
+                                                                          });
+                                                                          future.whenComplete((result_, throwable_) -> {
+                                                                            if (future.isCancelled()) {
+                                                                              okhttpCall.cancel();
                                                                             }
                                                                           });
                                                                           return future;
@@ -3455,8 +3861,12 @@ public class AsyncRawAuthClient {
                                                                             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                               client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                             }
+                                                                            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                                              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                                            }
                                                                             CompletableFuture<VectrosApiHttpResponse<PublicAppKeyPage>> future = new CompletableFuture<>();
-                                                                            client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                            RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                            okhttpCall.enqueue(new Callback() {
                                                                               @Override
                                                                               public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                                 try (ResponseBody responseBody = response.body()) {
@@ -3484,6 +3894,9 @@ public class AsyncRawAuthClient {
                                                                                   future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                                   return;
                                                                                 }
+                                                                                catch (JsonProcessingException e) {
+                                                                                  future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                                }
                                                                                 catch (IOException e) {
                                                                                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                                 }
@@ -3494,11 +3907,16 @@ public class AsyncRawAuthClient {
                                                                                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                               }
                                                                             });
+                                                                            future.whenComplete((result_, throwable_) -> {
+                                                                              if (future.isCancelled()) {
+                                                                                okhttpCall.cancel();
+                                                                              }
+                                                                            });
                                                                             return future;
                                                                           }
 
                                                                           /**
-                                                                           * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
+                                                                           * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 9,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
                                                                            */
                                                                           public CompletableFuture<VectrosApiHttpResponse<PublicAppKeyResponse>> createPublicAppKey(
                                                                               ) {
@@ -3506,7 +3924,7 @@ public class AsyncRawAuthClient {
                                                                           }
 
                                                                           /**
-                                                                           * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
+                                                                           * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 9,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
                                                                            */
                                                                           public CompletableFuture<VectrosApiHttpResponse<PublicAppKeyResponse>> createPublicAppKey(
                                                                               RequestOptions requestOptions) {
@@ -3514,7 +3932,7 @@ public class AsyncRawAuthClient {
                                                                           }
 
                                                                           /**
-                                                                           * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
+                                                                           * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 9,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
                                                                            */
                                                                           public CompletableFuture<VectrosApiHttpResponse<PublicAppKeyResponse>> createPublicAppKey(
                                                                               CreatePublicAppKeyRequest request) {
@@ -3522,7 +3940,7 @@ public class AsyncRawAuthClient {
                                                                           }
 
                                                                           /**
-                                                                           * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 3,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
+                                                                           * Issues a publishable app key for one app context. Anonymous visitors send it as the <code>k</code> query parameter to read that context's public views; it grants nothing else. A browser key (<code>pub</code>) is meant to ship in web pages. A server key (<code>pubs</code>) also gets a server secret, returned in this response, which your server sends in the <code>X-Vectros-Public-Server-Secret</code> header. Requests that carry it get a higher limit on uncached reads and searches, 10 times a browser key's. One address is still limited to 9,000 public requests per 5 minutes across all keys. An app context holds at most two active keys, browser and server keys counted together. To replace a key without a gap, the context must hold only one active key: issue the new key, move your pages to it, then revoke the old one. If it already holds two, revoke the older key first: revoking a key also revokes every older key of the app context, so revoking the newer one revokes both. Pages using a revoked key stop working until you issue its replacement. Send an <code>Idempotency-Key</code> header to retry safely: a retry returns the key the first request issued, with the same server secret for a server key. Requires the <code>public-keys:c</code> scope.
                                                                            */
                                                                           public CompletableFuture<VectrosApiHttpResponse<PublicAppKeyResponse>> createPublicAppKey(
                                                                               CreatePublicAppKeyRequest request,
@@ -3536,7 +3954,7 @@ public class AsyncRawAuthClient {
                                                                               }
                                                                               RequestBody body;
                                                                               try {
-                                                                                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                                                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                                                               }
                                                                               catch(Exception e) {
                                                                                 throw new RuntimeException(e);
@@ -3555,8 +3973,10 @@ public class AsyncRawAuthClient {
                                                                               if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                                 client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                               }
+                                                                              okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
                                                                               CompletableFuture<VectrosApiHttpResponse<PublicAppKeyResponse>> future = new CompletableFuture<>();
-                                                                              client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                              RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                              okhttpCall.enqueue(new Callback() {
                                                                                 @Override
                                                                                 public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                                   try (ResponseBody responseBody = response.body()) {
@@ -3590,6 +4010,9 @@ public class AsyncRawAuthClient {
                                                                                     future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                                     return;
                                                                                   }
+                                                                                  catch (JsonProcessingException e) {
+                                                                                    future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                                  }
                                                                                   catch (IOException e) {
                                                                                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                                   }
@@ -3598,6 +4021,11 @@ public class AsyncRawAuthClient {
                                                                                 @Override
                                                                                 public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                                                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                                                                }
+                                                                              });
+                                                                              future.whenComplete((result_, throwable_) -> {
+                                                                                if (future.isCancelled()) {
+                                                                                  okhttpCall.cancel();
                                                                                 }
                                                                               });
                                                                               return future;
@@ -3639,14 +4067,14 @@ public class AsyncRawAuthClient {
                                                                               HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                                                                 .addPathSegments("v1/admin/public-keys")
-                                                                                .addPathSegment(keyId);if (requestOptions != null) {
+                                                                                .addPathSegment(PathSegments.validate(keyId));if (requestOptions != null) {
                                                                                   requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                                                                     httpUrl.addQueryParameter(_key, _value);
                                                                                   } );
                                                                                 }
                                                                                 Request.Builder _requestBuilder = new Request.Builder()
                                                                                   .url(httpUrl.build())
-                                                                                  .method("DELETE", null)
+                                                                                  .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
                                                                                   .headers(Headers.of(clientOptions.headers(requestOptions)))
                                                                                   .addHeader("Accept", "application/json");
                                                                                 Request okhttpRequest = _requestBuilder.build();
@@ -3654,8 +4082,12 @@ public class AsyncRawAuthClient {
                                                                                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                                   client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                                 }
+                                                                                if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                                                  okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                                                }
                                                                                 CompletableFuture<VectrosApiHttpResponse<RevokedPublicAppKeys>> future = new CompletableFuture<>();
-                                                                                client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                                RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                                okhttpCall.enqueue(new Callback() {
                                                                                   @Override
                                                                                   public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                                     try (ResponseBody responseBody = response.body()) {
@@ -3687,6 +4119,9 @@ public class AsyncRawAuthClient {
                                                                                       future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                                       return;
                                                                                     }
+                                                                                    catch (JsonProcessingException e) {
+                                                                                      future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                                    }
                                                                                     catch (IOException e) {
                                                                                       future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                                     }
@@ -3695,6 +4130,11 @@ public class AsyncRawAuthClient {
                                                                                   @Override
                                                                                   public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                                                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                                                                  }
+                                                                                });
+                                                                                future.whenComplete((result_, throwable_) -> {
+                                                                                  if (future.isCancelled()) {
+                                                                                    okhttpCall.cancel();
                                                                                   }
                                                                                 });
                                                                                 return future;
@@ -3723,7 +4163,7 @@ public class AsyncRawAuthClient {
                                                                                   }
                                                                                   RequestBody body;
                                                                                   try {
-                                                                                    body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                                                    body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                                                                   }
                                                                                   catch(JsonProcessingException e) {
                                                                                     throw new VectrosApiException("Failed to serialize request", e);
@@ -3739,8 +4179,12 @@ public class AsyncRawAuthClient {
                                                                                   if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                                     client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                                   }
+                                                                                  if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                                                    okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                                                  }
                                                                                   CompletableFuture<VectrosApiHttpResponse<MintTokenResponse>> future = new CompletableFuture<>();
-                                                                                  client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                                  RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                                  okhttpCall.enqueue(new Callback() {
                                                                                     @Override
                                                                                     public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                                       try (ResponseBody responseBody = response.body()) {
@@ -3772,6 +4216,9 @@ public class AsyncRawAuthClient {
                                                                                         future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                                         return;
                                                                                       }
+                                                                                      catch (JsonProcessingException e) {
+                                                                                        future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                                      }
                                                                                       catch (IOException e) {
                                                                                         future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                                       }
@@ -3782,11 +4229,16 @@ public class AsyncRawAuthClient {
                                                                                       future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                                     }
                                                                                   });
+                                                                                  future.whenComplete((result_, throwable_) -> {
+                                                                                    if (future.isCancelled()) {
+                                                                                      okhttpCall.cancel();
+                                                                                    }
+                                                                                  });
                                                                                   return future;
                                                                                 }
 
                                                                                 /**
-                                                                                 * Invite a new member to one of your app contexts by email, OR grant an existing member access to an additional app context by inviting their same email again. Idempotent on the combination of context and email: re-inviting the same email into the SAME context rotates the token and resends the invitation rather than creating a duplicate — this requires the <code>users:r</code> and <code>users:u</code> scopes in addition to <code>users:c</code>, because resending rotates a credential on an existing invitation and invalidates any link already sent. Without them the collision returns 409 instead, with no invitation details and no change to the outstanding invitation. Inviting the SAME email into a DIFFERENT app context in this tenant, where that email already resolves to an existing member: if that member is active AND already has (or, once accepted, will have) a credential that works for the new context's own identity provider, this immediately grants them access to the new context (no email is sent — there is nothing to accept, <code>emailSent</code> is false) — this additionally requires the <code>users:r</code> scope (no <code>users:u</code>, since nothing is mutated), because the response names the existing member's userId, a fact about them your credential could not otherwise learn through this endpoint. If that active member's ONLY existing credential is for a DIFFERENT identity provider than the one the new context uses, a normal, independent invitation is created instead (its own new member id, a real token/accept link) — attaching them silently would leave no way for them to ever actually sign in to that context. If the existing member's original invitation is still pending, this attaches the new context's access to that same outstanding invitation and rotates its token (<code>users:r</code>+<code>users:u</code>, same as an ordinary resend — both the disclosure and the credential rotation apply here). A SUSPENDED member's email does not get new-context access this way — reactivate them explicitly first. Returns HTTP 201 in every one of those cases. Returns 409 if that email already belongs to an active or suspended member of THIS specific app context, already has a PENDING invitation for THIS specific app context, or resolves to an existing member elsewhere in the tenant and your token lacks the additional scope the grant/attach requires (<code>users:r</code>, or <code>users:r</code>+<code>users:u</code> for the still-pending case). An email that already has an identity in your OTHER tenant (test vs. live) is not a collision either — it creates an additional, independent membership in this tenant for that same identity. When <code>sendEmail</code> is false, the response includes the raw token and a ready-to-use accept link so you can deliver the invitation through your own email provider. Requires the <code>users:c</code> scope — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context, as an equally sufficient alternative to every <code>users:c</code>/<code>users:r</code>/<code>users:u</code> requirement in this description.
+                                                                                 * Invite a new member to one of your app contexts by email, OR grant an existing member access to an additional app context by inviting their same email again. Idempotent on the combination of context and email: re-inviting the same email into the SAME context rotates the token and resends the invitation rather than creating a duplicate — this requires the <code>users:r</code> and <code>users:u</code> scopes in addition to <code>users:c</code>, because resending rotates a credential on an existing invitation and invalidates any link already sent. Without them the collision returns 409 instead, with no invitation details and no change to the outstanding invitation. Inviting the SAME email into a DIFFERENT app context in this tenant, where that email already resolves to an existing member: if that member is active AND already has (or, once accepted, will have) a credential that works for the new context's own identity provider, this immediately grants them access to the new context (no email is sent — there is nothing to accept, <code>emailSent</code> is false) — this additionally requires the <code>users:r</code> scope (no <code>users:u</code>, since nothing is mutated), because the response names the existing member's userId, a fact about them your credential could not otherwise learn through this endpoint. If that active member's ONLY existing credential is for a DIFFERENT identity provider than the one the new context uses, a normal, independent invitation is created instead (its own new member id, a real token/accept link) — attaching them silently would leave no way for them to ever actually sign in to that context. If the existing member's original invitation is still pending, this attaches the new context's access to that same outstanding invitation and rotates its token (<code>users:r</code>+<code>users:u</code>, same as an ordinary resend — both the disclosure and the credential rotation apply here). A SUSPENDED member's email does not get new-context access this way — reactivate them explicitly first. Returns HTTP 201 in every one of those cases. Returns 409 if that email already belongs to an active or suspended member of THIS specific app context, already has a PENDING invitation for THIS specific app context, or resolves to an existing member elsewhere in the tenant and your token lacks the additional scope the grant/attach requires (<code>users:r</code>, or <code>users:r</code>+<code>users:u</code> for the still-pending case). An email that already has an identity in your OTHER tenant (test vs. live) is not a collision either — it creates an additional, independent membership in this tenant for that same identity. When <code>sendEmail</code> is false, the response includes the raw token and a ready-to-use accept link so you can deliver the invitation through your own email provider. Requires the <code>users:c</code> scope — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context, as an equally sufficient alternative to every <code>users:c</code>/<code>users:r</code>/<code>users:u</code> requirement in this description. Invitation emails are limited per environment and UTC day on the Free, Starter and Pro plans. Past that number, a request that would send an email is refused with 429 (<code>INVITE_EMAIL_DAILY_LIMIT</code>) and nothing is created or changed. Requests with <code>sendEmail</code> false are not limited.
                                                                                  */
                                                                                 public CompletableFuture<VectrosApiHttpResponse<CreateInviteResponse>> createInvite(
                                                                                     CreateInviteRequest request) {
@@ -3794,7 +4246,7 @@ public class AsyncRawAuthClient {
                                                                                 }
 
                                                                                 /**
-                                                                                 * Invite a new member to one of your app contexts by email, OR grant an existing member access to an additional app context by inviting their same email again. Idempotent on the combination of context and email: re-inviting the same email into the SAME context rotates the token and resends the invitation rather than creating a duplicate — this requires the <code>users:r</code> and <code>users:u</code> scopes in addition to <code>users:c</code>, because resending rotates a credential on an existing invitation and invalidates any link already sent. Without them the collision returns 409 instead, with no invitation details and no change to the outstanding invitation. Inviting the SAME email into a DIFFERENT app context in this tenant, where that email already resolves to an existing member: if that member is active AND already has (or, once accepted, will have) a credential that works for the new context's own identity provider, this immediately grants them access to the new context (no email is sent — there is nothing to accept, <code>emailSent</code> is false) — this additionally requires the <code>users:r</code> scope (no <code>users:u</code>, since nothing is mutated), because the response names the existing member's userId, a fact about them your credential could not otherwise learn through this endpoint. If that active member's ONLY existing credential is for a DIFFERENT identity provider than the one the new context uses, a normal, independent invitation is created instead (its own new member id, a real token/accept link) — attaching them silently would leave no way for them to ever actually sign in to that context. If the existing member's original invitation is still pending, this attaches the new context's access to that same outstanding invitation and rotates its token (<code>users:r</code>+<code>users:u</code>, same as an ordinary resend — both the disclosure and the credential rotation apply here). A SUSPENDED member's email does not get new-context access this way — reactivate them explicitly first. Returns HTTP 201 in every one of those cases. Returns 409 if that email already belongs to an active or suspended member of THIS specific app context, already has a PENDING invitation for THIS specific app context, or resolves to an existing member elsewhere in the tenant and your token lacks the additional scope the grant/attach requires (<code>users:r</code>, or <code>users:r</code>+<code>users:u</code> for the still-pending case). An email that already has an identity in your OTHER tenant (test vs. live) is not a collision either — it creates an additional, independent membership in this tenant for that same identity. When <code>sendEmail</code> is false, the response includes the raw token and a ready-to-use accept link so you can deliver the invitation through your own email provider. Requires the <code>users:c</code> scope — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context, as an equally sufficient alternative to every <code>users:c</code>/<code>users:r</code>/<code>users:u</code> requirement in this description.
+                                                                                 * Invite a new member to one of your app contexts by email, OR grant an existing member access to an additional app context by inviting their same email again. Idempotent on the combination of context and email: re-inviting the same email into the SAME context rotates the token and resends the invitation rather than creating a duplicate — this requires the <code>users:r</code> and <code>users:u</code> scopes in addition to <code>users:c</code>, because resending rotates a credential on an existing invitation and invalidates any link already sent. Without them the collision returns 409 instead, with no invitation details and no change to the outstanding invitation. Inviting the SAME email into a DIFFERENT app context in this tenant, where that email already resolves to an existing member: if that member is active AND already has (or, once accepted, will have) a credential that works for the new context's own identity provider, this immediately grants them access to the new context (no email is sent — there is nothing to accept, <code>emailSent</code> is false) — this additionally requires the <code>users:r</code> scope (no <code>users:u</code>, since nothing is mutated), because the response names the existing member's userId, a fact about them your credential could not otherwise learn through this endpoint. If that active member's ONLY existing credential is for a DIFFERENT identity provider than the one the new context uses, a normal, independent invitation is created instead (its own new member id, a real token/accept link) — attaching them silently would leave no way for them to ever actually sign in to that context. If the existing member's original invitation is still pending, this attaches the new context's access to that same outstanding invitation and rotates its token (<code>users:r</code>+<code>users:u</code>, same as an ordinary resend — both the disclosure and the credential rotation apply here). A SUSPENDED member's email does not get new-context access this way — reactivate them explicitly first. Returns HTTP 201 in every one of those cases. Returns 409 if that email already belongs to an active or suspended member of THIS specific app context, already has a PENDING invitation for THIS specific app context, or resolves to an existing member elsewhere in the tenant and your token lacks the additional scope the grant/attach requires (<code>users:r</code>, or <code>users:r</code>+<code>users:u</code> for the still-pending case). An email that already has an identity in your OTHER tenant (test vs. live) is not a collision either — it creates an additional, independent membership in this tenant for that same identity. When <code>sendEmail</code> is false, the response includes the raw token and a ready-to-use accept link so you can deliver the invitation through your own email provider. Requires the <code>users:c</code> scope — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context, as an equally sufficient alternative to every <code>users:c</code>/<code>users:r</code>/<code>users:u</code> requirement in this description. Invitation emails are limited per environment and UTC day on the Free, Starter and Pro plans. Past that number, a request that would send an email is refused with 429 (<code>INVITE_EMAIL_DAILY_LIMIT</code>) and nothing is created or changed. Requests with <code>sendEmail</code> false are not limited.
                                                                                  */
                                                                                 public CompletableFuture<VectrosApiHttpResponse<CreateInviteResponse>> createInvite(
                                                                                     CreateInviteRequest request,
@@ -3808,7 +4260,7 @@ public class AsyncRawAuthClient {
                                                                                     }
                                                                                     RequestBody body;
                                                                                     try {
-                                                                                      body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                                                      body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                                                                     }
                                                                                     catch(JsonProcessingException e) {
                                                                                       throw new VectrosApiException("Failed to serialize request", e);
@@ -3824,8 +4276,10 @@ public class AsyncRawAuthClient {
                                                                                     if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                                       client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                                     }
+                                                                                    okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
                                                                                     CompletableFuture<VectrosApiHttpResponse<CreateInviteResponse>> future = new CompletableFuture<>();
-                                                                                    client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                                    RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                                    okhttpCall.enqueue(new Callback() {
                                                                                       @Override
                                                                                       public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                                         try (ResponseBody responseBody = response.body()) {
@@ -3859,6 +4313,9 @@ public class AsyncRawAuthClient {
                                                                                           future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                                           return;
                                                                                         }
+                                                                                        catch (JsonProcessingException e) {
+                                                                                          future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                                        }
                                                                                         catch (IOException e) {
                                                                                           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                                         }
@@ -3869,11 +4326,16 @@ public class AsyncRawAuthClient {
                                                                                         future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                                       }
                                                                                     });
+                                                                                    future.whenComplete((result_, throwable_) -> {
+                                                                                      if (future.isCancelled()) {
+                                                                                        okhttpCall.cancel();
+                                                                                      }
+                                                                                    });
                                                                                     return future;
                                                                                   }
 
                                                                                   /**
-                                                                                   * Resend an outstanding invitation, identified by its email and app context. Rotates the invitation token and extends its expiry, then (when <code>sendEmail</code> is true) re-delivers the email. Rotating the token invalidates any previously issued link for this invitation, so only the newest link works. The invitee's pending permissions are left unchanged. Because this rotates a credential on an existing invitation, it requires the <code>users:c</code>, <code>users:r</code> and <code>users:u</code> scopes — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context.
+                                                                                   * Resend an outstanding invitation, identified by its email and app context. Rotates the invitation token and extends its expiry, then (when <code>sendEmail</code> is true) re-delivers the email. Rotating the token invalidates any previously issued link for this invitation, so only the newest link works. The invitee's pending permissions are left unchanged: the request body requires <code>accessProfile</code>, but its value is ignored here. Because this rotates a credential on an existing invitation, it requires the <code>users:c</code>, <code>users:r</code> and <code>users:u</code> scopes — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context. Invitation emails are limited per environment and UTC day on the Free, Starter and Pro plans. Past that number, a request that would send an email is refused with 429 (<code>INVITE_EMAIL_DAILY_LIMIT</code>) and nothing is created or changed. Requests with <code>sendEmail</code> false are not limited.
                                                                                    */
                                                                                   public CompletableFuture<VectrosApiHttpResponse<CreateInviteResponse>> resendInvite(
                                                                                       CreateInviteRequest request) {
@@ -3881,7 +4343,7 @@ public class AsyncRawAuthClient {
                                                                                   }
 
                                                                                   /**
-                                                                                   * Resend an outstanding invitation, identified by its email and app context. Rotates the invitation token and extends its expiry, then (when <code>sendEmail</code> is true) re-delivers the email. Rotating the token invalidates any previously issued link for this invitation, so only the newest link works. The invitee's pending permissions are left unchanged. Because this rotates a credential on an existing invitation, it requires the <code>users:c</code>, <code>users:r</code> and <code>users:u</code> scopes — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context.
+                                                                                   * Resend an outstanding invitation, identified by its email and app context. Rotates the invitation token and extends its expiry, then (when <code>sendEmail</code> is true) re-delivers the email. Rotating the token invalidates any previously issued link for this invitation, so only the newest link works. The invitee's pending permissions are left unchanged: the request body requires <code>accessProfile</code>, but its value is ignored here. Because this rotates a credential on an existing invitation, it requires the <code>users:c</code>, <code>users:r</code> and <code>users:u</code> scopes — or, for a credential scoped to a single app context, the <code>member-lifecycle</code> capability plus the matching <code>profiles:c</code>/<code>profiles:r</code>/<code>profiles:u</code> grant(s) in that context. Invitation emails are limited per environment and UTC day on the Free, Starter and Pro plans. Past that number, a request that would send an email is refused with 429 (<code>INVITE_EMAIL_DAILY_LIMIT</code>) and nothing is created or changed. Requests with <code>sendEmail</code> false are not limited.
                                                                                    */
                                                                                   public CompletableFuture<VectrosApiHttpResponse<CreateInviteResponse>> resendInvite(
                                                                                       CreateInviteRequest request,
@@ -3895,7 +4357,7 @@ public class AsyncRawAuthClient {
                                                                                       }
                                                                                       RequestBody body;
                                                                                       try {
-                                                                                        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                                                        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                                                                       }
                                                                                       catch(JsonProcessingException e) {
                                                                                         throw new VectrosApiException("Failed to serialize request", e);
@@ -3911,8 +4373,10 @@ public class AsyncRawAuthClient {
                                                                                       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                                         client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                                       }
+                                                                                      okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
                                                                                       CompletableFuture<VectrosApiHttpResponse<CreateInviteResponse>> future = new CompletableFuture<>();
-                                                                                      client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                                      RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                                      okhttpCall.enqueue(new Callback() {
                                                                                         @Override
                                                                                         public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                                           try (ResponseBody responseBody = response.body()) {
@@ -3946,6 +4410,9 @@ public class AsyncRawAuthClient {
                                                                                             future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                                             return;
                                                                                           }
+                                                                                          catch (JsonProcessingException e) {
+                                                                                            future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                                          }
                                                                                           catch (IOException e) {
                                                                                             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                                           }
@@ -3956,15 +4423,20 @@ public class AsyncRawAuthClient {
                                                                                           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                                         }
                                                                                       });
+                                                                                      future.whenComplete((result_, throwable_) -> {
+                                                                                        if (future.isCancelled()) {
+                                                                                          okhttpCall.cancel();
+                                                                                        }
+                                                                                      });
                                                                                       return future;
                                                                                     }
 
                                                                                     /**
-                                                                                     * Re-mints the presented <code>st_*</code> scoped token with one or more <code>identity.&lt;namespace&gt;</code> values changed — for a caller whose ROLE explicitly grants assuming those values (an invited hr-admin, a multi-org case-handler) and needs to change which value new writes place records under. The request body names one or more namespaces in canonical <code>scope:&lt;namespace&gt;</code> form, e.g. <code>{&quot;scope:org&quot;: &quot;orgB&quot;}</code> — each value must be a plain literal, never a <code>${{ ... }}</code> placeholder. When you name MORE THAN ONE namespace, a single one of your roles must grant all of them together: the combination is never assembled from two different roles, because no role author would have vouched for it. <code>st_*</code>-only — a root API key or <code>ssk_*</code> scoped API key gets 403; neither needs this (root already has full authority, and an <code>ssk_*</code>'s identity shape is not what this resolves against).
+                                                                                     * Re-mints the presented <code>st_*</code> scoped token with one or more <code>identity.&lt;namespace&gt;</code> values changed — for a caller whose role or access profile explicitly grants assuming those values (an invited hr-admin, a multi-org case-handler) and needs to change which value new writes place records under. The request body names one or more namespaces in canonical <code>scope:&lt;namespace&gt;</code> form, e.g. <code>{&quot;scope:org&quot;: &quot;orgB&quot;}</code> — each value must be a plain literal, never a <code>${{ ... }}</code> placeholder. When you name MORE THAN ONE namespace, a single one of your roles must grant all of them together: the combination is never assembled from two different roles. An access profile with inline <code>scopes</code> counts here as one role, with its own <code>assumable</code>. <code>st_*</code>-only — a root API key or <code>ssk_*</code> scoped API key gets 403.
                                                                                      * <p><strong>Only an original token may assume.</strong> A token produced BY this endpoint cannot assume again (403) — every assume starts from the token you exchanged for, so the identity you end up with is always one a single role explicitly granted rather than a combination reached by chaining calls. Keep your original token if you need to switch more than once, or exchange for a new one.</p>
                                                                                      * <p><strong>Entitlement is checked LIVE, against your roles as they are right now</strong> — not against a copy frozen into your token when it was minted. The requested value must be explicitly granted by a role's <code>assumable</code> field for that namespace: a POINT check against the one value requested, and a deliberately separate, explicitly-authored question from what the role's <code>data_scope</code> permits reading or writing. Holding broad <code>data_scope</code> reach in a namespace does NOT by itself grant assuming any value in it.</p>
-                                                                                     * <p><strong>What is preserved, and what is not.</strong> Every clause of your token that does not reference a requested namespace is preserved verbatim, as are all other claims (<code>partner_user_id</code>, <code>context_id</code>, mint attribution). Clauses that DO reference a requested namespace are kept only if they come from a role that authorized the new value. A role that does not authorize it loses all of its clauses touching that namespace — including any scoped to the value you already held. Assume into a value one role grants and you keep that role's reach, not the reach of roles that never vouched for it.</p>
-                                                                                     * <p>The re-minted token's <code>exp</code> is IDENTICAL to the presented token's — this call can never extend a session's life. A fresh, independently-revocable <code>jti</code> is stamped on every call, and (except when the presented token predates jti support and has none to chain from) the token also carries a <code>root_jti</code> revocation-lineage claim so revoking the token you started from closes every value ever assumed from it. Uses the ordinary Vectros <code>{&quot;message&quot;:...}</code> error shape, not the OAuth envelope <code>POST /v1/auth/token/exchange</code> uses — this endpoint's caller is always Vectros-SDK code already holding a bearer token, never generic OAuth tooling.</p>
+                                                                                     * <p><strong>What is preserved, and what is not.</strong> Every clause of your token that does not reference a requested namespace is preserved verbatim, as are all other claims (<code>partner_user_id</code>, <code>context_id</code>, mint attribution). Clauses that DO reference a requested namespace are kept only if they come from a role that authorized the new value. A role that does not authorize it loses all of its clauses touching that namespace — including any scoped to the value you already held. Assume into a value one role grants and you keep that role's reach, not the reach of roles that do not grant it.</p>
+                                                                                     * <p>The re-minted token's <code>exp</code> is IDENTICAL to the presented token's — this call can never extend a session's life. An <code>st_*</code> token cannot be revoked: it ends at its expiry, and one that names a user is refused with 403 within about two minutes of that user being deleted or suspended. Errors use the ordinary Vectros <code>{&quot;message&quot;:...}</code> shape, not the OAuth envelope <code>POST /v1/auth/token/exchange</code> uses.</p>
                                                                                      */
                                                                                     public CompletableFuture<VectrosApiHttpResponse<TokenAssumeResponse>> assumeToken(
                                                                                         Map<String, Object> request) {
@@ -3972,11 +4444,11 @@ public class AsyncRawAuthClient {
                                                                                     }
 
                                                                                     /**
-                                                                                     * Re-mints the presented <code>st_*</code> scoped token with one or more <code>identity.&lt;namespace&gt;</code> values changed — for a caller whose ROLE explicitly grants assuming those values (an invited hr-admin, a multi-org case-handler) and needs to change which value new writes place records under. The request body names one or more namespaces in canonical <code>scope:&lt;namespace&gt;</code> form, e.g. <code>{&quot;scope:org&quot;: &quot;orgB&quot;}</code> — each value must be a plain literal, never a <code>${{ ... }}</code> placeholder. When you name MORE THAN ONE namespace, a single one of your roles must grant all of them together: the combination is never assembled from two different roles, because no role author would have vouched for it. <code>st_*</code>-only — a root API key or <code>ssk_*</code> scoped API key gets 403; neither needs this (root already has full authority, and an <code>ssk_*</code>'s identity shape is not what this resolves against).
+                                                                                     * Re-mints the presented <code>st_*</code> scoped token with one or more <code>identity.&lt;namespace&gt;</code> values changed — for a caller whose role or access profile explicitly grants assuming those values (an invited hr-admin, a multi-org case-handler) and needs to change which value new writes place records under. The request body names one or more namespaces in canonical <code>scope:&lt;namespace&gt;</code> form, e.g. <code>{&quot;scope:org&quot;: &quot;orgB&quot;}</code> — each value must be a plain literal, never a <code>${{ ... }}</code> placeholder. When you name MORE THAN ONE namespace, a single one of your roles must grant all of them together: the combination is never assembled from two different roles. An access profile with inline <code>scopes</code> counts here as one role, with its own <code>assumable</code>. <code>st_*</code>-only — a root API key or <code>ssk_*</code> scoped API key gets 403.
                                                                                      * <p><strong>Only an original token may assume.</strong> A token produced BY this endpoint cannot assume again (403) — every assume starts from the token you exchanged for, so the identity you end up with is always one a single role explicitly granted rather than a combination reached by chaining calls. Keep your original token if you need to switch more than once, or exchange for a new one.</p>
                                                                                      * <p><strong>Entitlement is checked LIVE, against your roles as they are right now</strong> — not against a copy frozen into your token when it was minted. The requested value must be explicitly granted by a role's <code>assumable</code> field for that namespace: a POINT check against the one value requested, and a deliberately separate, explicitly-authored question from what the role's <code>data_scope</code> permits reading or writing. Holding broad <code>data_scope</code> reach in a namespace does NOT by itself grant assuming any value in it.</p>
-                                                                                     * <p><strong>What is preserved, and what is not.</strong> Every clause of your token that does not reference a requested namespace is preserved verbatim, as are all other claims (<code>partner_user_id</code>, <code>context_id</code>, mint attribution). Clauses that DO reference a requested namespace are kept only if they come from a role that authorized the new value. A role that does not authorize it loses all of its clauses touching that namespace — including any scoped to the value you already held. Assume into a value one role grants and you keep that role's reach, not the reach of roles that never vouched for it.</p>
-                                                                                     * <p>The re-minted token's <code>exp</code> is IDENTICAL to the presented token's — this call can never extend a session's life. A fresh, independently-revocable <code>jti</code> is stamped on every call, and (except when the presented token predates jti support and has none to chain from) the token also carries a <code>root_jti</code> revocation-lineage claim so revoking the token you started from closes every value ever assumed from it. Uses the ordinary Vectros <code>{&quot;message&quot;:...}</code> error shape, not the OAuth envelope <code>POST /v1/auth/token/exchange</code> uses — this endpoint's caller is always Vectros-SDK code already holding a bearer token, never generic OAuth tooling.</p>
+                                                                                     * <p><strong>What is preserved, and what is not.</strong> Every clause of your token that does not reference a requested namespace is preserved verbatim, as are all other claims (<code>partner_user_id</code>, <code>context_id</code>, mint attribution). Clauses that DO reference a requested namespace are kept only if they come from a role that authorized the new value. A role that does not authorize it loses all of its clauses touching that namespace — including any scoped to the value you already held. Assume into a value one role grants and you keep that role's reach, not the reach of roles that do not grant it.</p>
+                                                                                     * <p>The re-minted token's <code>exp</code> is IDENTICAL to the presented token's — this call can never extend a session's life. An <code>st_*</code> token cannot be revoked: it ends at its expiry, and one that names a user is refused with 403 within about two minutes of that user being deleted or suspended. Errors use the ordinary Vectros <code>{&quot;message&quot;:...}</code> shape, not the OAuth envelope <code>POST /v1/auth/token/exchange</code> uses.</p>
                                                                                      */
                                                                                     public CompletableFuture<VectrosApiHttpResponse<TokenAssumeResponse>> assumeToken(
                                                                                         Map<String, Object> request,
@@ -3990,7 +4462,7 @@ public class AsyncRawAuthClient {
                                                                                         }
                                                                                         RequestBody body;
                                                                                         try {
-                                                                                          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                                                          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                                                                         }
                                                                                         catch(JsonProcessingException e) {
                                                                                           throw new VectrosApiException("Failed to serialize request", e);
@@ -4006,8 +4478,12 @@ public class AsyncRawAuthClient {
                                                                                         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                                           client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                                         }
+                                                                                        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                                                          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                                                        }
                                                                                         CompletableFuture<VectrosApiHttpResponse<TokenAssumeResponse>> future = new CompletableFuture<>();
-                                                                                        client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                                        RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                                        okhttpCall.enqueue(new Callback() {
                                                                                           @Override
                                                                                           public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                                             try (ResponseBody responseBody = response.body()) {
@@ -4041,6 +4517,9 @@ public class AsyncRawAuthClient {
                                                                                               future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                                               return;
                                                                                             }
+                                                                                            catch (JsonProcessingException e) {
+                                                                                              future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                                            }
                                                                                             catch (IOException e) {
                                                                                               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                                             }
@@ -4051,11 +4530,16 @@ public class AsyncRawAuthClient {
                                                                                             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                                           }
                                                                                         });
+                                                                                        future.whenComplete((result_, throwable_) -> {
+                                                                                          if (future.isCancelled()) {
+                                                                                            okhttpCall.cancel();
+                                                                                          }
+                                                                                        });
                                                                                         return future;
                                                                                       }
 
                                                                                       /**
-                                                                                       * RFC 8693 OAuth 2.0 Token Exchange. Trades a JWT issued by a third-party identity provider you've registered (<code>POST /v1/auth/issuers</code>) for a Vectros <code>st_*</code> scoped bearer token — no Vectros credential required to call this endpoint. The exchanged token's scope is resolved entirely server-side from the matched user's access profile; this endpoint accepts no caller-supplied scope, resource, or audience parameter (RFC 8693 §2.1's <code>resource</code>/<code>audience</code>/<code>scope</code> are not used in v1 — the registered <code>(issuer, audience)</code> pair alone pins the target tenant and app context). On a first-time login (no existing Vectros identity for this subject), two opt-in binding paths exist: <code>invite_token</code> (a <code>PENDING</code> sub-user invitation), and — if the registration declares one or more self-signup policies — <code>signup_type</code> (a brand-new user is created and bound to the policy's configured role). If <code>invite_token</code> is present at all, it is the ONLY path tried — a failed invite never falls through to self-signup. Neither field is required for a subject with an existing identity. If your issuer is registered against more than one app context (each via its own audience), <code>context_id</code> selects which one to target; omit it when your token's <code>aud</code> claim matches only one registered context — the common case, unaffected by this field. Uses the OAuth-standard error envelope (<code>{&quot;error&quot;:..., &quot;error_description&quot;:...}</code>, RFC 6749 §5.2), NOT this API's usual <code>{&quot;message&quot;:...}</code> shape — its client is generic OAuth tooling, not the Vectros SDK. The one exception is the per-IP <code>429</code>, which the edge returns before the request reaches this endpoint, in this API's rate-limit shape (<code>{&quot;errorCode&quot;:&quot;RATE_LIMITED&quot;,...}</code>).
+                                                                                       * OAuth 2.0 token exchange, modelled on RFC 8693, with differences: the request body is JSON (an OAuth library that sends a form body does not work with this endpoint and is answered <code>400</code>), a <code>subject_token</code> that fails verification is answered <code>401</code>, and an unknown issuer <code>404</code>. Trades a JWT issued by a third-party identity provider you've registered (<code>POST /v1/auth/issuers</code>) for a Vectros <code>st_*</code> scoped bearer token — no Vectros credential required to call this endpoint. The exchanged token's scope is resolved entirely server-side from the matched user's access profile; this endpoint accepts no caller-supplied scope, resource, or audience parameter (RFC 8693 §2.1's <code>resource</code>/<code>audience</code>/<code>scope</code> are not used: the registered <code>(issuer, audience)</code> pair alone pins the target tenant and app context). On a first-time login (no existing Vectros identity for this subject), two opt-in binding paths exist: <code>invite_token</code> (a <code>PENDING</code> sub-user invitation), and — if the registration declares one or more self-signup policies — <code>signup_type</code> (a brand-new user is created and bound to the policy's configured role). If <code>invite_token</code> is present at all, it is the ONLY path tried — a failed invite never falls through to self-signup. A first sign-in whose verified email has a pending invitation to this app context is not signed up either: it is refused with 403 until the user signs in with the <code>invite_token</code>. Neither field is required for a subject with an existing identity. If your issuer is registered against more than one app context (each via its own audience), <code>context_id</code> selects which one to target; omit it when your token's <code>aud</code> claim matches only one registered context — the common case. Uses the OAuth-standard error envelope (<code>{&quot;error&quot;:..., &quot;error_description&quot;:...}</code>, RFC 6749 §5.2), NOT this API's usual <code>{&quot;message&quot;:...}</code> shape. The one exception is the per-IP <code>429</code>, which the edge returns before the request reaches this endpoint, in this API's rate-limit shape (<code>{&quot;errorCode&quot;:&quot;RATE_LIMITED&quot;,...}</code>).
                                                                                        */
                                                                                       public CompletableFuture<VectrosApiHttpResponse<TokenExchangeResponse>> exchangeToken(
                                                                                           TokenExchangeRequest request) {
@@ -4063,7 +4547,7 @@ public class AsyncRawAuthClient {
                                                                                       }
 
                                                                                       /**
-                                                                                       * RFC 8693 OAuth 2.0 Token Exchange. Trades a JWT issued by a third-party identity provider you've registered (<code>POST /v1/auth/issuers</code>) for a Vectros <code>st_*</code> scoped bearer token — no Vectros credential required to call this endpoint. The exchanged token's scope is resolved entirely server-side from the matched user's access profile; this endpoint accepts no caller-supplied scope, resource, or audience parameter (RFC 8693 §2.1's <code>resource</code>/<code>audience</code>/<code>scope</code> are not used in v1 — the registered <code>(issuer, audience)</code> pair alone pins the target tenant and app context). On a first-time login (no existing Vectros identity for this subject), two opt-in binding paths exist: <code>invite_token</code> (a <code>PENDING</code> sub-user invitation), and — if the registration declares one or more self-signup policies — <code>signup_type</code> (a brand-new user is created and bound to the policy's configured role). If <code>invite_token</code> is present at all, it is the ONLY path tried — a failed invite never falls through to self-signup. Neither field is required for a subject with an existing identity. If your issuer is registered against more than one app context (each via its own audience), <code>context_id</code> selects which one to target; omit it when your token's <code>aud</code> claim matches only one registered context — the common case, unaffected by this field. Uses the OAuth-standard error envelope (<code>{&quot;error&quot;:..., &quot;error_description&quot;:...}</code>, RFC 6749 §5.2), NOT this API's usual <code>{&quot;message&quot;:...}</code> shape — its client is generic OAuth tooling, not the Vectros SDK. The one exception is the per-IP <code>429</code>, which the edge returns before the request reaches this endpoint, in this API's rate-limit shape (<code>{&quot;errorCode&quot;:&quot;RATE_LIMITED&quot;,...}</code>).
+                                                                                       * OAuth 2.0 token exchange, modelled on RFC 8693, with differences: the request body is JSON (an OAuth library that sends a form body does not work with this endpoint and is answered <code>400</code>), a <code>subject_token</code> that fails verification is answered <code>401</code>, and an unknown issuer <code>404</code>. Trades a JWT issued by a third-party identity provider you've registered (<code>POST /v1/auth/issuers</code>) for a Vectros <code>st_*</code> scoped bearer token — no Vectros credential required to call this endpoint. The exchanged token's scope is resolved entirely server-side from the matched user's access profile; this endpoint accepts no caller-supplied scope, resource, or audience parameter (RFC 8693 §2.1's <code>resource</code>/<code>audience</code>/<code>scope</code> are not used: the registered <code>(issuer, audience)</code> pair alone pins the target tenant and app context). On a first-time login (no existing Vectros identity for this subject), two opt-in binding paths exist: <code>invite_token</code> (a <code>PENDING</code> sub-user invitation), and — if the registration declares one or more self-signup policies — <code>signup_type</code> (a brand-new user is created and bound to the policy's configured role). If <code>invite_token</code> is present at all, it is the ONLY path tried — a failed invite never falls through to self-signup. A first sign-in whose verified email has a pending invitation to this app context is not signed up either: it is refused with 403 until the user signs in with the <code>invite_token</code>. Neither field is required for a subject with an existing identity. If your issuer is registered against more than one app context (each via its own audience), <code>context_id</code> selects which one to target; omit it when your token's <code>aud</code> claim matches only one registered context — the common case. Uses the OAuth-standard error envelope (<code>{&quot;error&quot;:..., &quot;error_description&quot;:...}</code>, RFC 6749 §5.2), NOT this API's usual <code>{&quot;message&quot;:...}</code> shape. The one exception is the per-IP <code>429</code>, which the edge returns before the request reaches this endpoint, in this API's rate-limit shape (<code>{&quot;errorCode&quot;:&quot;RATE_LIMITED&quot;,...}</code>).
                                                                                        */
                                                                                       public CompletableFuture<VectrosApiHttpResponse<TokenExchangeResponse>> exchangeToken(
                                                                                           TokenExchangeRequest request,
@@ -4077,7 +4561,7 @@ public class AsyncRawAuthClient {
                                                                                           }
                                                                                           RequestBody body;
                                                                                           try {
-                                                                                            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+                                                                                            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                                                                           }
                                                                                           catch(JsonProcessingException e) {
                                                                                             throw new VectrosApiException("Failed to serialize request", e);
@@ -4093,8 +4577,12 @@ public class AsyncRawAuthClient {
                                                                                           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                                                                             client = clientOptions.httpClientWithTimeout(requestOptions);
                                                                                           }
+                                                                                          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                                                                            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                                                                          }
                                                                                           CompletableFuture<VectrosApiHttpResponse<TokenExchangeResponse>> future = new CompletableFuture<>();
-                                                                                          client.newCall(okhttpRequest).enqueue(new Callback() {
+                                                                                          RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                                                                                          okhttpCall.enqueue(new Callback() {
                                                                                             @Override
                                                                                             public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                                                                                               try (ResponseBody responseBody = response.body()) {
@@ -4128,6 +4616,9 @@ public class AsyncRawAuthClient {
                                                                                                 future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                                                                                                 return;
                                                                                               }
+                                                                                              catch (JsonProcessingException e) {
+                                                                                                future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                                                                                              }
                                                                                               catch (IOException e) {
                                                                                                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                                                                                               }
@@ -4136,6 +4627,11 @@ public class AsyncRawAuthClient {
                                                                                             @Override
                                                                                             public void onFailure(@NotNull Call call, @NotNull IOException e) {
                                                                                               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                                                                                            }
+                                                                                          });
+                                                                                          future.whenComplete((result_, throwable_) -> {
+                                                                                            if (future.isCancelled()) {
+                                                                                              okhttpCall.cancel();
                                                                                             }
                                                                                           });
                                                                                           return future;

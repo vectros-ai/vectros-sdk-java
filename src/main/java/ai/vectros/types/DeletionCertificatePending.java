@@ -26,7 +26,7 @@ import java.util.Optional;
     builder = DeletionCertificatePending.Builder.class
 )
 public final class DeletionCertificatePending {
-  private final Optional<DeletionCertificatePendingStore> store;
+  private final Optional<String> store;
 
   private final Optional<Integer> days;
 
@@ -34,9 +34,8 @@ public final class DeletionCertificatePending {
 
   private final Map<String, Object> additionalProperties;
 
-  private DeletionCertificatePending(Optional<DeletionCertificatePendingStore> store,
-      Optional<Integer> days, Optional<String> latestSurvivalDate,
-      Map<String, Object> additionalProperties) {
+  private DeletionCertificatePending(Optional<String> store, Optional<Integer> days,
+      Optional<String> latestSurvivalDate, Map<String, Object> additionalProperties) {
     this.store = store;
     this.days = days;
     this.latestSurvivalDate = latestSurvivalDate;
@@ -47,7 +46,7 @@ public final class DeletionCertificatePending {
    * @return <code>searchIndex</code> (the search index storage) or <code>vectorIndex</code> (the vector index and the text passages kept for retrieval).
    */
   @JsonProperty("store")
-  public Optional<DeletionCertificatePendingStore> getStore() {
+  public Optional<String> getStore() {
     return store;
   }
 
@@ -100,13 +99,12 @@ public final class DeletionCertificatePending {
       ignoreUnknown = true
   )
   public static final class Builder {
-    private Optional<DeletionCertificatePendingStore> store = Optional.empty();
+    private Optional<String> store = Optional.empty();
 
     private Optional<Integer> days = Optional.empty();
 
     private Optional<String> latestSurvivalDate = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -126,12 +124,12 @@ public final class DeletionCertificatePending {
         value = "store",
         nulls = Nulls.SKIP
     )
-    public Builder store(Optional<DeletionCertificatePendingStore> store) {
+    public Builder store(Optional<String> store) {
       this.store = store;
       return this;
     }
 
-    public Builder store(DeletionCertificatePendingStore store) {
+    public Builder store(String store) {
       this.store = Optional.ofNullable(store);
       return this;
     }
@@ -172,6 +170,14 @@ public final class DeletionCertificatePending {
 
     public DeletionCertificatePending build() {
       return new DeletionCertificatePending(store, days, latestSurvivalDate, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("store") || key.equalsIgnoreCase("days") || key.equalsIgnoreCase("latestSurvivalDate")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -27,15 +27,19 @@ import java.util.Optional;
 public final class SearchSection {
   private final Optional<QueryCounts> queries;
 
+  private final Optional<QueryCounts> publicQueries;
+
   private final Optional<IngestCounts> ingest;
 
   private final Optional<StorageBytesSearch> indexStorageBytes;
 
   private final Map<String, Object> additionalProperties;
 
-  private SearchSection(Optional<QueryCounts> queries, Optional<IngestCounts> ingest,
-      Optional<StorageBytesSearch> indexStorageBytes, Map<String, Object> additionalProperties) {
+  private SearchSection(Optional<QueryCounts> queries, Optional<QueryCounts> publicQueries,
+      Optional<IngestCounts> ingest, Optional<StorageBytesSearch> indexStorageBytes,
+      Map<String, Object> additionalProperties) {
     this.queries = queries;
+    this.publicQueries = publicQueries;
     this.ingest = ingest;
     this.indexStorageBytes = indexStorageBytes;
     this.additionalProperties = additionalProperties;
@@ -44,6 +48,11 @@ public final class SearchSection {
   @JsonProperty("queries")
   public Optional<QueryCounts> getQueries() {
     return queries;
+  }
+
+  @JsonProperty("publicQueries")
+  public Optional<QueryCounts> getPublicQueries() {
+    return publicQueries;
   }
 
   @JsonProperty("ingest")
@@ -68,12 +77,12 @@ public final class SearchSection {
   }
 
   private boolean equalTo(SearchSection other) {
-    return queries.equals(other.queries) && ingest.equals(other.ingest) && indexStorageBytes.equals(other.indexStorageBytes);
+    return queries.equals(other.queries) && publicQueries.equals(other.publicQueries) && ingest.equals(other.ingest) && indexStorageBytes.equals(other.indexStorageBytes);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.queries, this.ingest, this.indexStorageBytes);
+    return Objects.hash(this.queries, this.publicQueries, this.ingest, this.indexStorageBytes);
   }
 
   @java.lang.Override
@@ -91,11 +100,12 @@ public final class SearchSection {
   public static final class Builder {
     private Optional<QueryCounts> queries = Optional.empty();
 
+    private Optional<QueryCounts> publicQueries = Optional.empty();
+
     private Optional<IngestCounts> ingest = Optional.empty();
 
     private Optional<StorageBytesSearch> indexStorageBytes = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -103,6 +113,7 @@ public final class SearchSection {
 
     public Builder from(SearchSection other) {
       queries(other.getQueries());
+      publicQueries(other.getPublicQueries());
       ingest(other.getIngest());
       indexStorageBytes(other.getIndexStorageBytes());
       return this;
@@ -119,6 +130,20 @@ public final class SearchSection {
 
     public Builder queries(QueryCounts queries) {
       this.queries = Optional.ofNullable(queries);
+      return this;
+    }
+
+    @JsonSetter(
+        value = "publicQueries",
+        nulls = Nulls.SKIP
+    )
+    public Builder publicQueries(Optional<QueryCounts> publicQueries) {
+      this.publicQueries = publicQueries;
+      return this;
+    }
+
+    public Builder publicQueries(QueryCounts publicQueries) {
+      this.publicQueries = Optional.ofNullable(publicQueries);
       return this;
     }
 
@@ -151,7 +176,15 @@ public final class SearchSection {
     }
 
     public SearchSection build() {
-      return new SearchSection(queries, ingest, indexStorageBytes, additionalProperties);
+      return new SearchSection(queries, publicQueries, ingest, indexStorageBytes, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("queries") || key.equalsIgnoreCase("publicQueries") || key.equalsIgnoreCase("ingest") || key.equalsIgnoreCase("indexStorageBytes")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

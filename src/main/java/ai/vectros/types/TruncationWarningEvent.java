@@ -34,12 +34,12 @@ public final class TruncationWarningEvent {
 
   private final int noContentCount;
 
-  private final TruncationWarningEventReason reason;
+  private final String reason;
 
   private final Map<String, Object> additionalProperties;
 
   private TruncationWarningEvent(TruncationWarningEventEvent event, int resultsRequested,
-      int resultsUsed, int truncatedCount, int noContentCount, TruncationWarningEventReason reason,
+      int resultsUsed, int truncatedCount, int noContentCount, String reason,
       Map<String, Object> additionalProperties) {
     this.event = event;
     this.resultsRequested = resultsRequested;
@@ -94,7 +94,7 @@ public final class TruncationWarningEvent {
    * @return A single human-readable summary of why results were dropped: <code>context_window_budget</code> (only the budget reason applied), <code>no_groundable_content</code> (only the no-content reason applied), or <code>context_window_budget_and_no_content</code> (both applied). A caller wanting exact attribution should read <code>truncatedCount</code>/<code>noContentCount</code> directly rather than parse this field.
    */
   @JsonProperty("reason")
-  public TruncationWarningEventReason getReason() {
+  public String getReason() {
     return reason;
   }
 
@@ -168,7 +168,7 @@ public final class TruncationWarningEvent {
     /**
      * <p>A single human-readable summary of why results were dropped: <code>context_window_budget</code> (only the budget reason applied), <code>no_groundable_content</code> (only the no-content reason applied), or <code>context_window_budget_and_no_content</code> (both applied). A caller wanting exact attribution should read <code>truncatedCount</code>/<code>noContentCount</code> directly rather than parse this field.</p>
      */
-    _FinalStage reason(@NotNull TruncationWarningEventReason reason);
+    _FinalStage reason(@NotNull String reason);
   }
 
   public interface _FinalStage {
@@ -193,9 +193,8 @@ public final class TruncationWarningEvent {
 
     private int noContentCount;
 
-    private TruncationWarningEventReason reason;
+    private String reason;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -214,7 +213,6 @@ public final class TruncationWarningEvent {
 
     /**
      * <p>Backward-compatible alias of <code>type</code>. Always <code>truncation_warning</code>.</p>
-     * <p>Backward-compatible alias of <code>type</code>. Always <code>truncation_warning</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -225,7 +223,6 @@ public final class TruncationWarningEvent {
     }
 
     /**
-     * <p>The number of results retrieved before any were dropped.</p>
      * <p>The number of results retrieved before any were dropped.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -238,7 +235,6 @@ public final class TruncationWarningEvent {
 
     /**
      * <p>The number of results actually included in the prompt — <code>resultsRequested</code> minus <code>truncatedCount</code> minus <code>noContentCount</code>.</p>
-     * <p>The number of results actually included in the prompt — <code>resultsRequested</code> minus <code>truncatedCount</code> minus <code>noContentCount</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -249,7 +245,6 @@ public final class TruncationWarningEvent {
     }
 
     /**
-     * <p>How many of the dropped results were cut for context-window budget reasons (lower-scoring overflow). 0 if none were.</p>
      * <p>How many of the dropped results were cut for context-window budget reasons (lower-scoring overflow). 0 if none were.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -262,7 +257,6 @@ public final class TruncationWarningEvent {
 
     /**
      * <p>How many of the dropped results had no groundable text to include at all, independent of budget. 0 if none were.</p>
-     * <p>How many of the dropped results had no groundable text to include at all, independent of budget. 0 if none were.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -274,12 +268,11 @@ public final class TruncationWarningEvent {
 
     /**
      * <p>A single human-readable summary of why results were dropped: <code>context_window_budget</code> (only the budget reason applied), <code>no_groundable_content</code> (only the no-content reason applied), or <code>context_window_budget_and_no_content</code> (both applied). A caller wanting exact attribution should read <code>truncatedCount</code>/<code>noContentCount</code> directly rather than parse this field.</p>
-     * <p>A single human-readable summary of why results were dropped: <code>context_window_budget</code> (only the budget reason applied), <code>no_groundable_content</code> (only the no-content reason applied), or <code>context_window_budget_and_no_content</code> (both applied). A caller wanting exact attribution should read <code>truncatedCount</code>/<code>noContentCount</code> directly rather than parse this field.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
     @JsonSetter("reason")
-    public _FinalStage reason(@NotNull TruncationWarningEventReason reason) {
+    public _FinalStage reason(@NotNull String reason) {
       this.reason = Objects.requireNonNull(reason, "reason must not be null");
       return this;
     }
@@ -287,6 +280,14 @@ public final class TruncationWarningEvent {
     @java.lang.Override
     public TruncationWarningEvent build() {
       return new TruncationWarningEvent(event, resultsRequested, resultsUsed, truncatedCount, noContentCount, reason, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("event") || key.equalsIgnoreCase("resultsRequested") || key.equalsIgnoreCase("resultsUsed") || key.equalsIgnoreCase("truncatedCount") || key.equalsIgnoreCase("noContentCount") || key.equalsIgnoreCase("reason")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

@@ -14,7 +14,7 @@ import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.lang.Boolean;
-import java.lang.Long;
+import java.lang.Integer;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -39,13 +39,14 @@ public final class ListTriggerFailuresRequest {
 
   private final Optional<String> startFrom;
 
-  private final Optional<Long> limit;
+  private final Optional<Integer> limit;
 
   private final Map<String, Object> additionalProperties;
 
   private ListTriggerFailuresRequest(Optional<String> ruleId, Optional<String> category,
       Optional<Boolean> retryable, Optional<String> from, Optional<String> to,
-      Optional<String> startFrom, Optional<Long> limit, Map<String, Object> additionalProperties) {
+      Optional<String> startFrom, Optional<Integer> limit,
+      Map<String, Object> additionalProperties) {
     this.ruleId = ruleId;
     this.category = category;
     this.retryable = retryable;
@@ -108,7 +109,7 @@ public final class ListTriggerFailuresRequest {
    * @return Maximum number of failures to return per page. Must be between 1 and 100; defaults to 20.
    */
   @JsonProperty("limit")
-  public Optional<Long> getLimit() {
+  public Optional<Integer> getLimit() {
     return limit;
   }
 
@@ -157,9 +158,8 @@ public final class ListTriggerFailuresRequest {
 
     private Optional<String> startFrom = Optional.empty();
 
-    private Optional<Long> limit = Optional.empty();
+    private Optional<Integer> limit = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -285,18 +285,26 @@ public final class ListTriggerFailuresRequest {
         value = "limit",
         nulls = Nulls.SKIP
     )
-    public Builder limit(Optional<Long> limit) {
+    public Builder limit(Optional<Integer> limit) {
       this.limit = limit;
       return this;
     }
 
-    public Builder limit(Long limit) {
+    public Builder limit(Integer limit) {
       this.limit = Optional.ofNullable(limit);
       return this;
     }
 
     public ListTriggerFailuresRequest build() {
       return new ListTriggerFailuresRequest(ruleId, category, retryable, from, to, startFrom, limit, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("ruleId") || key.equalsIgnoreCase("category") || key.equalsIgnoreCase("retryable") || key.equalsIgnoreCase("from") || key.equalsIgnoreCase("to") || key.equalsIgnoreCase("startFrom") || key.equalsIgnoreCase("limit")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

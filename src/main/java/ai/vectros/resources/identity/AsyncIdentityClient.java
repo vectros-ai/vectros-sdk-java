@@ -6,6 +6,7 @@ package ai.vectros.resources.identity;
 
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.VectrosApiHttpResponse;
 import ai.vectros.resources.identity.requests.CreateEntityRequest;
 import ai.vectros.resources.identity.requests.CreateUserRequest;
 import ai.vectros.resources.identity.requests.DeleteEntityRequest;
@@ -62,7 +63,14 @@ public class AsyncIdentityClient {
    * Returns a paginated list of entities in a namespace. Filter by <code>userId</code> (entities owned by a user), by <code>externalId</code> (exact lookup by your own identifier), or by <code>scope</code> (<code>scope=&lt;namespace&gt;:&lt;value&gt;</code> — entities that have that value as a parent, e.g. <code>scope=org:6ba7...</code>). Naming this namespace's own name in <code>scope</code> resolves the entity itself (<code>scope=team:6ba7...</code> on <code>/v1/entities/team</code> returns that team), since an entity is always in its own scope. <code>userId</code> and <code>scope</code> can be combined to narrow on both dimensions at once; <code>externalId</code> identifies a single entity and cannot be combined with either. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
    */
   public CompletableFuture<EntityPage> listEntities(String namespace) {
-    return this.rawClient.listEntities(namespace).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityPage>> rawFuture = this.rawClient.listEntities(namespace);
+    CompletableFuture<EntityPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -70,14 +78,28 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityPage> listEntities(String namespace,
       RequestOptions requestOptions) {
-    return this.rawClient.listEntities(namespace, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityPage>> rawFuture = this.rawClient.listEntities(namespace, requestOptions);
+    CompletableFuture<EntityPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of entities in a namespace. Filter by <code>userId</code> (entities owned by a user), by <code>externalId</code> (exact lookup by your own identifier), or by <code>scope</code> (<code>scope=&lt;namespace&gt;:&lt;value&gt;</code> — entities that have that value as a parent, e.g. <code>scope=org:6ba7...</code>). Naming this namespace's own name in <code>scope</code> resolves the entity itself (<code>scope=team:6ba7...</code> on <code>/v1/entities/team</code> returns that team), since an entity is always in its own scope. <code>userId</code> and <code>scope</code> can be combined to narrow on both dimensions at once; <code>externalId</code> identifies a single entity and cannot be combined with either. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
    */
   public CompletableFuture<EntityPage> listEntities(String namespace, ListEntitiesRequest request) {
-    return this.rawClient.listEntities(namespace, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityPage>> rawFuture = this.rawClient.listEntities(namespace, request);
+    CompletableFuture<EntityPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -85,14 +107,28 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityPage> listEntities(String namespace, ListEntitiesRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.listEntities(namespace, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityPage>> rawFuture = this.rawClient.listEntities(namespace, request, requestOptions);
+    CompletableFuture<EntityPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Creates a new entity in the given namespace. This call is idempotent on <code>externalId</code> within the namespace: if an entity with the same <code>externalId</code> already exists, the existing record is returned instead of creating a duplicate (<code>created: false</code>, HTTP 200). To overwrite an existing entity's content instead of returning it unchanged, set <code>?upsert=true</code> (also requires the <code>entities:u:&lt;namespace&gt;</code> scope). The namespace must be entity-backed (<code>org</code>/<code>client</code>, or registered via <code>POST /v1/namespaces</code>). Requires the <code>entities:c:&lt;namespace&gt;</code> scope to create. Being returned the existing entity on a collision is a read of that entity's data and additionally requires the <code>entities:r:&lt;namespace&gt;</code> scope — a credential holding <code>entities:c:&lt;namespace&gt;</code> alone receives a <code>400</code> (&quot;already in use&quot;) on collision instead of the entity.
    */
   public CompletableFuture<EntityResponse> createEntity(String namespace, EntityRequest body) {
-    return this.rawClient.createEntity(namespace, body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityResponse>> rawFuture = this.rawClient.createEntity(namespace, body);
+    CompletableFuture<EntityResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -100,7 +136,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityResponse> createEntity(String namespace, EntityRequest body,
       RequestOptions requestOptions) {
-    return this.rawClient.createEntity(namespace, body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityResponse>> rawFuture = this.rawClient.createEntity(namespace, body, requestOptions);
+    CompletableFuture<EntityResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -108,7 +151,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityResponse> createEntity(String namespace,
       CreateEntityRequest request) {
-    return this.rawClient.createEntity(namespace, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityResponse>> rawFuture = this.rawClient.createEntity(namespace, request);
+    CompletableFuture<EntityResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -116,14 +166,28 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityResponse> createEntity(String namespace,
       CreateEntityRequest request, RequestOptions requestOptions) {
-    return this.rawClient.createEntity(namespace, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityResponse>> rawFuture = this.rawClient.createEntity(namespace, request, requestOptions);
+    CompletableFuture<EntityResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single entity by its namespace and Vectros-assigned ID. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
    */
   public CompletableFuture<EntityResponse> getEntity(String namespace, String id) {
-    return this.rawClient.getEntity(namespace, id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityResponse>> rawFuture = this.rawClient.getEntity(namespace, id);
+    CompletableFuture<EntityResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -131,7 +195,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityResponse> getEntity(String namespace, String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getEntity(namespace, id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityResponse>> rawFuture = this.rawClient.getEntity(namespace, id, requestOptions);
+    CompletableFuture<EntityResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -139,7 +210,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityResponse> getEntity(String namespace, String id,
       GetEntityRequest request) {
-    return this.rawClient.getEntity(namespace, id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityResponse>> rawFuture = this.rawClient.getEntity(namespace, id, request);
+    CompletableFuture<EntityResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -147,7 +225,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityResponse> getEntity(String namespace, String id,
       GetEntityRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getEntity(namespace, id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityResponse>> rawFuture = this.rawClient.getEntity(namespace, id, request, requestOptions);
+    CompletableFuture<EntityResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -155,7 +240,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityResponse> updateEntity(String namespace, String id,
       EntityRequest body) {
-    return this.rawClient.updateEntity(namespace, id, body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityResponse>> rawFuture = this.rawClient.updateEntity(namespace, id, body);
+    CompletableFuture<EntityResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -163,7 +255,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityResponse> updateEntity(String namespace, String id,
       EntityRequest body, RequestOptions requestOptions) {
-    return this.rawClient.updateEntity(namespace, id, body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityResponse>> rawFuture = this.rawClient.updateEntity(namespace, id, body, requestOptions);
+    CompletableFuture<EntityResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -171,7 +270,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityResponse> updateEntity(String namespace, String id,
       UpdateEntityRequest request) {
-    return this.rawClient.updateEntity(namespace, id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityResponse>> rawFuture = this.rawClient.updateEntity(namespace, id, request);
+    CompletableFuture<EntityResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -179,14 +285,28 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityResponse> updateEntity(String namespace, String id,
       UpdateEntityRequest request, RequestOptions requestOptions) {
-    return this.rawClient.updateEntity(namespace, id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityResponse>> rawFuture = this.rawClient.updateEntity(namespace, id, request, requestOptions);
+    CompletableFuture<EntityResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Permanently deletes an entity. This action cannot be undone. Requires the <code>entities:d:&lt;namespace&gt;</code> scope.
    */
   public CompletableFuture<Void> deleteEntity(String namespace, String id) {
-    return this.rawClient.deleteEntity(namespace, id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteEntity(namespace, id);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -194,7 +314,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<Void> deleteEntity(String namespace, String id,
       RequestOptions requestOptions) {
-    return this.rawClient.deleteEntity(namespace, id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteEntity(namespace, id, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -202,7 +329,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<Void> deleteEntity(String namespace, String id,
       DeleteEntityRequest request) {
-    return this.rawClient.deleteEntity(namespace, id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteEntity(namespace, id, request);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -210,7 +344,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<Void> deleteEntity(String namespace, String id,
       DeleteEntityRequest request, RequestOptions requestOptions) {
-    return this.rawClient.deleteEntity(namespace, id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteEntity(namespace, id, request, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -218,7 +359,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityPage> lookupEntities(String namespace,
       IdentityLookupRequest body) {
-    return this.rawClient.lookupEntities(namespace, body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityPage>> rawFuture = this.rawClient.lookupEntities(namespace, body);
+    CompletableFuture<EntityPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -226,7 +374,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityPage> lookupEntities(String namespace, IdentityLookupRequest body,
       RequestOptions requestOptions) {
-    return this.rawClient.lookupEntities(namespace, body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityPage>> rawFuture = this.rawClient.lookupEntities(namespace, body, requestOptions);
+    CompletableFuture<EntityPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -234,7 +389,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityPage> lookupEntities(String namespace,
       LookupEntitiesRequest request) {
-    return this.rawClient.lookupEntities(namespace, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityPage>> rawFuture = this.rawClient.lookupEntities(namespace, request);
+    CompletableFuture<EntityPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -242,45 +404,87 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<EntityPage> lookupEntities(String namespace,
       LookupEntitiesRequest request, RequestOptions requestOptions) {
-    return this.rawClient.lookupEntities(namespace, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<EntityPage>> rawFuture = this.rawClient.lookupEntities(namespace, request, requestOptions);
+    CompletableFuture<EntityPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
+   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
    */
   public CompletableFuture<ModelDataVersionPage> getEntityVersions(String namespace, String id) {
-    return this.rawClient.getEntityVersions(namespace, id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getEntityVersions(namespace, id);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
+   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
    */
   public CompletableFuture<ModelDataVersionPage> getEntityVersions(String namespace, String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getEntityVersions(namespace, id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getEntityVersions(namespace, id, requestOptions);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
+   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
    */
   public CompletableFuture<ModelDataVersionPage> getEntityVersions(String namespace, String id,
       GetEntityVersionsRequest request) {
-    return this.rawClient.getEntityVersions(namespace, id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getEntityVersions(namespace, id, request);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope.
+   * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
    */
   public CompletableFuture<ModelDataVersionPage> getEntityVersions(String namespace, String id,
       GetEntityVersionsRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getEntityVersions(namespace, id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getEntityVersions(namespace, id, request, requestOptions);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single scope-namespace registration by name.
    */
   public CompletableFuture<NamespaceResponse> getNamespace(String namespace) {
-    return this.rawClient.getNamespace(namespace).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespaceResponse>> rawFuture = this.rawClient.getNamespace(namespace);
+    CompletableFuture<NamespaceResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -288,7 +492,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<NamespaceResponse> getNamespace(String namespace,
       RequestOptions requestOptions) {
-    return this.rawClient.getNamespace(namespace, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespaceResponse>> rawFuture = this.rawClient.getNamespace(namespace, requestOptions);
+    CompletableFuture<NamespaceResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -296,7 +507,14 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<NamespaceResponse> getNamespace(String namespace,
       GetNamespaceRequest request) {
-    return this.rawClient.getNamespace(namespace, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespaceResponse>> rawFuture = this.rawClient.getNamespace(namespace, request);
+    CompletableFuture<NamespaceResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -304,89 +522,173 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<NamespaceResponse> getNamespace(String namespace,
       GetNamespaceRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getNamespace(namespace, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespaceResponse>> rawFuture = this.rawClient.getNamespace(namespace, request, requestOptions);
+    CompletableFuture<NamespaceResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace — there is no reserved-built-in exception.
+   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key, with one exception: a CLI bootstrap credential may add membership levels. Besides <code>namespace</code>, it may send only <code>membershipLevels</code>, on a namespace that already declares levels, keeping every existing level spelled exactly as it is; a list that adds nothing changes nothing. It cannot add back a level that a root API key removed. On a tenant-wide namespace this is allowed only when its membership records are kept in the credential's own app context. Removing or renaming a level, or changing any other field, needs a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace, with no reserved-built-in exception.
    */
   public CompletableFuture<NamespaceResponse> updateNamespace(String namespace,
       NamespaceRequest body) {
-    return this.rawClient.updateNamespace(namespace, body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespaceResponse>> rawFuture = this.rawClient.updateNamespace(namespace, body);
+    CompletableFuture<NamespaceResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace — there is no reserved-built-in exception.
+   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key, with one exception: a CLI bootstrap credential may add membership levels. Besides <code>namespace</code>, it may send only <code>membershipLevels</code>, on a namespace that already declares levels, keeping every existing level spelled exactly as it is; a list that adds nothing changes nothing. It cannot add back a level that a root API key removed. On a tenant-wide namespace this is allowed only when its membership records are kept in the credential's own app context. Removing or renaming a level, or changing any other field, needs a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace, with no reserved-built-in exception.
    */
   public CompletableFuture<NamespaceResponse> updateNamespace(String namespace,
       NamespaceRequest body, RequestOptions requestOptions) {
-    return this.rawClient.updateNamespace(namespace, body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespaceResponse>> rawFuture = this.rawClient.updateNamespace(namespace, body, requestOptions);
+    CompletableFuture<NamespaceResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace — there is no reserved-built-in exception.
+   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key, with one exception: a CLI bootstrap credential may add membership levels. Besides <code>namespace</code>, it may send only <code>membershipLevels</code>, on a namespace that already declares levels, keeping every existing level spelled exactly as it is; a list that adds nothing changes nothing. It cannot add back a level that a root API key removed. On a tenant-wide namespace this is allowed only when its membership records are kept in the credential's own app context. Removing or renaming a level, or changing any other field, needs a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace, with no reserved-built-in exception.
    */
   public CompletableFuture<NamespaceResponse> updateNamespace(String namespace,
       UpdateNamespaceRequest request) {
-    return this.rawClient.updateNamespace(namespace, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespaceResponse>> rawFuture = this.rawClient.updateNamespace(namespace, request);
+    CompletableFuture<NamespaceResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace — there is no reserved-built-in exception.
+   * Updates the mutable fields of a registered namespace: <code>entityBacked</code>, <code>defaultSchemaId</code>, <code>specificityRank</code>, and its membership declaration (<code>membershipRecordType</code>, <code>membershipTargetField</code>, <code>membershipContextId</code>, <code>membershipLevelField</code>, <code>membershipLevels</code>). A field absent from the request is left unchanged. Validation runs on the resulting declaration, so a request that supplies only <code>membershipLevels</code> is accepted when the registration already declares the other membership fields, and one that would leave <code>membershipRecordType</code> or <code>membershipTargetField</code> set without the other, or, on a tenant-wide namespace, any of <code>membershipRecordType</code>, <code>membershipTargetField</code> and <code>membershipContextId</code> set without all three, is refused. The namespace name and its <code>contextId</code> (which row is selected) are both immutable. Requires a root API key, with one exception: a CLI bootstrap credential may add membership levels. Besides <code>namespace</code>, it may send only <code>membershipLevels</code>, on a namespace that already declares levels, keeping every existing level spelled exactly as it is; a list that adds nothing changes nothing. It cannot add back a level that a root API key removed. On a tenant-wide namespace this is allowed only when its membership records are kept in the credential's own app context. Removing or renaming a level, or changing any other field, needs a root API key. <code>org</code> and <code>client</code> are updatable like any other namespace, with no reserved-built-in exception.
    */
   public CompletableFuture<NamespaceResponse> updateNamespace(String namespace,
       UpdateNamespaceRequest request, RequestOptions requestOptions) {
-    return this.rawClient.updateNamespace(namespace, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespaceResponse>> rawFuture = this.rawClient.updateNamespace(namespace, request, requestOptions);
+    CompletableFuture<NamespaceResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first; this keeps them reachable by the account-teardown and erasure sweeps.
+   * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first.
    */
   public CompletableFuture<Void> deleteNamespace(String namespace) {
-    return this.rawClient.deleteNamespace(namespace).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteNamespace(namespace);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first; this keeps them reachable by the account-teardown and erasure sweeps.
+   * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first.
    */
   public CompletableFuture<Void> deleteNamespace(String namespace, RequestOptions requestOptions) {
-    return this.rawClient.deleteNamespace(namespace, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteNamespace(namespace, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first; this keeps them reachable by the account-teardown and erasure sweeps.
+   * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first.
    */
   public CompletableFuture<Void> deleteNamespace(String namespace, DeleteNamespaceRequest request) {
-    return this.rawClient.deleteNamespace(namespace, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteNamespace(namespace, request);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first; this keeps them reachable by the account-teardown and erasure sweeps.
+   * Deletes a registered scope namespace. Requires a root API key. <code>org</code> and <code>client</code> are deletable like any other namespace — there is no reserved-built-in exception. A namespace that still has entities cannot be deleted (409) — delete its entities first.
    */
   public CompletableFuture<Void> deleteNamespace(String namespace, DeleteNamespaceRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.deleteNamespace(namespace, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteNamespace(namespace, request, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the scope namespaces registered in your account. Returns a <code>{data, nextCursor}</code> envelope.
    */
   public CompletableFuture<NamespacePage> listNamespaces() {
-    return this.rawClient.listNamespaces().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespacePage>> rawFuture = this.rawClient.listNamespaces();
+    CompletableFuture<NamespacePage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the scope namespaces registered in your account. Returns a <code>{data, nextCursor}</code> envelope.
    */
   public CompletableFuture<NamespacePage> listNamespaces(RequestOptions requestOptions) {
-    return this.rawClient.listNamespaces(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespacePage>> rawFuture = this.rawClient.listNamespaces(requestOptions);
+    CompletableFuture<NamespacePage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns the scope namespaces registered in your account. Returns a <code>{data, nextCursor}</code> envelope.
    */
   public CompletableFuture<NamespacePage> listNamespaces(ListNamespacesRequest request) {
-    return this.rawClient.listNamespaces(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespacePage>> rawFuture = this.rawClient.listNamespaces(request);
+    CompletableFuture<NamespacePage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -394,14 +696,28 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<NamespacePage> listNamespaces(ListNamespacesRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.listNamespaces(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespacePage>> rawFuture = this.rawClient.listNamespaces(request, requestOptions);
+    CompletableFuture<NamespacePage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Registers a new scope namespace and declares whether its values resolve to identity entities (<code>entityBacked</code>). Also requires <code>specificityRank</code>, an explicit, account-unique position in the specificity order used to break recordType schema-resolution ties. Requires a root API key or one of the CLI bootstrap's two provisioning capabilities — never an ordinary grantable scope. A bootstrap credential's registration is confined to its own app context UNLESS it additionally holds the tenant-wide namespace-provisioning capability and <code>contextId</code> is omitted, in which case it may register a TENANT-WIDE namespace (visible to every context). <code>org</code> and <code>client</code> are reserved names, registered the same way as any other namespace.
    */
   public CompletableFuture<NamespaceResponse> registerNamespace(NamespaceRequest body) {
-    return this.rawClient.registerNamespace(body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespaceResponse>> rawFuture = this.rawClient.registerNamespace(body);
+    CompletableFuture<NamespaceResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -409,14 +725,28 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<NamespaceResponse> registerNamespace(NamespaceRequest body,
       RequestOptions requestOptions) {
-    return this.rawClient.registerNamespace(body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespaceResponse>> rawFuture = this.rawClient.registerNamespace(body, requestOptions);
+    CompletableFuture<NamespaceResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Registers a new scope namespace and declares whether its values resolve to identity entities (<code>entityBacked</code>). Also requires <code>specificityRank</code>, an explicit, account-unique position in the specificity order used to break recordType schema-resolution ties. Requires a root API key or one of the CLI bootstrap's two provisioning capabilities — never an ordinary grantable scope. A bootstrap credential's registration is confined to its own app context UNLESS it additionally holds the tenant-wide namespace-provisioning capability and <code>contextId</code> is omitted, in which case it may register a TENANT-WIDE namespace (visible to every context). <code>org</code> and <code>client</code> are reserved names, registered the same way as any other namespace.
    */
   public CompletableFuture<NamespaceResponse> registerNamespace(RegisterNamespaceRequest request) {
-    return this.rawClient.registerNamespace(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespaceResponse>> rawFuture = this.rawClient.registerNamespace(request);
+    CompletableFuture<NamespaceResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -424,28 +754,56 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<NamespaceResponse> registerNamespace(RegisterNamespaceRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.registerNamespace(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<NamespaceResponse>> rawFuture = this.rawClient.registerNamespace(request, requestOptions);
+    CompletableFuture<NamespaceResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of the users in your account. Pass <code>externalId</code> to look up a single user by your own identifier. To filter on schema-declared lookup fields, supply <code>type</code> and <code>field</code> together with one lookup mode: <code>value</code> (exact match), <code>from</code>+<code>to</code> (range), or <code>prefix</code>. Requires the <code>users:r</code> scope. A context-confined credential only sees users who hold an access profile in the credential's own app context — others are silently absent from the page, not an error.
    */
   public CompletableFuture<UserPage> listUsers() {
-    return this.rawClient.listUsers().thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserPage>> rawFuture = this.rawClient.listUsers();
+    CompletableFuture<UserPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of the users in your account. Pass <code>externalId</code> to look up a single user by your own identifier. To filter on schema-declared lookup fields, supply <code>type</code> and <code>field</code> together with one lookup mode: <code>value</code> (exact match), <code>from</code>+<code>to</code> (range), or <code>prefix</code>. Requires the <code>users:r</code> scope. A context-confined credential only sees users who hold an access profile in the credential's own app context — others are silently absent from the page, not an error.
    */
   public CompletableFuture<UserPage> listUsers(RequestOptions requestOptions) {
-    return this.rawClient.listUsers(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserPage>> rawFuture = this.rawClient.listUsers(requestOptions);
+    CompletableFuture<UserPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Returns a paginated list of the users in your account. Pass <code>externalId</code> to look up a single user by your own identifier. To filter on schema-declared lookup fields, supply <code>type</code> and <code>field</code> together with one lookup mode: <code>value</code> (exact match), <code>from</code>+<code>to</code> (range), or <code>prefix</code>. Requires the <code>users:r</code> scope. A context-confined credential only sees users who hold an access profile in the credential's own app context — others are silently absent from the page, not an error.
    */
   public CompletableFuture<UserPage> listUsers(ListUsersRequest request) {
-    return this.rawClient.listUsers(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserPage>> rawFuture = this.rawClient.listUsers(request);
+    CompletableFuture<UserPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -453,14 +811,28 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<UserPage> listUsers(ListUsersRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.listUsers(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserPage>> rawFuture = this.rawClient.listUsers(request, requestOptions);
+    CompletableFuture<UserPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Creates a user identity in your account. The operation is idempotent on <code>externalId</code>: if a user with the same <code>externalId</code> already exists, the existing record is returned instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing user was returned) tells the two apart. To overwrite an existing user's mutable fields (email, status, payload, schema binding) instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>users:u</code> scope). Requires the <code>users:c</code> scope to create. Being returned the existing user on a collision is a read of that user's data and additionally requires the <code>users:r</code> scope — a credential holding <code>users:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the user. A context-confined credential additionally receives the collision echo (or, with <code>?upsert=true</code>, is allowed to overwrite) only when the colliding user holds an access profile in the credential's own app context — a cross-context collision otherwise gets the same uniform <code>400</code> instead of the other context's user data. One narrow exception on the plain (non-upsert) echo only: the CLI's no-code bootstrap credential can be echoed a colliding user across app contexts, needed for a blueprint to idempotently re-apply against a service principal it provisioned in a non-default context; this does not extend to <code>?upsert=true</code>.
    */
   public CompletableFuture<UserResponse> createUser(UserRequest body) {
-    return this.rawClient.createUser(body).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserResponse>> rawFuture = this.rawClient.createUser(body);
+    CompletableFuture<UserResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -468,14 +840,28 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<UserResponse> createUser(UserRequest body,
       RequestOptions requestOptions) {
-    return this.rawClient.createUser(body, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserResponse>> rawFuture = this.rawClient.createUser(body, requestOptions);
+    CompletableFuture<UserResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Creates a user identity in your account. The operation is idempotent on <code>externalId</code>: if a user with the same <code>externalId</code> already exists, the existing record is returned instead of creating a duplicate. The response's <code>created</code> field (and the HTTP status — 201 when created, 200 when an existing user was returned) tells the two apart. To overwrite an existing user's mutable fields (email, status, payload, schema binding) instead of returning it unchanged, set <code>?upsert=true</code> (this also requires the <code>users:u</code> scope). Requires the <code>users:c</code> scope to create. Being returned the existing user on a collision is a read of that user's data and additionally requires the <code>users:r</code> scope — a credential holding <code>users:c</code> alone receives a <code>400</code> (&quot;already exists&quot;) on collision instead of the user. A context-confined credential additionally receives the collision echo (or, with <code>?upsert=true</code>, is allowed to overwrite) only when the colliding user holds an access profile in the credential's own app context — a cross-context collision otherwise gets the same uniform <code>400</code> instead of the other context's user data. One narrow exception on the plain (non-upsert) echo only: the CLI's no-code bootstrap credential can be echoed a colliding user across app contexts, needed for a blueprint to idempotently re-apply against a service principal it provisioned in a non-default context; this does not extend to <code>?upsert=true</code>.
    */
   public CompletableFuture<UserResponse> createUser(CreateUserRequest request) {
-    return this.rawClient.createUser(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserResponse>> rawFuture = this.rawClient.createUser(request);
+    CompletableFuture<UserResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -483,28 +869,56 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<UserResponse> createUser(CreateUserRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.createUser(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserResponse>> rawFuture = this.rawClient.createUser(request, requestOptions);
+    CompletableFuture<UserResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single user by its Vectros-assigned ID. Requires the <code>users:r</code> scope.
    */
   public CompletableFuture<UserResponse> getUser(String id) {
-    return this.rawClient.getUser(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserResponse>> rawFuture = this.rawClient.getUser(id);
+    CompletableFuture<UserResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single user by its Vectros-assigned ID. Requires the <code>users:r</code> scope.
    */
   public CompletableFuture<UserResponse> getUser(String id, RequestOptions requestOptions) {
-    return this.rawClient.getUser(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserResponse>> rawFuture = this.rawClient.getUser(id, requestOptions);
+    CompletableFuture<UserResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Retrieves a single user by its Vectros-assigned ID. Requires the <code>users:r</code> scope.
    */
   public CompletableFuture<UserResponse> getUser(String id, GetUserRequest request) {
-    return this.rawClient.getUser(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserResponse>> rawFuture = this.rawClient.getUser(id, request);
+    CompletableFuture<UserResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -512,43 +926,85 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<UserResponse> getUser(String id, GetUserRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.getUser(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserResponse>> rawFuture = this.rawClient.getUser(id, request, requestOptions);
+    CompletableFuture<UserResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Updates mutable fields on an existing user (such as email, status, payload, or schema binding). The <code>type</code> field is immutable after creation, and <code>email</code> cannot be changed while an invitation to that user is still outstanding — revoke the invitation, or invite the new address instead. This endpoint also activates an invited user: a PUT that moves a PENDING user to ACTIVE and carries <code>inviteToken</code>, <code>externalSubject</code>, and <code>emailVerifiedAttestation=true</code> completes the invitation. <strong><code>externalSubject</code> set this way is NOT an authentication binding and does not enable sign-in anywhere</strong> — not the Vectros DevPortal/Admin App/web apps, and not <code>/v1/auth/token/exchange</code> either; both are granted only by the invitee authenticating themselves. A subject stored through <code>PUT /v1/users/{id}</code> does not make the person a member of your account: it is ignored for the tenant claims in sign-in tokens, the developer portal's memberships list and tenant switching, and an ownership transfer. To give such a person access, delete the user and invite them again; accepting the invitation binds the subject and counts it. If the invitee needs dev-portal/web-app access, send them the invitation link and let them accept it directly. If the invitee needs to sign in via token exchange, have them redeem <code>inviteToken</code> themselves at <code>/v1/auth/token/exchange</code> with their own credential — Vectros verifies it there and computes its own value for this field from the verified credential. The value you send here is stored exactly as-is, with no normalization, and does NOT automatically match or deduplicate against what a later token-exchange sign-in computes for the same real-world identity. Call this endpoint directly only if you run your own backend and want Vectros to record which of your own users a given account corresponds to — treat this field as informational for that purpose, not as a way to pre-authorize sign-in. Requires the <code>users:u</code> scope.
+   * Updates mutable fields on an existing user (such as email, status, payload, or schema binding). The <code>type</code> field is immutable after creation, and <code>email</code> cannot be changed while an invitation to that user is still outstanding — revoke the invitation, or invite the new address instead. This endpoint also activates an invited user: a PUT that moves a PENDING user to ACTIVE and carries <code>inviteToken</code>, <code>externalSubject</code>, and <code>emailVerifiedAttestation=true</code> completes the invitation. <strong><code>externalSubject</code> set this way is NOT an authentication binding and does not enable sign-in anywhere</strong> — not the Vectros developer portal, not any other Vectros app, and not <code>/v1/auth/token/exchange</code> either; both are granted only by the invitee authenticating themselves. A subject stored through <code>PUT /v1/users/{id}</code> does not make the person a member of your account: it is ignored for the tenant claims in sign-in tokens, the developer portal's memberships list and tenant switching, and an ownership transfer. To give such a person access, delete the user and invite them again; accepting the invitation binds the subject and counts it. If the invitee needs access to the developer portal or another Vectros app, send them the invitation link and let them accept it directly. If the invitee needs to sign in via token exchange, have them redeem <code>inviteToken</code> themselves at <code>/v1/auth/token/exchange</code> with their own credential — Vectros verifies it there and computes its own value for this field from the verified credential. The value you send here is stored exactly as-is, with no normalization, and does NOT automatically match or deduplicate against what a later token-exchange sign-in computes for the same real-world identity. Call this endpoint directly only if you run your own backend and want Vectros to record which of your own users a given account corresponds to — treat this field as informational for that purpose, not as a way to pre-authorize sign-in. Requires the <code>users:u</code> scope.
    */
   public CompletableFuture<UserResponse> updateUser(String id, UpdateUserRequest request) {
-    return this.rawClient.updateUser(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserResponse>> rawFuture = this.rawClient.updateUser(id, request);
+    CompletableFuture<UserResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Updates mutable fields on an existing user (such as email, status, payload, or schema binding). The <code>type</code> field is immutable after creation, and <code>email</code> cannot be changed while an invitation to that user is still outstanding — revoke the invitation, or invite the new address instead. This endpoint also activates an invited user: a PUT that moves a PENDING user to ACTIVE and carries <code>inviteToken</code>, <code>externalSubject</code>, and <code>emailVerifiedAttestation=true</code> completes the invitation. <strong><code>externalSubject</code> set this way is NOT an authentication binding and does not enable sign-in anywhere</strong> — not the Vectros DevPortal/Admin App/web apps, and not <code>/v1/auth/token/exchange</code> either; both are granted only by the invitee authenticating themselves. A subject stored through <code>PUT /v1/users/{id}</code> does not make the person a member of your account: it is ignored for the tenant claims in sign-in tokens, the developer portal's memberships list and tenant switching, and an ownership transfer. To give such a person access, delete the user and invite them again; accepting the invitation binds the subject and counts it. If the invitee needs dev-portal/web-app access, send them the invitation link and let them accept it directly. If the invitee needs to sign in via token exchange, have them redeem <code>inviteToken</code> themselves at <code>/v1/auth/token/exchange</code> with their own credential — Vectros verifies it there and computes its own value for this field from the verified credential. The value you send here is stored exactly as-is, with no normalization, and does NOT automatically match or deduplicate against what a later token-exchange sign-in computes for the same real-world identity. Call this endpoint directly only if you run your own backend and want Vectros to record which of your own users a given account corresponds to — treat this field as informational for that purpose, not as a way to pre-authorize sign-in. Requires the <code>users:u</code> scope.
+   * Updates mutable fields on an existing user (such as email, status, payload, or schema binding). The <code>type</code> field is immutable after creation, and <code>email</code> cannot be changed while an invitation to that user is still outstanding — revoke the invitation, or invite the new address instead. This endpoint also activates an invited user: a PUT that moves a PENDING user to ACTIVE and carries <code>inviteToken</code>, <code>externalSubject</code>, and <code>emailVerifiedAttestation=true</code> completes the invitation. <strong><code>externalSubject</code> set this way is NOT an authentication binding and does not enable sign-in anywhere</strong> — not the Vectros developer portal, not any other Vectros app, and not <code>/v1/auth/token/exchange</code> either; both are granted only by the invitee authenticating themselves. A subject stored through <code>PUT /v1/users/{id}</code> does not make the person a member of your account: it is ignored for the tenant claims in sign-in tokens, the developer portal's memberships list and tenant switching, and an ownership transfer. To give such a person access, delete the user and invite them again; accepting the invitation binds the subject and counts it. If the invitee needs access to the developer portal or another Vectros app, send them the invitation link and let them accept it directly. If the invitee needs to sign in via token exchange, have them redeem <code>inviteToken</code> themselves at <code>/v1/auth/token/exchange</code> with their own credential — Vectros verifies it there and computes its own value for this field from the verified credential. The value you send here is stored exactly as-is, with no normalization, and does NOT automatically match or deduplicate against what a later token-exchange sign-in computes for the same real-world identity. Call this endpoint directly only if you run your own backend and want Vectros to record which of your own users a given account corresponds to — treat this field as informational for that purpose, not as a way to pre-authorize sign-in. Requires the <code>users:u</code> scope.
    */
   public CompletableFuture<UserResponse> updateUser(String id, UpdateUserRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.updateUser(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserResponse>> rawFuture = this.rawClient.updateUser(id, request, requestOptions);
+    CompletableFuture<UserResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Permanently deletes a user identity. This cannot be undone. If the user is a pending invitation, the associated access profile created for that invitation is also removed. Requires the <code>users:d</code> scope. Deleting your account's last OWNER is refused (409) — an account must always retain at least one owner. Called by a context-confined credential, deletion is also refused (409) when the user holds access in an app context other than the caller's own — remove the user from the caller's own context first, or use a credential with cross-context reach.
    */
   public CompletableFuture<Void> deleteUser(String id) {
-    return this.rawClient.deleteUser(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteUser(id);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Permanently deletes a user identity. This cannot be undone. If the user is a pending invitation, the associated access profile created for that invitation is also removed. Requires the <code>users:d</code> scope. Deleting your account's last OWNER is refused (409) — an account must always retain at least one owner. Called by a context-confined credential, deletion is also refused (409) when the user holds access in an app context other than the caller's own — remove the user from the caller's own context first, or use a credential with cross-context reach.
    */
   public CompletableFuture<Void> deleteUser(String id, RequestOptions requestOptions) {
-    return this.rawClient.deleteUser(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteUser(id, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Permanently deletes a user identity. This cannot be undone. If the user is a pending invitation, the associated access profile created for that invitation is also removed. Requires the <code>users:d</code> scope. Deleting your account's last OWNER is refused (409) — an account must always retain at least one owner. Called by a context-confined credential, deletion is also refused (409) when the user holds access in an app context other than the caller's own — remove the user from the caller's own context first, or use a credential with cross-context reach.
    */
   public CompletableFuture<Void> deleteUser(String id, DeleteUserRequest request) {
-    return this.rawClient.deleteUser(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteUser(id, request);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -556,14 +1012,28 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<Void> deleteUser(String id, DeleteUserRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.deleteUser(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteUser(id, request, requestOptions);
+    CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Looks up users by a schema lookup field, with the query criteria carried in the request body rather than the URL. Use this when looking up by a sensitive (blind-indexed) field: the value is blind-indexed server-side and never appears in the URL, request logs, or proxies. The query semantics are identical to the GET /v1/users lookup, which rejects sensitive-field values and directs you here. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope. A context-confined credential only sees users who hold an access profile in the credential's own app context — others are silently absent from the page, not an error.
    */
   public CompletableFuture<UserPage> lookupUsers(IdentityLookupRequest request) {
-    return this.rawClient.lookupUsers(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserPage>> rawFuture = this.rawClient.lookupUsers(request);
+    CompletableFuture<UserPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -571,28 +1041,28 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<UserPage> lookupUsers(IdentityLookupRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.lookupUsers(request, requestOptions).thenApply(response -> response.body());
-  }
-
-  /**
-   * Answers &quot;does a user with this email hold an ACTIVE access profile in this app context&quot; — a narrow existence check, not a general lookup. <code>exists</code> is false for a member whose access to this context has been suspended, not only for a member who was never granted it. The answer is scoped to the <code>contextId</code> you supply: it does not reveal whether the email exists elsewhere in your tenant or account, only whether it belongs to an active member of the named context. Returns <code>{exists, userId, status}</code> — never the full user record — so a caller asking &quot;does X exist&quot; cannot receive that user's payload/schema binding/etc. as a side effect. Useful for resolving an email you were handed (for example, by an org-admin adding an existing member to another org) to a <code>userId</code>, without paging through the full context membership. Requires the <code>users:r</code> scope.
-   */
-  public CompletableFuture<UserExistsResponse> userExistsByEmail() {
-    return this.rawClient.userExistsByEmail().thenApply(response -> response.body());
-  }
-
-  /**
-   * Answers &quot;does a user with this email hold an ACTIVE access profile in this app context&quot; — a narrow existence check, not a general lookup. <code>exists</code> is false for a member whose access to this context has been suspended, not only for a member who was never granted it. The answer is scoped to the <code>contextId</code> you supply: it does not reveal whether the email exists elsewhere in your tenant or account, only whether it belongs to an active member of the named context. Returns <code>{exists, userId, status}</code> — never the full user record — so a caller asking &quot;does X exist&quot; cannot receive that user's payload/schema binding/etc. as a side effect. Useful for resolving an email you were handed (for example, by an org-admin adding an existing member to another org) to a <code>userId</code>, without paging through the full context membership. Requires the <code>users:r</code> scope.
-   */
-  public CompletableFuture<UserExistsResponse> userExistsByEmail(RequestOptions requestOptions) {
-    return this.rawClient.userExistsByEmail(requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserPage>> rawFuture = this.rawClient.lookupUsers(request, requestOptions);
+    CompletableFuture<UserPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
    * Answers &quot;does a user with this email hold an ACTIVE access profile in this app context&quot; — a narrow existence check, not a general lookup. <code>exists</code> is false for a member whose access to this context has been suspended, not only for a member who was never granted it. The answer is scoped to the <code>contextId</code> you supply: it does not reveal whether the email exists elsewhere in your tenant or account, only whether it belongs to an active member of the named context. Returns <code>{exists, userId, status}</code> — never the full user record — so a caller asking &quot;does X exist&quot; cannot receive that user's payload/schema binding/etc. as a side effect. Useful for resolving an email you were handed (for example, by an org-admin adding an existing member to another org) to a <code>userId</code>, without paging through the full context membership. Requires the <code>users:r</code> scope.
    */
   public CompletableFuture<UserExistsResponse> userExistsByEmail(UserExistsByEmailRequest request) {
-    return this.rawClient.userExistsByEmail(request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserExistsResponse>> rawFuture = this.rawClient.userExistsByEmail(request);
+    CompletableFuture<UserExistsResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
@@ -600,37 +1070,72 @@ public class AsyncIdentityClient {
    */
   public CompletableFuture<UserExistsResponse> userExistsByEmail(UserExistsByEmailRequest request,
       RequestOptions requestOptions) {
-    return this.rawClient.userExistsByEmail(request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<UserExistsResponse>> rawFuture = this.rawClient.userExistsByEmail(request, requestOptions);
+    CompletableFuture<UserExistsResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
    */
   public CompletableFuture<ModelDataVersionPage> getUserVersions(String id) {
-    return this.rawClient.getUserVersions(id).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getUserVersions(id);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
    */
   public CompletableFuture<ModelDataVersionPage> getUserVersions(String id,
       RequestOptions requestOptions) {
-    return this.rawClient.getUserVersions(id, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getUserVersions(id, requestOptions);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
    */
   public CompletableFuture<ModelDataVersionPage> getUserVersions(String id,
       GetUserVersionsRequest request) {
-    return this.rawClient.getUserVersions(id, request).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getUserVersions(id, request);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 
   /**
-   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+   * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
    */
   public CompletableFuture<ModelDataVersionPage> getUserVersions(String id,
       GetUserVersionsRequest request, RequestOptions requestOptions) {
-    return this.rawClient.getUserVersions(id, request, requestOptions).thenApply(response -> response.body());
+    CompletableFuture<VectrosApiHttpResponse<ModelDataVersionPage>> rawFuture = this.rawClient.getUserVersions(id, request, requestOptions);
+    CompletableFuture<ModelDataVersionPage> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
   }
 }

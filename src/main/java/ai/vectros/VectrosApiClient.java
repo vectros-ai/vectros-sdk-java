@@ -9,6 +9,7 @@ import ai.vectros.core.Suppliers;
 import ai.vectros.resources.agents.AgentsClient;
 import ai.vectros.resources.auth.AuthClient;
 import ai.vectros.resources.compliance.ComplianceClient;
+import ai.vectros.resources.connectors.ConnectorsClient;
 import ai.vectros.resources.documents.DocumentsClient;
 import ai.vectros.resources.folders.FoldersClient;
 import ai.vectros.resources.identity.IdentityClient;
@@ -19,14 +20,18 @@ import ai.vectros.resources.schemas.SchemasClient;
 import ai.vectros.resources.scripts.ScriptsClient;
 import ai.vectros.resources.search.SearchClient;
 import ai.vectros.resources.triggers.TriggersClient;
+import java.lang.AutoCloseable;
+import java.lang.Override;
 import java.util.function.Supplier;
 
-public class VectrosApiClient {
+public class VectrosApiClient implements AutoCloseable {
   protected final ClientOptions clientOptions;
 
   protected final Supplier<AuthClient> authClient;
 
   protected final Supplier<AgentsClient> agentsClient;
+
+  protected final Supplier<ConnectorsClient> connectorsClient;
 
   protected final Supplier<DocumentsClient> documentsClient;
 
@@ -54,6 +59,7 @@ public class VectrosApiClient {
     this.clientOptions = clientOptions;
     this.authClient = Suppliers.memoize(() -> new AuthClient(clientOptions));
     this.agentsClient = Suppliers.memoize(() -> new AgentsClient(clientOptions));
+    this.connectorsClient = Suppliers.memoize(() -> new ConnectorsClient(clientOptions));
     this.documentsClient = Suppliers.memoize(() -> new DocumentsClient(clientOptions));
     this.identityClient = Suppliers.memoize(() -> new IdentityClient(clientOptions));
     this.complianceClient = Suppliers.memoize(() -> new ComplianceClient(clientOptions));
@@ -73,6 +79,10 @@ public class VectrosApiClient {
 
   public AgentsClient agents() {
     return this.agentsClient.get();
+  }
+
+  public ConnectorsClient connectors() {
+    return this.connectorsClient.get();
   }
 
   public DocumentsClient documents() {
@@ -117,6 +127,16 @@ public class VectrosApiClient {
 
   public TriggersClient triggers() {
     return this.triggersClient.get();
+  }
+
+  /**
+   * Releases resources owned by this client: any WebSocket clients still connected through
+   * it are disconnected first, then the SDK-owned HTTP client is shut down. See
+   * {@code ClientOptions.close()} for what is and is not released.
+   */
+  @Override
+  public void close() {
+    this.clientOptions.close();
   }
 
   public static VectrosApiClientBuilder builder() {

@@ -28,13 +28,13 @@ import java.util.Optional;
 public final class BatchLookupResult {
   private final Optional<String> ref;
 
-  private final Optional<BatchLookupResultStatus> status;
+  private final Optional<String> status;
 
   private final Optional<List<RecordResponse>> data;
 
   private final Map<String, Object> additionalProperties;
 
-  private BatchLookupResult(Optional<String> ref, Optional<BatchLookupResultStatus> status,
+  private BatchLookupResult(Optional<String> ref, Optional<String> status,
       Optional<List<RecordResponse>> data, Map<String, Object> additionalProperties) {
     this.ref = ref;
     this.status = status;
@@ -54,7 +54,7 @@ public final class BatchLookupResult {
    * @return The outcome for this lookup. <code>resolved</code> means exactly one match; <code>not_found</code> means no match; <code>ambiguous</code> means the field is not unique and matched more than one record.
    */
   @JsonProperty("status")
-  public Optional<BatchLookupResultStatus> getStatus() {
+  public Optional<String> getStatus() {
     return status;
   }
 
@@ -101,11 +101,10 @@ public final class BatchLookupResult {
   public static final class Builder {
     private Optional<String> ref = Optional.empty();
 
-    private Optional<BatchLookupResultStatus> status = Optional.empty();
+    private Optional<String> status = Optional.empty();
 
     private Optional<List<RecordResponse>> data = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -142,12 +141,12 @@ public final class BatchLookupResult {
         value = "status",
         nulls = Nulls.SKIP
     )
-    public Builder status(Optional<BatchLookupResultStatus> status) {
+    public Builder status(Optional<String> status) {
       this.status = status;
       return this;
     }
 
-    public Builder status(BatchLookupResultStatus status) {
+    public Builder status(String status) {
       this.status = Optional.ofNullable(status);
       return this;
     }
@@ -171,6 +170,14 @@ public final class BatchLookupResult {
 
     public BatchLookupResult build() {
       return new BatchLookupResult(ref, status, data, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("ref") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("data")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

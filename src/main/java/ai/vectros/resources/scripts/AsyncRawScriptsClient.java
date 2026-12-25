@@ -4,11 +4,14 @@
 
 package ai.vectros.resources.scripts;
 
+import ai.vectros.core.BodyProperties;
 import ai.vectros.core.ClientOptions;
 import ai.vectros.core.MediaTypes;
 import ai.vectros.core.ObjectMappers;
+import ai.vectros.core.PathSegments;
 import ai.vectros.core.QueryStringMapper;
 import ai.vectros.core.RequestOptions;
+import ai.vectros.core.RetryInterceptor;
 import ai.vectros.core.VectrosApiApiException;
 import ai.vectros.core.VectrosApiException;
 import ai.vectros.core.VectrosApiHttpResponse;
@@ -24,12 +27,13 @@ import ai.vectros.errors.ServiceUnavailableError;
 import ai.vectros.errors.TooManyRequestsError;
 import ai.vectros.errors.UnprocessableEntityError;
 import ai.vectros.resources.scripts.requests.DeleteScriptRequest;
+import ai.vectros.resources.scripts.requests.GetLatestScriptRequest;
 import ai.vectros.resources.scripts.requests.GetScriptRequest;
 import ai.vectros.resources.scripts.requests.ListScriptsRequest;
 import ai.vectros.resources.scripts.requests.ScriptExecuteRequest;
 import ai.vectros.resources.scripts.requests.UpdateScriptRequest;
-import ai.vectros.resources.scripts.types.ListScriptsResponse;
 import ai.vectros.types.ScriptExecuteResponse;
+import ai.vectros.types.ScriptPage;
 import ai.vectros.types.ScriptRequest;
 import ai.vectros.types.ScriptResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -60,12 +64,12 @@ public class AsyncRawScriptsClient {
   }
 
   /**
-   * Runs a script you previously pushed to <code>POST /v1/scripts</code>, under your own credential, and returns what it returned. Every write the script makes is buffered and committed as ONE transaction after the script finishes: either all of them land or none do, and the response is sent only after they have committed — so everything in <code>result</code> is committed state or the script's own computation over it. On any failure the body is the standard error envelope and nothing the script staged is committed: its rows are written only when the transaction commits, and a document body or a large payload is DECIDED at that point and WRITTEN to storage only after the commit, so an aborted execution leaves nothing behind. The one residual sits after a successful commit, outside this response: if storing a body fails then, the row exists and the body may not — so a <code>200</code> guarantees the rows, and a document's text should be read before it is relied on. Because the writes are one transaction, an entity's <code>externalId</code> cannot be freed (by a delete or by changing it) and given to another entity in the same run; the run fails with a <code>400</code> saying so. Free it in one run and reuse it in the next.
+   * Runs a script you previously pushed to <code>POST /v1/scripts</code>, under your own credential, and returns what it returned. Every write the script makes is buffered and committed as ONE transaction after the script finishes: either all of them land or none do, and the response is sent only after they have committed — so everything in <code>result</code> is committed state or the script's own computation over it. On any failure the body is the standard error envelope and, except for <code>EXECUTION_OUTCOME_UNKNOWN</code>, nothing the script staged is committed: its rows are written only when the transaction commits, and a document body or a large payload is DECIDED at that point and WRITTEN to storage only after the commit, so an aborted execution leaves nothing behind. The one residual sits after a successful commit, outside this response: if storing a body fails then, the row exists and the body may not — so a <code>200</code> guarantees the rows, and a document's text should be read before it is relied on. Because the writes are one transaction, an entity's <code>externalId</code> cannot be freed (by a delete or by changing it) and given to another entity in the same run; the run fails with a <code>400</code> saying so. Free it in one run and reuse it in the next.
    * <p><strong>Permission.</strong> Requires the <code>scripts:x</code> scope — the permission to <em>execute</em> — separate from the <code>scripts:c</code> permission to push scripts. Bare <code>scripts:x</code> grants every script in the context; <code>scripts:x:&lt;name&gt;</code> grants exactly that script name, every version of it. Execution discloses no source, so <code>scripts:r</code> is not needed. Inside the script, every read and write is enforced by your credential's data scopes exactly as the equivalent REST call would be — <code>scripts:x</code> alone can read and write nothing.</p>
    * <p><strong>Input.</strong> Your script sees <code>input.event</code> (the literal <code>&quot;execute&quot;</code>), <code>input.userId</code> (your credential's user id, or null), and <code>input.params</code> (the <code>input</code> object you sent, verbatim). That is the same <code>input</code> grammar a trigger rule uses, so one script can serve both by branching on <code>input.event</code>. When the script version declares an <code>inputSchema</code>, your <code>input</code> is checked against it before anything runs (a <code>400</code> naming every problem, the same words a script tool's call gets) and an optional member sent as null is removed; a version without one gets <code>params</code> unvalidated, and a script that needs a shape checks for it and throws. The script's <code>declaredInputContract</code> is documentation for readers and is not enforced.</p>
-   * <p><strong>Budget.</strong> Seconds of useful work: the script has 15 s of wall clock (never more than 16) and a bounded number of statements and host calls; a runaway script is stopped early with <code>RESOURCE_LIMIT_EXCEEDED</code>. The transaction is bounded by the number of underlying storage rows it writes — 100 rows after merging — rather than by the number of entities: creating a folder costs 4 rows; creating a plain text document or a record costs 1 row plus one per range-indexed lookup field plus one per <code>reference</code> field, plus one for an <code>externalId</code> and one per value of a <code>unique</code> lookup field. So &quot;create a folder and file N documents&quot; holds up to 96 plain documents, 48 with one range field or one reference, 32 with both, and 48 plain documents that each carry an <code>externalId</code>; if a script exceeds the limit the error says so (<code>WRITE_BUFFER_CAP_EXCEEDED</code>, with <code>total</code> and <code>limit</code>) and nothing is committed. This request takes the write-path limits (burst, credit ceiling, principal quota) once, before the script runs — there is no free-read allowance here, so an account over its credit ceiling is refused even for a read-only script. Reads the script performs are metered as reads, writes as writes, and execution time beyond what those operations include is charged as script execution time (see <code>GET /v1/usage</code>).</p>
+   * <p><strong>Budget.</strong> Seconds of useful work: the script has up to 25 s of wall clock and a bounded number of statements and host calls; a runaway script is stopped early with <code>RESOURCE_LIMIT_EXCEEDED</code>. The transaction is bounded by the number of underlying storage rows it writes — 100 rows after merging — rather than by the number of entities: creating a folder costs 4 rows; creating a plain text document or a record costs 1 row plus one per range-indexed lookup field and per lookup past the first 7 (<code>allowOverflow</code>), plus one for an <code>externalId</code> and one per value of a <code>unique</code> lookup field. So &quot;create a folder and file N documents&quot; holds up to 96 plain documents, 48 with one range field, 32 with two, and 48 plain documents that each carry an <code>externalId</code>; if a script exceeds the limit the error says so (<code>WRITE_BUFFER_CAP_EXCEEDED</code>, with <code>total</code> and <code>limit</code>) and nothing is committed. This request takes the write-path limits (burst, credit ceiling, principal quota) once, before the script runs — there is no free-read allowance here, so an account over its credit ceiling is refused even for a read-only script. Reads the script performs are metered as reads, writes as writes, and execution time beyond what those operations include is charged as script execution time (see <code>GET /v1/usage</code>).</p>
    * <p><strong>Reads inside the script.</strong> A <code>get</code> sees the script's own staged writes. A list, query or lookup never shows a row the script has deleted, shows a row it re-saved with the updated content, and does not show a row it created — you hold that row's id from <code>create()</code>. A <code>get</code>, list, query or lookup can trail a write another request just committed by a moment, unless it is a <code>records.get(id, { consistent: true })</code>; an <code>update</code> reads the item it changes with a consistent read (or this execution's own pending write to it).</p>
-   * <p><strong>Retries.</strong> Send an optional <code>Idempotency-Key</code> header (1–128 characters of letters, digits, <code>.</code>, <code>_</code>, <code>:</code> or <code>-</code>) to make a retry safe: a request repeated under the same key within 24 hours receives the same response as the first attempt without executing again — when that first attempt SUCCEEDED (a duplicate still in flight is refused with <code>409 IDEMPOTENCY_IN_PROGRESS</code>; the same key on a different request is refused with <code>422 IDEMPOTENCY_KEY_REUSED</code>). A first attempt that FAILED with any other status is not remembered: the same key is free to try again, so a retry after a <code>400</code> or a <code>429</code> executes. If an execution's outcome cannot be determined — the script did not finish inside the budget while its writes may have committed — the response is <code>500 EXECUTION_OUTCOME_UNKNOWN</code> carrying <code>execution.id</code>, and a keyed retry receives that same answer: inspect what the script would have written, then use a NEW key for a new attempt. When a key is present the serialised <code>result</code> is capped at 16 KB instead of 256 KB. Without a key, a lost response cannot be distinguished from a failed one; re-read before retrying.</p>
+   * <p><strong>Retries.</strong> Send an optional <code>Idempotency-Key</code> header (1–128 characters of letters, digits, <code>.</code>, <code>_</code>, <code>:</code> or <code>-</code>) to make a retry safe: a request repeated under the same key within 24 hours receives the same response as the first attempt without executing again — when that first attempt SUCCEEDED (a duplicate still in flight is refused with <code>409 IDEMPOTENCY_IN_PROGRESS</code>; the same key on a different request is refused with <code>422 IDEMPOTENCY_KEY_REUSED</code>). A first attempt that FAILED with any other status is not remembered: the same key is free to try again, so a retry after a <code>400</code> or a <code>429</code> executes. In the rare case the platform cannot record the response (a fault on our side right after the execution), a retry executes again. If an execution's outcome cannot be determined — the script did not finish inside the budget, or a fault occurred during or after the commit, while its writes may have committed — the response is <code>500 EXECUTION_OUTCOME_UNKNOWN</code> carrying <code>execution.id</code>, and a keyed retry receives that same answer: inspect what the script would have written, then use a NEW key for a new attempt. When a key is present the serialised <code>result</code> is capped at 16 KB instead of 256 KB. Without a key, a lost response cannot be distinguished from a failed one; re-read before retrying.</p>
    */
   public CompletableFuture<VectrosApiHttpResponse<ScriptExecuteResponse>> executeScript(
       ScriptExecuteRequest request) {
@@ -73,12 +77,12 @@ public class AsyncRawScriptsClient {
   }
 
   /**
-   * Runs a script you previously pushed to <code>POST /v1/scripts</code>, under your own credential, and returns what it returned. Every write the script makes is buffered and committed as ONE transaction after the script finishes: either all of them land or none do, and the response is sent only after they have committed — so everything in <code>result</code> is committed state or the script's own computation over it. On any failure the body is the standard error envelope and nothing the script staged is committed: its rows are written only when the transaction commits, and a document body or a large payload is DECIDED at that point and WRITTEN to storage only after the commit, so an aborted execution leaves nothing behind. The one residual sits after a successful commit, outside this response: if storing a body fails then, the row exists and the body may not — so a <code>200</code> guarantees the rows, and a document's text should be read before it is relied on. Because the writes are one transaction, an entity's <code>externalId</code> cannot be freed (by a delete or by changing it) and given to another entity in the same run; the run fails with a <code>400</code> saying so. Free it in one run and reuse it in the next.
+   * Runs a script you previously pushed to <code>POST /v1/scripts</code>, under your own credential, and returns what it returned. Every write the script makes is buffered and committed as ONE transaction after the script finishes: either all of them land or none do, and the response is sent only after they have committed — so everything in <code>result</code> is committed state or the script's own computation over it. On any failure the body is the standard error envelope and, except for <code>EXECUTION_OUTCOME_UNKNOWN</code>, nothing the script staged is committed: its rows are written only when the transaction commits, and a document body or a large payload is DECIDED at that point and WRITTEN to storage only after the commit, so an aborted execution leaves nothing behind. The one residual sits after a successful commit, outside this response: if storing a body fails then, the row exists and the body may not — so a <code>200</code> guarantees the rows, and a document's text should be read before it is relied on. Because the writes are one transaction, an entity's <code>externalId</code> cannot be freed (by a delete or by changing it) and given to another entity in the same run; the run fails with a <code>400</code> saying so. Free it in one run and reuse it in the next.
    * <p><strong>Permission.</strong> Requires the <code>scripts:x</code> scope — the permission to <em>execute</em> — separate from the <code>scripts:c</code> permission to push scripts. Bare <code>scripts:x</code> grants every script in the context; <code>scripts:x:&lt;name&gt;</code> grants exactly that script name, every version of it. Execution discloses no source, so <code>scripts:r</code> is not needed. Inside the script, every read and write is enforced by your credential's data scopes exactly as the equivalent REST call would be — <code>scripts:x</code> alone can read and write nothing.</p>
    * <p><strong>Input.</strong> Your script sees <code>input.event</code> (the literal <code>&quot;execute&quot;</code>), <code>input.userId</code> (your credential's user id, or null), and <code>input.params</code> (the <code>input</code> object you sent, verbatim). That is the same <code>input</code> grammar a trigger rule uses, so one script can serve both by branching on <code>input.event</code>. When the script version declares an <code>inputSchema</code>, your <code>input</code> is checked against it before anything runs (a <code>400</code> naming every problem, the same words a script tool's call gets) and an optional member sent as null is removed; a version without one gets <code>params</code> unvalidated, and a script that needs a shape checks for it and throws. The script's <code>declaredInputContract</code> is documentation for readers and is not enforced.</p>
-   * <p><strong>Budget.</strong> Seconds of useful work: the script has 15 s of wall clock (never more than 16) and a bounded number of statements and host calls; a runaway script is stopped early with <code>RESOURCE_LIMIT_EXCEEDED</code>. The transaction is bounded by the number of underlying storage rows it writes — 100 rows after merging — rather than by the number of entities: creating a folder costs 4 rows; creating a plain text document or a record costs 1 row plus one per range-indexed lookup field plus one per <code>reference</code> field, plus one for an <code>externalId</code> and one per value of a <code>unique</code> lookup field. So &quot;create a folder and file N documents&quot; holds up to 96 plain documents, 48 with one range field or one reference, 32 with both, and 48 plain documents that each carry an <code>externalId</code>; if a script exceeds the limit the error says so (<code>WRITE_BUFFER_CAP_EXCEEDED</code>, with <code>total</code> and <code>limit</code>) and nothing is committed. This request takes the write-path limits (burst, credit ceiling, principal quota) once, before the script runs — there is no free-read allowance here, so an account over its credit ceiling is refused even for a read-only script. Reads the script performs are metered as reads, writes as writes, and execution time beyond what those operations include is charged as script execution time (see <code>GET /v1/usage</code>).</p>
+   * <p><strong>Budget.</strong> Seconds of useful work: the script has up to 25 s of wall clock and a bounded number of statements and host calls; a runaway script is stopped early with <code>RESOURCE_LIMIT_EXCEEDED</code>. The transaction is bounded by the number of underlying storage rows it writes — 100 rows after merging — rather than by the number of entities: creating a folder costs 4 rows; creating a plain text document or a record costs 1 row plus one per range-indexed lookup field and per lookup past the first 7 (<code>allowOverflow</code>), plus one for an <code>externalId</code> and one per value of a <code>unique</code> lookup field. So &quot;create a folder and file N documents&quot; holds up to 96 plain documents, 48 with one range field, 32 with two, and 48 plain documents that each carry an <code>externalId</code>; if a script exceeds the limit the error says so (<code>WRITE_BUFFER_CAP_EXCEEDED</code>, with <code>total</code> and <code>limit</code>) and nothing is committed. This request takes the write-path limits (burst, credit ceiling, principal quota) once, before the script runs — there is no free-read allowance here, so an account over its credit ceiling is refused even for a read-only script. Reads the script performs are metered as reads, writes as writes, and execution time beyond what those operations include is charged as script execution time (see <code>GET /v1/usage</code>).</p>
    * <p><strong>Reads inside the script.</strong> A <code>get</code> sees the script's own staged writes. A list, query or lookup never shows a row the script has deleted, shows a row it re-saved with the updated content, and does not show a row it created — you hold that row's id from <code>create()</code>. A <code>get</code>, list, query or lookup can trail a write another request just committed by a moment, unless it is a <code>records.get(id, { consistent: true })</code>; an <code>update</code> reads the item it changes with a consistent read (or this execution's own pending write to it).</p>
-   * <p><strong>Retries.</strong> Send an optional <code>Idempotency-Key</code> header (1–128 characters of letters, digits, <code>.</code>, <code>_</code>, <code>:</code> or <code>-</code>) to make a retry safe: a request repeated under the same key within 24 hours receives the same response as the first attempt without executing again — when that first attempt SUCCEEDED (a duplicate still in flight is refused with <code>409 IDEMPOTENCY_IN_PROGRESS</code>; the same key on a different request is refused with <code>422 IDEMPOTENCY_KEY_REUSED</code>). A first attempt that FAILED with any other status is not remembered: the same key is free to try again, so a retry after a <code>400</code> or a <code>429</code> executes. If an execution's outcome cannot be determined — the script did not finish inside the budget while its writes may have committed — the response is <code>500 EXECUTION_OUTCOME_UNKNOWN</code> carrying <code>execution.id</code>, and a keyed retry receives that same answer: inspect what the script would have written, then use a NEW key for a new attempt. When a key is present the serialised <code>result</code> is capped at 16 KB instead of 256 KB. Without a key, a lost response cannot be distinguished from a failed one; re-read before retrying.</p>
+   * <p><strong>Retries.</strong> Send an optional <code>Idempotency-Key</code> header (1–128 characters of letters, digits, <code>.</code>, <code>_</code>, <code>:</code> or <code>-</code>) to make a retry safe: a request repeated under the same key within 24 hours receives the same response as the first attempt without executing again — when that first attempt SUCCEEDED (a duplicate still in flight is refused with <code>409 IDEMPOTENCY_IN_PROGRESS</code>; the same key on a different request is refused with <code>422 IDEMPOTENCY_KEY_REUSED</code>). A first attempt that FAILED with any other status is not remembered: the same key is free to try again, so a retry after a <code>400</code> or a <code>429</code> executes. In the rare case the platform cannot record the response (a fault on our side right after the execution), a retry executes again. If an execution's outcome cannot be determined — the script did not finish inside the budget, or a fault occurred during or after the commit, while its writes may have committed — the response is <code>500 EXECUTION_OUTCOME_UNKNOWN</code> carrying <code>execution.id</code>, and a keyed retry receives that same answer: inspect what the script would have written, then use a NEW key for a new attempt. When a key is present the serialised <code>result</code> is capped at 16 KB instead of 256 KB. Without a key, a lost response cannot be distinguished from a failed one; re-read before retrying.</p>
    */
   public CompletableFuture<VectrosApiHttpResponse<ScriptExecuteResponse>> executeScript(
       ScriptExecuteRequest request, RequestOptions requestOptions) {
@@ -91,7 +95,7 @@ public class AsyncRawScriptsClient {
       }
       RequestBody body;
       try {
-        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
       }
       catch(Exception e) {
         throw new RuntimeException(e);
@@ -110,8 +114,10 @@ public class AsyncRawScriptsClient {
       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
         client = clientOptions.httpClientWithTimeout(requestOptions);
       }
+      okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
       CompletableFuture<VectrosApiHttpResponse<ScriptExecuteResponse>> future = new CompletableFuture<>();
-      client.newCall(okhttpRequest).enqueue(new Callback() {
+      RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+      okhttpCall.enqueue(new Callback() {
         @Override
         public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
           try (ResponseBody responseBody = response.body()) {
@@ -153,6 +159,9 @@ public class AsyncRawScriptsClient {
             future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
             return;
           }
+          catch (JsonProcessingException e) {
+            future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+          }
           catch (IOException e) {
             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
           }
@@ -163,36 +172,41 @@ public class AsyncRawScriptsClient {
           future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
         }
       });
+      future.whenComplete((result_, throwable_) -> {
+        if (future.isCancelled()) {
+          okhttpCall.cancel();
+        }
+      });
       return future;
     }
 
     /**
-     * Returns a paginated list of your scripts. Pass <code>name</code> to list every version of one script name (oldest first); omit it for a flat list across every name in your account (newest first). Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>scripts:r</code> scope. <strong>Each row's <code>source</code> is omitted by default</strong> (<code>sourceOmitted: true</code>) — scripts are immutable per version, so a name's version history can otherwise carry every version's complete source in one response. Pass <code>?includeSource=true</code> to get it back inline, or fetch one version's full source with a by-id GET. <strong><code>?name=&lt;n&gt;&amp;latest=true</code></strong> answers &quot;what is the current version of this name&quot; in one bounded call — a single <code>ScriptResponse</code> object (not a page), instead of draining every page of the name's version history to find the newest yourself.
+     * Returns a paginated list of your scripts. Pass <code>name</code> to list every version of one script name (oldest first); omit it for a flat list across every name in your account (newest first). Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>scripts:r</code> scope. <strong>Each row's <code>source</code> is omitted by default</strong> (<code>sourceOmitted: true</code>) — scripts are immutable per version, so a name's version history can otherwise carry every version's complete source in one response. Pass <code>?includeSource=true</code> to get it back inline, or fetch one version's full source with a by-id GET. To get only the newest version of a name, use <code>GET /v1/scripts/latest</code>.
      */
-    public CompletableFuture<VectrosApiHttpResponse<ListScriptsResponse>> listScripts() {
+    public CompletableFuture<VectrosApiHttpResponse<ScriptPage>> listScripts() {
       return listScripts(ListScriptsRequest.builder().build());
     }
 
     /**
-     * Returns a paginated list of your scripts. Pass <code>name</code> to list every version of one script name (oldest first); omit it for a flat list across every name in your account (newest first). Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>scripts:r</code> scope. <strong>Each row's <code>source</code> is omitted by default</strong> (<code>sourceOmitted: true</code>) — scripts are immutable per version, so a name's version history can otherwise carry every version's complete source in one response. Pass <code>?includeSource=true</code> to get it back inline, or fetch one version's full source with a by-id GET. <strong><code>?name=&lt;n&gt;&amp;latest=true</code></strong> answers &quot;what is the current version of this name&quot; in one bounded call — a single <code>ScriptResponse</code> object (not a page), instead of draining every page of the name's version history to find the newest yourself.
+     * Returns a paginated list of your scripts. Pass <code>name</code> to list every version of one script name (oldest first); omit it for a flat list across every name in your account (newest first). Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>scripts:r</code> scope. <strong>Each row's <code>source</code> is omitted by default</strong> (<code>sourceOmitted: true</code>) — scripts are immutable per version, so a name's version history can otherwise carry every version's complete source in one response. Pass <code>?includeSource=true</code> to get it back inline, or fetch one version's full source with a by-id GET. To get only the newest version of a name, use <code>GET /v1/scripts/latest</code>.
      */
-    public CompletableFuture<VectrosApiHttpResponse<ListScriptsResponse>> listScripts(
+    public CompletableFuture<VectrosApiHttpResponse<ScriptPage>> listScripts(
         RequestOptions requestOptions) {
       return listScripts(ListScriptsRequest.builder().build(),requestOptions);
     }
 
     /**
-     * Returns a paginated list of your scripts. Pass <code>name</code> to list every version of one script name (oldest first); omit it for a flat list across every name in your account (newest first). Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>scripts:r</code> scope. <strong>Each row's <code>source</code> is omitted by default</strong> (<code>sourceOmitted: true</code>) — scripts are immutable per version, so a name's version history can otherwise carry every version's complete source in one response. Pass <code>?includeSource=true</code> to get it back inline, or fetch one version's full source with a by-id GET. <strong><code>?name=&lt;n&gt;&amp;latest=true</code></strong> answers &quot;what is the current version of this name&quot; in one bounded call — a single <code>ScriptResponse</code> object (not a page), instead of draining every page of the name's version history to find the newest yourself.
+     * Returns a paginated list of your scripts. Pass <code>name</code> to list every version of one script name (oldest first); omit it for a flat list across every name in your account (newest first). Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>scripts:r</code> scope. <strong>Each row's <code>source</code> is omitted by default</strong> (<code>sourceOmitted: true</code>) — scripts are immutable per version, so a name's version history can otherwise carry every version's complete source in one response. Pass <code>?includeSource=true</code> to get it back inline, or fetch one version's full source with a by-id GET. To get only the newest version of a name, use <code>GET /v1/scripts/latest</code>.
      */
-    public CompletableFuture<VectrosApiHttpResponse<ListScriptsResponse>> listScripts(
+    public CompletableFuture<VectrosApiHttpResponse<ScriptPage>> listScripts(
         ListScriptsRequest request) {
       return listScripts(request,null);
     }
 
     /**
-     * Returns a paginated list of your scripts. Pass <code>name</code> to list every version of one script name (oldest first); omit it for a flat list across every name in your account (newest first). Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>scripts:r</code> scope. <strong>Each row's <code>source</code> is omitted by default</strong> (<code>sourceOmitted: true</code>) — scripts are immutable per version, so a name's version history can otherwise carry every version's complete source in one response. Pass <code>?includeSource=true</code> to get it back inline, or fetch one version's full source with a by-id GET. <strong><code>?name=&lt;n&gt;&amp;latest=true</code></strong> answers &quot;what is the current version of this name&quot; in one bounded call — a single <code>ScriptResponse</code> object (not a page), instead of draining every page of the name's version history to find the newest yourself.
+     * Returns a paginated list of your scripts. Pass <code>name</code> to list every version of one script name (oldest first); omit it for a flat list across every name in your account (newest first). Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>scripts:r</code> scope. <strong>Each row's <code>source</code> is omitted by default</strong> (<code>sourceOmitted: true</code>) — scripts are immutable per version, so a name's version history can otherwise carry every version's complete source in one response. Pass <code>?includeSource=true</code> to get it back inline, or fetch one version's full source with a by-id GET. To get only the newest version of a name, use <code>GET /v1/scripts/latest</code>.
      */
-    public CompletableFuture<VectrosApiHttpResponse<ListScriptsResponse>> listScripts(
+    public CompletableFuture<VectrosApiHttpResponse<ScriptPage>> listScripts(
         ListScriptsRequest request, RequestOptions requestOptions) {
       HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
@@ -207,9 +221,6 @@ public class AsyncRawScriptsClient {
         }
         if (request.getIncludeSource().isPresent()) {
           QueryStringMapper.addQueryParameter(httpUrl, "includeSource", request.getIncludeSource().get(), false);
-        }
-        if (request.getLatest().isPresent()) {
-          QueryStringMapper.addQueryParameter(httpUrl, "latest", request.getLatest().get(), false);
         }
         if (requestOptions != null) {
           requestOptions.getQueryParameters().forEach((_key, _value) -> {
@@ -226,14 +237,18 @@ public class AsyncRawScriptsClient {
         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
           client = clientOptions.httpClientWithTimeout(requestOptions);
         }
-        CompletableFuture<VectrosApiHttpResponse<ListScriptsResponse>> future = new CompletableFuture<>();
-        client.newCall(okhttpRequest).enqueue(new Callback() {
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+        }
+        CompletableFuture<VectrosApiHttpResponse<ScriptPage>> future = new CompletableFuture<>();
+        RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+        okhttpCall.enqueue(new Callback() {
           @Override
           public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
             try (ResponseBody responseBody = response.body()) {
               String responseBodyString = responseBody != null ? responseBody.string() : "{}";
               if (response.isSuccessful()) {
-                future.complete(new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ListScriptsResponse.class), response));
+                future.complete(new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ScriptPage.class), response));
                 return;
               }
               try {
@@ -241,8 +256,6 @@ public class AsyncRawScriptsClient {
                   case 400:future.completeExceptionally(new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
                   return;
                   case 402:future.completeExceptionally(new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
-                  return;
-                  case 404:future.completeExceptionally(new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
                   return;
                   case 503:future.completeExceptionally(new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
                   return;
@@ -255,6 +268,9 @@ public class AsyncRawScriptsClient {
               future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
               return;
             }
+            catch (JsonProcessingException e) {
+              future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+            }
             catch (IOException e) {
               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
             }
@@ -265,11 +281,16 @@ public class AsyncRawScriptsClient {
             future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
           }
         });
+        future.whenComplete((result_, throwable_) -> {
+          if (future.isCancelled()) {
+            okhttpCall.cancel();
+          }
+        });
         return future;
       }
 
       /**
-       * Stores a new version of a script object. Every POST creates a genuinely new version — this is NOT idempotent-by-name: pushing <code>name</code> again always creates a new row with <code>scriptVersion</code> auto-incremented (the first version pushed for a name is 1). <code>source</code> is stored as-is: nothing parses or validates it at push time. A version runs when a trigger rule references it (<code>POST /v1/triggers</code>) or when <code>POST /v1/scripts/execute</code> names it. <code>provisionedBy</code> MAY BE SET ON ABSENT, NEVER CHANGED, evaluated against the CURRENT LATEST version of this <code>name</code> at push time: if the latest version has no marker recorded, this push may set any value; if the latest version already has one, an omitted value inherits it forward and a DIFFERENT value is refused — a live comparison against whichever version is newest at push time, not a value fixed for the name's whole history. Pushing onto an EXISTING name with no <code>provisionedBy</code> recorded on its current latest version additionally requires that you were the caller who pushed that latest version — a name carrying a <code>provisionedBy</code> marker is exempt from this check (proving you can supply or inherit the matching marker is itself the ownership proof there). Requires the <code>scripts:c</code> scope.
+       * Stores a new version of a script object. Every POST creates a genuinely new version — this is NOT idempotent-by-name: pushing <code>name</code> again always creates a new row with <code>scriptVersion</code> auto-incremented (the first version pushed for a name is 1). <code>source</code> is stored as-is: nothing parses or validates it at push time. A version runs when a trigger rule references it (<code>POST /v1/triggers</code>) or when <code>POST /v1/scripts/execute</code> names it. <code>provisionedBy</code> MAY BE SET ON ABSENT, NEVER CHANGED, evaluated against the CURRENT LATEST version of this <code>name</code> at push time: if the latest version has no marker recorded, this push may set any value; if the latest version already has one, an omitted value inherits it forward and a DIFFERENT value is refused — a live comparison against whichever version is newest at push time, not a value fixed for the name's whole history. Pushing onto an EXISTING name with no <code>provisionedBy</code> recorded on its current latest version additionally requires that you were the caller who pushed that latest version: the same user for a key or token bound to a user, otherwise the same API key (a token bound to no user counts as the key it was minted with). Your account's root key may push onto any name. A latest version that recorded no caller may be pushed onto by any caller holding <code>scripts:c</code>. A name carrying a <code>provisionedBy</code> marker is exempt from this check (proving you can supply or inherit the matching marker is itself the ownership proof there). Requires the <code>scripts:c</code> scope.
        */
       public CompletableFuture<VectrosApiHttpResponse<ScriptResponse>> createScript(
           ScriptRequest request) {
@@ -277,7 +298,7 @@ public class AsyncRawScriptsClient {
       }
 
       /**
-       * Stores a new version of a script object. Every POST creates a genuinely new version — this is NOT idempotent-by-name: pushing <code>name</code> again always creates a new row with <code>scriptVersion</code> auto-incremented (the first version pushed for a name is 1). <code>source</code> is stored as-is: nothing parses or validates it at push time. A version runs when a trigger rule references it (<code>POST /v1/triggers</code>) or when <code>POST /v1/scripts/execute</code> names it. <code>provisionedBy</code> MAY BE SET ON ABSENT, NEVER CHANGED, evaluated against the CURRENT LATEST version of this <code>name</code> at push time: if the latest version has no marker recorded, this push may set any value; if the latest version already has one, an omitted value inherits it forward and a DIFFERENT value is refused — a live comparison against whichever version is newest at push time, not a value fixed for the name's whole history. Pushing onto an EXISTING name with no <code>provisionedBy</code> recorded on its current latest version additionally requires that you were the caller who pushed that latest version — a name carrying a <code>provisionedBy</code> marker is exempt from this check (proving you can supply or inherit the matching marker is itself the ownership proof there). Requires the <code>scripts:c</code> scope.
+       * Stores a new version of a script object. Every POST creates a genuinely new version — this is NOT idempotent-by-name: pushing <code>name</code> again always creates a new row with <code>scriptVersion</code> auto-incremented (the first version pushed for a name is 1). <code>source</code> is stored as-is: nothing parses or validates it at push time. A version runs when a trigger rule references it (<code>POST /v1/triggers</code>) or when <code>POST /v1/scripts/execute</code> names it. <code>provisionedBy</code> MAY BE SET ON ABSENT, NEVER CHANGED, evaluated against the CURRENT LATEST version of this <code>name</code> at push time: if the latest version has no marker recorded, this push may set any value; if the latest version already has one, an omitted value inherits it forward and a DIFFERENT value is refused — a live comparison against whichever version is newest at push time, not a value fixed for the name's whole history. Pushing onto an EXISTING name with no <code>provisionedBy</code> recorded on its current latest version additionally requires that you were the caller who pushed that latest version: the same user for a key or token bound to a user, otherwise the same API key (a token bound to no user counts as the key it was minted with). Your account's root key may push onto any name. A latest version that recorded no caller may be pushed onto by any caller holding <code>scripts:c</code>. A name carrying a <code>provisionedBy</code> marker is exempt from this check (proving you can supply or inherit the matching marker is itself the ownership proof there). Requires the <code>scripts:c</code> scope.
        */
       public CompletableFuture<VectrosApiHttpResponse<ScriptResponse>> createScript(
           ScriptRequest request, RequestOptions requestOptions) {
@@ -290,7 +311,7 @@ public class AsyncRawScriptsClient {
           }
           RequestBody body;
           try {
-            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request), MediaTypes.APPLICATION_JSON);
+            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
           }
           catch(JsonProcessingException e) {
             throw new VectrosApiException("Failed to serialize request", e);
@@ -306,8 +327,10 @@ public class AsyncRawScriptsClient {
           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
             client = clientOptions.httpClientWithTimeout(requestOptions);
           }
+          okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
           CompletableFuture<VectrosApiHttpResponse<ScriptResponse>> future = new CompletableFuture<>();
-          client.newCall(okhttpRequest).enqueue(new Callback() {
+          RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+          okhttpCall.enqueue(new Callback() {
             @Override
             public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
               try (ResponseBody responseBody = response.body()) {
@@ -339,6 +362,9 @@ public class AsyncRawScriptsClient {
                 future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                 return;
               }
+              catch (JsonProcessingException e) {
+                future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+              }
               catch (IOException e) {
                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
               }
@@ -347,6 +373,11 @@ public class AsyncRawScriptsClient {
             @Override
             public void onFailure(@NotNull Call call, @NotNull IOException e) {
               future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+            }
+          });
+          future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+              okhttpCall.cancel();
             }
           });
           return future;
@@ -383,7 +414,7 @@ public class AsyncRawScriptsClient {
           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
             .addPathSegments("v1/scripts")
-            .addPathSegment(id);if (requestOptions != null) {
+            .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
               requestOptions.getQueryParameters().forEach((_key, _value) -> {
                 httpUrl.addQueryParameter(_key, _value);
               } );
@@ -398,8 +429,12 @@ public class AsyncRawScriptsClient {
             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
               client = clientOptions.httpClientWithTimeout(requestOptions);
             }
+            if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+              okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+            }
             CompletableFuture<VectrosApiHttpResponse<ScriptResponse>> future = new CompletableFuture<>();
-            client.newCall(okhttpRequest).enqueue(new Callback() {
+            RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+            okhttpCall.enqueue(new Callback() {
               @Override
               public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                 try (ResponseBody responseBody = response.body()) {
@@ -425,6 +460,9 @@ public class AsyncRawScriptsClient {
                   future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                   return;
                 }
+                catch (JsonProcessingException e) {
+                  future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                }
                 catch (IOException e) {
                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                 }
@@ -433,6 +471,11 @@ public class AsyncRawScriptsClient {
               @Override
               public void onFailure(@NotNull Call call, @NotNull IOException e) {
                 future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+              }
+            });
+            future.whenComplete((result_, throwable_) -> {
+              if (future.isCancelled()) {
+                okhttpCall.cancel();
               }
             });
             return future;
@@ -454,14 +497,14 @@ public class AsyncRawScriptsClient {
             HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
               .addPathSegments("v1/scripts")
-              .addPathSegment(id);if (requestOptions != null) {
+              .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
                 requestOptions.getQueryParameters().forEach((_key, _value) -> {
                   httpUrl.addQueryParameter(_key, _value);
                 } );
               }
               RequestBody body;
               try {
-                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(request.getBody()), MediaTypes.APPLICATION_JSON);
+                body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
               }
               catch(JsonProcessingException e) {
                 throw new VectrosApiException("Failed to serialize request", e);
@@ -477,8 +520,12 @@ public class AsyncRawScriptsClient {
               if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                 client = clientOptions.httpClientWithTimeout(requestOptions);
               }
+              if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+              }
               CompletableFuture<VectrosApiHttpResponse<Void>> future = new CompletableFuture<>();
-              client.newCall(okhttpRequest).enqueue(new Callback() {
+              RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+              okhttpCall.enqueue(new Callback() {
                 @Override
                 public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                   try (ResponseBody responseBody = response.body()) {
@@ -506,6 +553,9 @@ public class AsyncRawScriptsClient {
                     future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                     return;
                   }
+                  catch (JsonProcessingException e) {
+                    future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                  }
                   catch (IOException e) {
                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                   }
@@ -514,6 +564,11 @@ public class AsyncRawScriptsClient {
                 @Override
                 public void onFailure(@NotNull Call call, @NotNull IOException e) {
                   future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                }
+              });
+              future.whenComplete((result_, throwable_) -> {
+                if (future.isCancelled()) {
+                  okhttpCall.cancel();
                 }
               });
               return future;
@@ -550,14 +605,14 @@ public class AsyncRawScriptsClient {
               HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                 .addPathSegments("v1/scripts")
-                .addPathSegment(id);if (requestOptions != null) {
+                .addPathSegment(PathSegments.validate(id));if (requestOptions != null) {
                   requestOptions.getQueryParameters().forEach((_key, _value) -> {
                     httpUrl.addQueryParameter(_key, _value);
                   } );
                 }
                 Request.Builder _requestBuilder = new Request.Builder()
                   .url(httpUrl.build())
-                  .method("DELETE", null)
+                  .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
                   .headers(Headers.of(clientOptions.headers(requestOptions)))
                   .addHeader("Accept", "application/json");
                 Request okhttpRequest = _requestBuilder.build();
@@ -565,8 +620,12 @@ public class AsyncRawScriptsClient {
                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                   client = clientOptions.httpClientWithTimeout(requestOptions);
                 }
+                if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                  okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                }
                 CompletableFuture<VectrosApiHttpResponse<Void>> future = new CompletableFuture<>();
-                client.newCall(okhttpRequest).enqueue(new Callback() {
+                RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                okhttpCall.enqueue(new Callback() {
                   @Override
                   public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                     try (ResponseBody responseBody = response.body()) {
@@ -578,6 +637,8 @@ public class AsyncRawScriptsClient {
                       try {
                         switch (response.code()) {
                           case 402:future.completeExceptionally(new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                          return;
+                          case 403:future.completeExceptionally(new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
                           return;
                           case 404:future.completeExceptionally(new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
                           return;
@@ -596,6 +657,9 @@ public class AsyncRawScriptsClient {
                       future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
                       return;
                     }
+                    catch (JsonProcessingException e) {
+                      future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                    }
                     catch (IOException e) {
                       future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                     }
@@ -606,6 +670,99 @@ public class AsyncRawScriptsClient {
                     future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
                   }
                 });
+                future.whenComplete((result_, throwable_) -> {
+                  if (future.isCancelled()) {
+                    okhttpCall.cancel();
+                  }
+                });
                 return future;
               }
-            }
+
+              /**
+               * Retrieves the newest version of the script named <code>name</code>. <code>source</code> is omitted by default (<code>sourceOmitted: true</code>), as in the list; pass <code>?includeSource=true</code> to include it. Requires the <code>scripts:r</code> scope.
+               */
+              public CompletableFuture<VectrosApiHttpResponse<ScriptResponse>> getLatestScript(
+                  GetLatestScriptRequest request) {
+                return getLatestScript(request,null);
+              }
+
+              /**
+               * Retrieves the newest version of the script named <code>name</code>. <code>source</code> is omitted by default (<code>sourceOmitted: true</code>), as in the list; pass <code>?includeSource=true</code> to include it. Requires the <code>scripts:r</code> scope.
+               */
+              public CompletableFuture<VectrosApiHttpResponse<ScriptResponse>> getLatestScript(
+                  GetLatestScriptRequest request, RequestOptions requestOptions) {
+                HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
+
+                  .addPathSegments("v1/scripts/latest");QueryStringMapper.addQueryParameter(httpUrl, "name", request.getName(), false);
+                  if (request.getIncludeSource().isPresent()) {
+                    QueryStringMapper.addQueryParameter(httpUrl, "includeSource", request.getIncludeSource().get(), false);
+                  }
+                  if (requestOptions != null) {
+                    requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                      httpUrl.addQueryParameter(_key, _value);
+                    } );
+                  }
+                  Request.Builder _requestBuilder = new Request.Builder()
+                    .url(httpUrl.build())
+                    .method("GET", null)
+                    .headers(Headers.of(clientOptions.headers(requestOptions)))
+                    .addHeader("Accept", "application/json");
+                  Request okhttpRequest = _requestBuilder.build();
+                  OkHttpClient client = clientOptions.httpClient();
+                  if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+                    client = clientOptions.httpClientWithTimeout(requestOptions);
+                  }
+                  if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                    okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                  }
+                  CompletableFuture<VectrosApiHttpResponse<ScriptResponse>> future = new CompletableFuture<>();
+                  RetryInterceptor.AsyncCall okhttpCall = RetryInterceptor.newAsyncCall(client, okhttpRequest);
+                  okhttpCall.enqueue(new Callback() {
+                    @Override
+                    public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
+                      try (ResponseBody responseBody = response.body()) {
+                        String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                        if (response.isSuccessful()) {
+                          future.complete(new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ScriptResponse.class), response));
+                          return;
+                        }
+                        try {
+                          switch (response.code()) {
+                            case 400:future.completeExceptionally(new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                            return;
+                            case 402:future.completeExceptionally(new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                            return;
+                            case 404:future.completeExceptionally(new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                            return;
+                            case 503:future.completeExceptionally(new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                            return;
+                          }
+                        }
+                        catch (JsonProcessingException ignored) {
+                          // unable to map error response, throwing generic error
+                        }
+                        Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+                        future.completeExceptionally(new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response));
+                        return;
+                      }
+                      catch (JsonProcessingException e) {
+                        future.completeExceptionally(new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e));
+                      }
+                      catch (IOException e) {
+                        future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                      }
+                    }
+
+                    @Override
+                    public void onFailure(@NotNull Call call, @NotNull IOException e) {
+                      future.completeExceptionally(new VectrosApiException("Network error executing HTTP request", e));
+                    }
+                  });
+                  future.whenComplete((result_, throwable_) -> {
+                    if (future.isCancelled()) {
+                      okhttpCall.cancel();
+                    }
+                  });
+                  return future;
+                }
+              }

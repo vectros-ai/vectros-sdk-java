@@ -171,7 +171,6 @@ public final class FilterCondition {
 
     private Optional<List<Scalar>> nin = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -327,6 +326,14 @@ public final class FilterCondition {
 
     public FilterCondition build() {
       return new FilterCondition(eq, ne, gt, gte, lt, lte, in, nin, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("$eq") || key.equalsIgnoreCase("$ne") || key.equalsIgnoreCase("$gt") || key.equalsIgnoreCase("$gte") || key.equalsIgnoreCase("$lt") || key.equalsIgnoreCase("$lte") || key.equalsIgnoreCase("$in") || key.equalsIgnoreCase("$nin")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

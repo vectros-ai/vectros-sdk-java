@@ -45,12 +45,17 @@ public final class ExportRequest {
 
   private final Optional<Boolean> revealSensitive;
 
+  private final Optional<Boolean> includeExcludedFromPersonExport;
+
+  private final Optional<List<String>> includeTypes;
+
   private final Map<String, Object> additionalProperties;
 
   private ExportRequest(Optional<ExportRequestScope> scope, Optional<String> subjectType,
       Optional<String> subjectId, Optional<String> externalId, Optional<List<String>> contextScope,
       Optional<ExportRequestFormat> format, Optional<Boolean> includeAuditHistory,
-      Optional<Boolean> revealSensitive, Map<String, Object> additionalProperties) {
+      Optional<Boolean> revealSensitive, Optional<Boolean> includeExcludedFromPersonExport,
+      Optional<List<String>> includeTypes, Map<String, Object> additionalProperties) {
     this.scope = scope;
     this.subjectType = subjectType;
     this.subjectId = subjectId;
@@ -59,6 +64,8 @@ public final class ExportRequest {
     this.format = format;
     this.includeAuditHistory = includeAuditHistory;
     this.revealSensitive = revealSensitive;
+    this.includeExcludedFromPersonExport = includeExcludedFromPersonExport;
+    this.includeTypes = includeTypes;
     this.additionalProperties = additionalProperties;
   }
 
@@ -126,6 +133,22 @@ public final class ExportRequest {
     return revealSensitive;
   }
 
+  /**
+   * @return With <code>scope: subject</code> only. Schemas can be marked <code>excludeFromPersonExport</code> (and an app context <code>excludeUntypedFromPersonExport</code>), which leaves their items out of a person's export; the manifest names each one left out with the number of items. Set true to export them anyway, for this export only: the export records that it did. Defaults to false. Setting it true on a tenant export is refused with 400.
+   */
+  @JsonProperty("includeExcludedFromPersonExport")
+  public Optional<Boolean> getIncludeExcludedFromPersonExport() {
+    return includeExcludedFromPersonExport;
+  }
+
+  /**
+   * @return Optional. Export only the records and typed documents of these record types (a type's variants included), at most 50 names. Untyped documents are then left out. With <code>scope: subject</code>, folders are left out too, and a reference is listed only when a record or document of a named type holds it; the person's identity row and access profiles are always included. With <code>scope: tenant</code> (with or without <code>contextScope</code>), everything else in each app context is still exported whole: the app context itself, its schemas, folders, roles, access profiles, scripts, triggers, agents and agent versions, and its identity entities; without <code>contextScope</code> the export also still holds the identity namespaces, users, identity providers, connectors and tenant-wide identity entities. The manifest's <code>completenessVerified</code> is then false (the check counts whole app contexts). A name no exported app context has is refused with 400; so, for a subject export, is a type excluded from person exports unless <code>includeExcludedFromPersonExport</code> is true. Leave it out to export every type; an empty list is refused with 400.
+   */
+  @JsonProperty("includeTypes")
+  public Optional<List<String>> getIncludeTypes() {
+    return includeTypes;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -138,12 +161,12 @@ public final class ExportRequest {
   }
 
   private boolean equalTo(ExportRequest other) {
-    return scope.equals(other.scope) && subjectType.equals(other.subjectType) && subjectId.equals(other.subjectId) && externalId.equals(other.externalId) && contextScope.equals(other.contextScope) && format.equals(other.format) && includeAuditHistory.equals(other.includeAuditHistory) && revealSensitive.equals(other.revealSensitive);
+    return scope.equals(other.scope) && subjectType.equals(other.subjectType) && subjectId.equals(other.subjectId) && externalId.equals(other.externalId) && contextScope.equals(other.contextScope) && format.equals(other.format) && includeAuditHistory.equals(other.includeAuditHistory) && revealSensitive.equals(other.revealSensitive) && includeExcludedFromPersonExport.equals(other.includeExcludedFromPersonExport) && includeTypes.equals(other.includeTypes);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.scope, this.subjectType, this.subjectId, this.externalId, this.contextScope, this.format, this.includeAuditHistory, this.revealSensitive);
+    return Objects.hash(this.scope, this.subjectType, this.subjectId, this.externalId, this.contextScope, this.format, this.includeAuditHistory, this.revealSensitive, this.includeExcludedFromPersonExport, this.includeTypes);
   }
 
   @java.lang.Override
@@ -175,7 +198,10 @@ public final class ExportRequest {
 
     private Optional<Boolean> revealSensitive = Optional.empty();
 
-    @JsonAnySetter
+    private Optional<Boolean> includeExcludedFromPersonExport = Optional.empty();
+
+    private Optional<List<String>> includeTypes = Optional.empty();
+
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -190,6 +216,8 @@ public final class ExportRequest {
       format(other.getFormat());
       includeAuditHistory(other.getIncludeAuditHistory());
       revealSensitive(other.getRevealSensitive());
+      includeExcludedFromPersonExport(other.getIncludeExcludedFromPersonExport());
+      includeTypes(other.getIncludeTypes());
       return this;
     }
 
@@ -329,8 +357,51 @@ public final class ExportRequest {
       return this;
     }
 
+    /**
+     * <p>With <code>scope: subject</code> only. Schemas can be marked <code>excludeFromPersonExport</code> (and an app context <code>excludeUntypedFromPersonExport</code>), which leaves their items out of a person's export; the manifest names each one left out with the number of items. Set true to export them anyway, for this export only: the export records that it did. Defaults to false. Setting it true on a tenant export is refused with 400.</p>
+     */
+    @JsonSetter(
+        value = "includeExcludedFromPersonExport",
+        nulls = Nulls.SKIP
+    )
+    public Builder includeExcludedFromPersonExport(
+        Optional<Boolean> includeExcludedFromPersonExport) {
+      this.includeExcludedFromPersonExport = includeExcludedFromPersonExport;
+      return this;
+    }
+
+    public Builder includeExcludedFromPersonExport(Boolean includeExcludedFromPersonExport) {
+      this.includeExcludedFromPersonExport = Optional.ofNullable(includeExcludedFromPersonExport);
+      return this;
+    }
+
+    /**
+     * <p>Optional. Export only the records and typed documents of these record types (a type's variants included), at most 50 names. Untyped documents are then left out. With <code>scope: subject</code>, folders are left out too, and a reference is listed only when a record or document of a named type holds it; the person's identity row and access profiles are always included. With <code>scope: tenant</code> (with or without <code>contextScope</code>), everything else in each app context is still exported whole: the app context itself, its schemas, folders, roles, access profiles, scripts, triggers, agents and agent versions, and its identity entities; without <code>contextScope</code> the export also still holds the identity namespaces, users, identity providers, connectors and tenant-wide identity entities. The manifest's <code>completenessVerified</code> is then false (the check counts whole app contexts). A name no exported app context has is refused with 400; so, for a subject export, is a type excluded from person exports unless <code>includeExcludedFromPersonExport</code> is true. Leave it out to export every type; an empty list is refused with 400.</p>
+     */
+    @JsonSetter(
+        value = "includeTypes",
+        nulls = Nulls.SKIP
+    )
+    public Builder includeTypes(Optional<List<String>> includeTypes) {
+      this.includeTypes = includeTypes;
+      return this;
+    }
+
+    public Builder includeTypes(List<String> includeTypes) {
+      this.includeTypes = Optional.ofNullable(includeTypes);
+      return this;
+    }
+
     public ExportRequest build() {
-      return new ExportRequest(scope, subjectType, subjectId, externalId, contextScope, format, includeAuditHistory, revealSensitive, additionalProperties);
+      return new ExportRequest(scope, subjectType, subjectId, externalId, contextScope, format, includeAuditHistory, revealSensitive, includeExcludedFromPersonExport, includeTypes, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("scope") || key.equalsIgnoreCase("subjectType") || key.equalsIgnoreCase("subjectId") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("contextScope") || key.equalsIgnoreCase("format") || key.equalsIgnoreCase("includeAuditHistory") || key.equalsIgnoreCase("revealSensitive") || key.equalsIgnoreCase("includeExcludedFromPersonExport") || key.equalsIgnoreCase("includeTypes")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

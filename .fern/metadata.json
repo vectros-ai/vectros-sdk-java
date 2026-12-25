@@ -1,14 +1,14 @@
 {
   "cliVersion": "5.35.2",
   "generatorName": "fernapi/fern-java-sdk",
-  "generatorVersion": "4.8.11",
+  "generatorVersion": "4.41.0",
   "generatorConfig": {
     "package-prefix": "ai.vectros",
     "package-name": "api",
     "coordinate": "ai.vectros:vectros-sdk"
   },
-  "originGitCommit": "63a6bce796ee26defa4471498502ffba773dbe23",
-  "originGitCommitIsDirty": true,
+  "originGitCommit": "9d9d76ecf9aad470e48b7a7bca478c9a90a0f504",
+  "originGitCommitIsDirty": false,
   "invokedBy": "ci",
   "ciProvider": "gitlab"
 }

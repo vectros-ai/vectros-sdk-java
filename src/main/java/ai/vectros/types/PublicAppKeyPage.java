@@ -107,7 +107,6 @@ public final class PublicAppKeyPage {
 
     private Optional<String> nextCursor = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -168,6 +167,14 @@ public final class PublicAppKeyPage {
 
     public PublicAppKeyPage build() {
       return new PublicAppKeyPage(data, nextCursor, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("data") || key.equalsIgnoreCase("nextCursor")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

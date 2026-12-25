@@ -93,7 +93,6 @@ public final class IssuerApprovalRequest {
   public static final class Builder implements NoteStage, _FinalStage {
     private String note;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -107,7 +106,6 @@ public final class IssuerApprovalRequest {
 
     /**
      * <p>Who you are, why this issuer cannot be verified with a claim challenge, and how we can confirm you control it. Up to 2,000 characters.</p>
-     * <p>Who you are, why this issuer cannot be verified with a claim challenge, and how we can confirm you control it. Up to 2,000 characters.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -120,6 +118,14 @@ public final class IssuerApprovalRequest {
     @java.lang.Override
     public IssuerApprovalRequest build() {
       return new IssuerApprovalRequest(note, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("note")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

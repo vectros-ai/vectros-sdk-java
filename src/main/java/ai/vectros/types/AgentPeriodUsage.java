@@ -85,7 +85,7 @@ public final class AgentPeriodUsage {
   }
 
   /**
-   * @return What the runs started in the period that have ended spent on model calls, in thousandths of a US cent (counted from the release that introduced period caps).
+   * @return What the runs started in the period that have ended spent on model calls, in thousandths of a US cent.
    */
   @JsonProperty("spentCentsMilli")
   public Optional<Long> getSpentCentsMilli() {
@@ -145,7 +145,6 @@ public final class AgentPeriodUsage {
 
     private Optional<Long> reservedCentsMilli = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -230,7 +229,7 @@ public final class AgentPeriodUsage {
     }
 
     /**
-     * <p>What the runs started in the period that have ended spent on model calls, in thousandths of a US cent (counted from the release that introduced period caps).</p>
+     * <p>What the runs started in the period that have ended spent on model calls, in thousandths of a US cent.</p>
      */
     @JsonSetter(
         value = "spentCentsMilli",
@@ -265,6 +264,14 @@ public final class AgentPeriodUsage {
 
     public AgentPeriodUsage build() {
       return new AgentPeriodUsage(period, periodStart, resetsAt, maxInferenceCents, spentCentsMilli, reservedCentsMilli, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("period") || key.equalsIgnoreCase("periodStart") || key.equalsIgnoreCase("resetsAt") || key.equalsIgnoreCase("maxInferenceCents") || key.equalsIgnoreCase("spentCentsMilli") || key.equalsIgnoreCase("reservedCentsMilli")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

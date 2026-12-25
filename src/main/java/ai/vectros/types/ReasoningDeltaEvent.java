@@ -114,7 +114,6 @@ public final class ReasoningDeltaEvent {
 
     private String delta;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -129,7 +128,6 @@ public final class ReasoningDeltaEvent {
 
     /**
      * <p>Backward-compatible alias of <code>type</code>. Always <code>reasoning_delta</code>.</p>
-     * <p>Backward-compatible alias of <code>type</code>. Always <code>reasoning_delta</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -140,7 +138,6 @@ public final class ReasoningDeltaEvent {
     }
 
     /**
-     * <p>The next chunk of the model's reasoning text.</p>
      * <p>The next chunk of the model's reasoning text.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -154,6 +151,14 @@ public final class ReasoningDeltaEvent {
     @java.lang.Override
     public ReasoningDeltaEvent build() {
       return new ReasoningDeltaEvent(event, delta, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("event") || key.equalsIgnoreCase("delta")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

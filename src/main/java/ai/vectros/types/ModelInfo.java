@@ -264,7 +264,6 @@ public final class ModelInfo {
 
     private List<String> availableOn = new ArrayList<>();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -287,7 +286,6 @@ public final class ModelInfo {
 
     /**
      * <p>Stable model alias. Pass this as the <code>model</code> field on <code>/v1/chat</code> and other inference endpoints.</p>
-     * <p>Stable model alias. Pass this as the <code>model</code> field on <code>/v1/chat</code> and other inference endpoints.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -298,7 +296,6 @@ public final class ModelInfo {
     }
 
     /**
-     * <p>Human-readable display name for the model.</p>
      * <p>Human-readable display name for the model.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -311,7 +308,6 @@ public final class ModelInfo {
 
     /**
      * <p>Name of the model vendor (for example Anthropic, Amazon or Meta), suitable for display in a model picker.</p>
-     * <p>Name of the model vendor (for example Anthropic, Amazon or Meta), suitable for display in a model picker.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -322,7 +318,6 @@ public final class ModelInfo {
     }
 
     /**
-     * <p>Maximum context window, in tokens.</p>
      * <p>Maximum context window, in tokens.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -335,7 +330,6 @@ public final class ModelInfo {
 
     /**
      * <p>Base (non-US) credit rate per 1K input tokens; 1 credit = 1 cent. Requests are served from a US region by default and billed <code>regionPricing.us</code> (this value multiplied by <code>regionPremiumFactor</code>). See <code>regionPricing</code> for both the US and base rates. For a model that has <code>longContext</code> pricing, this is the rate for a prompt of up to <code>longContext.promptTokensOver</code> tokens.</p>
-     * <p>Base (non-US) credit rate per 1K input tokens; 1 credit = 1 cent. Requests are served from a US region by default and billed <code>regionPricing.us</code> (this value multiplied by <code>regionPremiumFactor</code>). See <code>regionPricing</code> for both the US and base rates. For a model that has <code>longContext</code> pricing, this is the rate for a prompt of up to <code>longContext.promptTokensOver</code> tokens.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -346,7 +340,6 @@ public final class ModelInfo {
     }
 
     /**
-     * <p>Base (non-US) credit rate per 1K output tokens; 1 credit = 1 cent. The default US-served rate is this value multiplied by <code>regionPremiumFactor</code>; see <code>regionPricing</code> for both rates. For a model that has <code>longContext</code> pricing, this is the rate for a prompt of up to <code>longContext.promptTokensOver</code> tokens.</p>
      * <p>Base (non-US) credit rate per 1K output tokens; 1 credit = 1 cent. The default US-served rate is this value multiplied by <code>regionPremiumFactor</code>; see <code>regionPricing</code> for both rates. For a model that has <code>longContext</code> pricing, this is the rate for a prompt of up to <code>longContext.promptTokensOver</code> tokens.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -437,6 +430,14 @@ public final class ModelInfo {
     @java.lang.Override
     public ModelInfo build() {
       return new ModelInfo(id, name, provider, contextWindow, availableOn, inputCreditsPer1KTokens, outputCreditsPer1KTokens, regionPricing, longContext, cachePricing, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("provider") || key.equalsIgnoreCase("contextWindow") || key.equalsIgnoreCase("availableOn") || key.equalsIgnoreCase("inputCreditsPer1kTokens") || key.equalsIgnoreCase("outputCreditsPer1kTokens") || key.equalsIgnoreCase("regionPricing") || key.equalsIgnoreCase("longContext") || key.equalsIgnoreCase("cachePricing")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

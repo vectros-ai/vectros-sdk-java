@@ -92,7 +92,6 @@ public final class ResolvedScope {
 
     private Optional<Map<String, String>> identity = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -140,6 +139,14 @@ public final class ResolvedScope {
 
     public ResolvedScope build() {
       return new ResolvedScope(allowedActions, identity, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("allowedActions") || key.equalsIgnoreCase("identity")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

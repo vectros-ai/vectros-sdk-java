@@ -105,7 +105,6 @@ public final class CountAndCredits {
 
     private Optional<Long> creditsMilli = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -171,6 +170,14 @@ public final class CountAndCredits {
 
     public CountAndCredits build() {
       return new CountAndCredits(count, credits, creditsMilli, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("count") || key.equalsIgnoreCase("credits") || key.equalsIgnoreCase("creditsMilli")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

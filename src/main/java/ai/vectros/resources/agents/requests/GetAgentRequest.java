@@ -13,7 +13,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import java.lang.Long;
+import java.lang.Integer;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -28,11 +28,11 @@ import java.util.Optional;
 public final class GetAgentRequest {
   private final Optional<String> contextId;
 
-  private final Optional<Long> version;
+  private final Optional<Integer> version;
 
   private final Map<String, Object> additionalProperties;
 
-  private GetAgentRequest(Optional<String> contextId, Optional<Long> version,
+  private GetAgentRequest(Optional<String> contextId, Optional<Integer> version,
       Map<String, Object> additionalProperties) {
     this.contextId = contextId;
     this.version = version;
@@ -51,7 +51,7 @@ public final class GetAgentRequest {
    * @return The version to return; defaults to the latest.
    */
   @JsonProperty("version")
-  public Optional<Long> getVersion() {
+  public Optional<Integer> getVersion() {
     return version;
   }
 
@@ -90,9 +90,8 @@ public final class GetAgentRequest {
   public static final class Builder {
     private Optional<String> contextId = Optional.empty();
 
-    private Optional<Long> version = Optional.empty();
+    private Optional<Integer> version = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -128,18 +127,26 @@ public final class GetAgentRequest {
         value = "version",
         nulls = Nulls.SKIP
     )
-    public Builder version(Optional<Long> version) {
+    public Builder version(Optional<Integer> version) {
       this.version = version;
       return this;
     }
 
-    public Builder version(Long version) {
+    public Builder version(Integer version) {
       this.version = Optional.ofNullable(version);
       return this;
     }
 
     public GetAgentRequest build() {
       return new GetAgentRequest(contextId, version, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("version")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

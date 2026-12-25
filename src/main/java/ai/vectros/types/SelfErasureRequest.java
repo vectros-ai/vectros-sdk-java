@@ -93,7 +93,6 @@ public final class SelfErasureRequest {
   public static final class Builder implements IdTokenStage, _FinalStage {
     private String idToken;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -107,7 +106,6 @@ public final class SelfErasureRequest {
 
     /**
      * <p>An ID token from the identity provider registered for this app, issued by a sign-in the user completed within the last 5 minutes (ask the provider to re-authenticate, for example with <code>max_age=0</code> or Firebase's <code>reauthenticateWithCredential</code>). It must name the same user as the token making this request, carry <code>auth_time</code>, and be an ID token, not an access token. An ID token that requested a deletion cannot be used again, to request another or to cancel it.</p>
-     * <p>An ID token from the identity provider registered for this app, issued by a sign-in the user completed within the last 5 minutes (ask the provider to re-authenticate, for example with <code>max_age=0</code> or Firebase's <code>reauthenticateWithCredential</code>). It must name the same user as the token making this request, carry <code>auth_time</code>, and be an ID token, not an access token. An ID token that requested a deletion cannot be used again, to request another or to cancel it.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -120,6 +118,14 @@ public final class SelfErasureRequest {
     @java.lang.Override
     public SelfErasureRequest build() {
       return new SelfErasureRequest(idToken, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("idToken")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

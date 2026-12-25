@@ -13,7 +13,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import java.lang.Long;
+import java.lang.Integer;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -34,12 +34,12 @@ public final class ListFoldersRequest {
 
   private final Optional<String> startFrom;
 
-  private final Optional<Long> limit;
+  private final Optional<Integer> limit;
 
   private final Map<String, Object> additionalProperties;
 
   private ListFoldersRequest(Optional<String> parentFolderId, Optional<String> userId,
-      Optional<String> scope, Optional<String> startFrom, Optional<Long> limit,
+      Optional<String> scope, Optional<String> startFrom, Optional<Integer> limit,
       Map<String, Object> additionalProperties) {
     this.parentFolderId = parentFolderId;
     this.userId = userId;
@@ -85,7 +85,7 @@ public final class ListFoldersRequest {
    * @return Maximum number of folders to return per page. Must be between 1 and 100; defaults to 20.
    */
   @JsonProperty("limit")
-  public Optional<Long> getLimit() {
+  public Optional<Integer> getLimit() {
     return limit;
   }
 
@@ -130,9 +130,8 @@ public final class ListFoldersRequest {
 
     private Optional<String> startFrom = Optional.empty();
 
-    private Optional<Long> limit = Optional.empty();
+    private Optional<Integer> limit = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -222,18 +221,26 @@ public final class ListFoldersRequest {
         value = "limit",
         nulls = Nulls.SKIP
     )
-    public Builder limit(Optional<Long> limit) {
+    public Builder limit(Optional<Integer> limit) {
       this.limit = limit;
       return this;
     }
 
-    public Builder limit(Long limit) {
+    public Builder limit(Integer limit) {
       this.limit = Optional.ofNullable(limit);
       return this;
     }
 
     public ListFoldersRequest build() {
       return new ListFoldersRequest(parentFolderId, userId, scope, startFrom, limit, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("parentFolderId") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scope") || key.equalsIgnoreCase("startFrom") || key.equalsIgnoreCase("limit")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

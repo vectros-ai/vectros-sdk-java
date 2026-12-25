@@ -80,7 +80,7 @@ public final class UserRequest {
   }
 
   /**
-   * @return The user's lifecycle status. <code>ACTIVE</code> users can be used normally; <code>SUSPENDED</code> users are retained and cannot be issued new credentials, and any credentials they already hold stop working shortly after (already-issued scoped API keys stop authenticating within minutes; already-issued tokens run out their remaining lifetime and cannot be renewed). <code>PENDING</code> is a server-managed state for invitations awaiting acceptance and cannot be set on this endpoint: send only <code>ACTIVE</code> or <code>SUSPENDED</code>. The account owner's user can never be set to <code>SUSPENDED</code>. (A pending user becomes <code>ACTIVE</code> by sending status=ACTIVE together with <code>inviteToken</code>, <code>externalSubject</code>, and <code>emailVerifiedAttestation=true</code>.)
+   * @return The user's lifecycle status. <code>ACTIVE</code> users can be used normally; <code>SUSPENDED</code> users are retained and cannot be issued new credentials, and any credentials they already hold stop working shortly after (already-issued scoped API keys and scoped tokens bound to the user are refused within minutes, and accepted again within minutes of the user being set back to <code>ACTIVE</code>; a run that stopped meanwhile does not resume). <code>PENDING</code> is a server-managed state for invitations awaiting acceptance and cannot be set on this endpoint: send only <code>ACTIVE</code> or <code>SUSPENDED</code>. The account owner's user can never be set to <code>SUSPENDED</code>. (A pending user becomes <code>ACTIVE</code> by sending status=ACTIVE together with <code>inviteToken</code>, <code>externalSubject</code>, and <code>emailVerifiedAttestation=true</code>.)
    */
   @JsonProperty("status")
   public Optional<UserRequestStatus> getStatus() {
@@ -96,7 +96,7 @@ public final class UserRequest {
   }
 
   /**
-   * @return Arbitrary key-value attributes to store on the user, useful for carrying additional data from your own system.
+   * @return Arbitrary key-value attributes to store on the user, useful for carrying additional data from your own system. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.
    */
   @JsonProperty("payload")
   public Optional<Map<String, Object>> getPayload() {
@@ -104,7 +104,7 @@ public final class UserRequest {
   }
 
   /**
-   * @return Optional ID of a record schema (created via POST /v1/schemas) that drives payload validation and lookup indexing. When set, the schema must belong to your account, the payload is validated against the schema's fields on save, and the schema's lookup fields become queryable via GET /v1/users (using <code>type</code>, <code>field</code>, and a lookup mode). When omitted, the payload is free-form and no lookup rows are written.
+   * @return Optional ID of a record schema (created via POST /v1/schemas) that drives payload validation and lookup indexing. When set, the schema must belong to your account, the payload is validated against the schema's fields on save, and the schema's lookup fields become queryable via GET /v1/users (using <code>type</code>, <code>field</code>, and a lookup mode). When omitted, the payload is free-form and no lookup rows are written. It can only change to a schema that marks as sensitive every field the current schema marks as sensitive; otherwise the update is refused with a <code>400</code>.
    */
   @JsonProperty("schemaId")
   public Optional<String> getSchemaId() {
@@ -120,7 +120,7 @@ public final class UserRequest {
   }
 
   /**
-   * @return The user's identifier in your own authentication system (for example, a Cognito sub or Auth0 user ID). Required to activate a pending invitation; ignored on subsequent updates. Treat it as immutable once the user is activated. <strong>This is NOT an authentication binding, and setting it here does not enable sign-in anywhere</strong> — not the Vectros DevPortal/Admin App/web apps, and not <code>/v1/auth/token/exchange</code> either. Those are granted only by the invitee authenticating themselves (accepting the emailed invitation link, or redeeming <code>inviteToken</code> directly at the token-exchange endpoint with their own credential). A subject stored through <code>PUT /v1/users/{id}</code> does not make the person a member of your account: it is ignored for the tenant claims in sign-in tokens, the developer portal's memberships list and tenant switching, and an ownership transfer. To give such a person access, delete the user and invite them again; accepting the invitation binds the subject and counts it. It is stored exactly as you send it, with no normalization — it does NOT automatically match or deduplicate against an identity that later authenticates via token exchange, which computes its own internal value from the verified credential rather than reading this field. Use <code>externalId</code> (above) for your own correlation/bookkeeping needs; treat this field as informational unless you have a specific, verified reason to set it.
+   * @return The user's identifier in your own authentication system (for example, a Cognito sub or Auth0 user ID). Required to activate a pending invitation; ignored on subsequent updates. Treat it as immutable once the user is activated. <strong>This is NOT an authentication binding, and setting it here does not enable sign-in anywhere</strong> — not the Vectros developer portal, not any other Vectros app, and not <code>/v1/auth/token/exchange</code> either. Those are granted only by the invitee authenticating themselves (accepting the emailed invitation link, or redeeming <code>inviteToken</code> directly at the token-exchange endpoint with their own credential). A subject stored through <code>PUT /v1/users/{id}</code> does not make the person a member of your account: it is ignored for the tenant claims in sign-in tokens, the developer portal's memberships list and tenant switching, and an ownership transfer. To give such a person access, delete the user and invite them again; accepting the invitation binds the subject and counts it. It is stored exactly as you send it, with no normalization — it does NOT automatically match or deduplicate against an identity that later authenticates via token exchange, which computes its own internal value from the verified credential rather than reading this field. Use <code>externalId</code> (above) for your own correlation/bookkeeping needs; treat this field as informational unless you have a specific, verified reason to set it.
    */
   @JsonProperty("externalSubject")
   public Optional<String> getExternalSubject() {
@@ -186,7 +186,6 @@ public final class UserRequest {
 
     private Optional<Boolean> emailVerifiedAttestation = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -240,7 +239,7 @@ public final class UserRequest {
     }
 
     /**
-     * <p>The user's lifecycle status. <code>ACTIVE</code> users can be used normally; <code>SUSPENDED</code> users are retained and cannot be issued new credentials, and any credentials they already hold stop working shortly after (already-issued scoped API keys stop authenticating within minutes; already-issued tokens run out their remaining lifetime and cannot be renewed). <code>PENDING</code> is a server-managed state for invitations awaiting acceptance and cannot be set on this endpoint: send only <code>ACTIVE</code> or <code>SUSPENDED</code>. The account owner's user can never be set to <code>SUSPENDED</code>. (A pending user becomes <code>ACTIVE</code> by sending status=ACTIVE together with <code>inviteToken</code>, <code>externalSubject</code>, and <code>emailVerifiedAttestation=true</code>.)</p>
+     * <p>The user's lifecycle status. <code>ACTIVE</code> users can be used normally; <code>SUSPENDED</code> users are retained and cannot be issued new credentials, and any credentials they already hold stop working shortly after (already-issued scoped API keys and scoped tokens bound to the user are refused within minutes, and accepted again within minutes of the user being set back to <code>ACTIVE</code>; a run that stopped meanwhile does not resume). <code>PENDING</code> is a server-managed state for invitations awaiting acceptance and cannot be set on this endpoint: send only <code>ACTIVE</code> or <code>SUSPENDED</code>. The account owner's user can never be set to <code>SUSPENDED</code>. (A pending user becomes <code>ACTIVE</code> by sending status=ACTIVE together with <code>inviteToken</code>, <code>externalSubject</code>, and <code>emailVerifiedAttestation=true</code>.)</p>
      */
     @JsonSetter(
         value = "status",
@@ -274,7 +273,7 @@ public final class UserRequest {
     }
 
     /**
-     * <p>Arbitrary key-value attributes to store on the user, useful for carrying additional data from your own system.</p>
+     * <p>Arbitrary key-value attributes to store on the user, useful for carrying additional data from your own system. A field the schema marks sensitive reads as <code>[redacted]</code> without the reveal scope: sent back as <code>[redacted]</code> on an update it keeps its stored value, and where there is no stored value it is refused with <code>400</code>.</p>
      */
     @JsonSetter(
         value = "payload",
@@ -291,7 +290,7 @@ public final class UserRequest {
     }
 
     /**
-     * <p>Optional ID of a record schema (created via POST /v1/schemas) that drives payload validation and lookup indexing. When set, the schema must belong to your account, the payload is validated against the schema's fields on save, and the schema's lookup fields become queryable via GET /v1/users (using <code>type</code>, <code>field</code>, and a lookup mode). When omitted, the payload is free-form and no lookup rows are written.</p>
+     * <p>Optional ID of a record schema (created via POST /v1/schemas) that drives payload validation and lookup indexing. When set, the schema must belong to your account, the payload is validated against the schema's fields on save, and the schema's lookup fields become queryable via GET /v1/users (using <code>type</code>, <code>field</code>, and a lookup mode). When omitted, the payload is free-form and no lookup rows are written. It can only change to a schema that marks as sensitive every field the current schema marks as sensitive; otherwise the update is refused with a <code>400</code>.</p>
      */
     @JsonSetter(
         value = "schemaId",
@@ -325,7 +324,7 @@ public final class UserRequest {
     }
 
     /**
-     * <p>The user's identifier in your own authentication system (for example, a Cognito sub or Auth0 user ID). Required to activate a pending invitation; ignored on subsequent updates. Treat it as immutable once the user is activated. <strong>This is NOT an authentication binding, and setting it here does not enable sign-in anywhere</strong> — not the Vectros DevPortal/Admin App/web apps, and not <code>/v1/auth/token/exchange</code> either. Those are granted only by the invitee authenticating themselves (accepting the emailed invitation link, or redeeming <code>inviteToken</code> directly at the token-exchange endpoint with their own credential). A subject stored through <code>PUT /v1/users/{id}</code> does not make the person a member of your account: it is ignored for the tenant claims in sign-in tokens, the developer portal's memberships list and tenant switching, and an ownership transfer. To give such a person access, delete the user and invite them again; accepting the invitation binds the subject and counts it. It is stored exactly as you send it, with no normalization — it does NOT automatically match or deduplicate against an identity that later authenticates via token exchange, which computes its own internal value from the verified credential rather than reading this field. Use <code>externalId</code> (above) for your own correlation/bookkeeping needs; treat this field as informational unless you have a specific, verified reason to set it.</p>
+     * <p>The user's identifier in your own authentication system (for example, a Cognito sub or Auth0 user ID). Required to activate a pending invitation; ignored on subsequent updates. Treat it as immutable once the user is activated. <strong>This is NOT an authentication binding, and setting it here does not enable sign-in anywhere</strong> — not the Vectros developer portal, not any other Vectros app, and not <code>/v1/auth/token/exchange</code> either. Those are granted only by the invitee authenticating themselves (accepting the emailed invitation link, or redeeming <code>inviteToken</code> directly at the token-exchange endpoint with their own credential). A subject stored through <code>PUT /v1/users/{id}</code> does not make the person a member of your account: it is ignored for the tenant claims in sign-in tokens, the developer portal's memberships list and tenant switching, and an ownership transfer. To give such a person access, delete the user and invite them again; accepting the invitation binds the subject and counts it. It is stored exactly as you send it, with no normalization — it does NOT automatically match or deduplicate against an identity that later authenticates via token exchange, which computes its own internal value from the verified credential rather than reading this field. Use <code>externalId</code> (above) for your own correlation/bookkeeping needs; treat this field as informational unless you have a specific, verified reason to set it.</p>
      */
     @JsonSetter(
         value = "externalSubject",
@@ -360,6 +359,14 @@ public final class UserRequest {
 
     public UserRequest build() {
       return new UserRequest(externalId, email, status, type, payload, schemaId, inviteToken, externalSubject, emailVerifiedAttestation, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("email") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("type") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("inviteToken") || key.equalsIgnoreCase("externalSubject") || key.equalsIgnoreCase("emailVerifiedAttestation")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -85,7 +85,6 @@ public final class HistorySection {
 
     private Optional<StorageEntry> secondaryStorageBytes = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -127,6 +126,14 @@ public final class HistorySection {
 
     public HistorySection build() {
       return new HistorySection(primaryStorageBytes, secondaryStorageBytes, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("primaryStorageBytes") || key.equalsIgnoreCase("secondaryStorageBytes")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

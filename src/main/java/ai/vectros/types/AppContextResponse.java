@@ -47,7 +47,7 @@ public final class AppContextResponse {
 
   private final Optional<String> lastModified;
 
-  private final Optional<AppContextResponseStatus> status;
+  private final Optional<String> status;
 
   private final Optional<String> meteringAxis;
 
@@ -61,6 +61,16 @@ public final class AppContextResponse {
 
   private final Optional<Integer> selfErasureGraceDays;
 
+  private final Optional<Boolean> excludeUntypedFromPersonExport;
+
+  private final Optional<Boolean> allowSelfExport;
+
+  private final Optional<Boolean> selfExportMasksSensitive;
+
+  private final Optional<Boolean> selfExportReadyEmail;
+
+  private final Optional<Boolean> selfExportReadyEmailOptional;
+
   private final Optional<Integer> recoveryWindowDays;
 
   private final Optional<List<String>> identityProjectionClaims;
@@ -70,10 +80,12 @@ public final class AppContextResponse {
   private AppContextResponse(Optional<Boolean> created, Optional<String> id,
       Optional<String> contextId, Optional<String> name, Optional<String> description,
       Optional<String> companyName, Optional<String> createdAt, Optional<String> lastModified,
-      Optional<AppContextResponseStatus> status, Optional<String> meteringAxis,
-      Optional<Integer> principalBurstLimit, Optional<Integer> principalUsageCap,
-      Optional<Boolean> readAccessLogDefault, Optional<Boolean> allowSelfErasure,
-      Optional<Integer> selfErasureGraceDays, Optional<Integer> recoveryWindowDays,
+      Optional<String> status, Optional<String> meteringAxis, Optional<Integer> principalBurstLimit,
+      Optional<Integer> principalUsageCap, Optional<Boolean> readAccessLogDefault,
+      Optional<Boolean> allowSelfErasure, Optional<Integer> selfErasureGraceDays,
+      Optional<Boolean> excludeUntypedFromPersonExport, Optional<Boolean> allowSelfExport,
+      Optional<Boolean> selfExportMasksSensitive, Optional<Boolean> selfExportReadyEmail,
+      Optional<Boolean> selfExportReadyEmailOptional, Optional<Integer> recoveryWindowDays,
       Optional<List<String>> identityProjectionClaims, Map<String, Object> additionalProperties) {
     this.created = created;
     this.id = id;
@@ -90,6 +102,11 @@ public final class AppContextResponse {
     this.readAccessLogDefault = readAccessLogDefault;
     this.allowSelfErasure = allowSelfErasure;
     this.selfErasureGraceDays = selfErasureGraceDays;
+    this.excludeUntypedFromPersonExport = excludeUntypedFromPersonExport;
+    this.allowSelfExport = allowSelfExport;
+    this.selfExportMasksSensitive = selfExportMasksSensitive;
+    this.selfExportReadyEmail = selfExportReadyEmail;
+    this.selfExportReadyEmailOptional = selfExportReadyEmailOptional;
     this.recoveryWindowDays = recoveryWindowDays;
     this.identityProjectionClaims = identityProjectionClaims;
     this.additionalProperties = additionalProperties;
@@ -104,7 +121,7 @@ public final class AppContextResponse {
   }
 
   /**
-   * @return Opaque composite identifier for this app context. Use it as the pagination cursor (pass it as <code>startFrom</code> to page through results); for everything else, refer to the app context by its <code>contextId</code>.
+   * @return Opaque composite identifier for this app context. Refer to the app context by its <code>contextId</code>. To page through the list, pass a page's <code>nextCursor</code> as <code>startFrom</code>, not this value.
    */
   @JsonProperty("id")
   public Optional<String> getId() {
@@ -163,7 +180,7 @@ public final class AppContextResponse {
    * @return Lifecycle status of the app context: <code>active</code> under normal operation; <code>purging</code> while an asynchronous delete is draining the context's data; <code>deleted</code> once that teardown completes. After you call DELETE on an app context (which returns 202 and drains asynchronously), poll this field to observe when the teardown has finished.
    */
   @JsonProperty("status")
-  public Optional<AppContextResponseStatus> getStatus() {
+  public Optional<String> getStatus() {
     return status;
   }
 
@@ -225,6 +242,61 @@ public final class AppContextResponse {
   }
 
   /**
+   * @return True when this context's untyped documents and folders are left out of person-level exports. Absent means they are included.
+   */
+  @JsonIgnore
+  public Optional<Boolean> getExcludeUntypedFromPersonExport() {
+    if (excludeUntypedFromPersonExport == null) {
+      return Optional.empty();
+    }
+    return excludeUntypedFromPersonExport;
+  }
+
+  /**
+   * @return Whether end users can export their own data from this context's app (<code>/v1/me/export</code>). Absent means off.
+   */
+  @JsonIgnore
+  public Optional<Boolean> getAllowSelfExport() {
+    if (allowSelfExport == null) {
+      return Optional.empty();
+    }
+    return allowSelfExport;
+  }
+
+  /**
+   * @return True when an end user's own export masks their sensitive fields. Absent means they are shown.
+   */
+  @JsonIgnore
+  public Optional<Boolean> getSelfExportMasksSensitive() {
+    if (selfExportMasksSensitive == null) {
+      return Optional.empty();
+    }
+    return selfExportMasksSensitive;
+  }
+
+  /**
+   * @return False when Vectros does not email an end user that their own export is ready. Absent means it does.
+   */
+  @JsonIgnore
+  public Optional<Boolean> getSelfExportReadyEmail() {
+    if (selfExportReadyEmail == null) {
+      return Optional.empty();
+    }
+    return selfExportReadyEmail;
+  }
+
+  /**
+   * @return True when a request to <code>POST /v1/me/export</code> may turn off the ready email for that one export. Absent means it may not.
+   */
+  @JsonIgnore
+  public Optional<Boolean> getSelfExportReadyEmailOptional() {
+    if (selfExportReadyEmailOptional == null) {
+      return Optional.empty();
+    }
+    return selfExportReadyEmailOptional;
+  }
+
+  /**
    * @return This app context's own recovery window for replaced and deleted copies, in days (0, 35, 90, 180 or 365; 0 keeps no recovery copy: a replaced or deleted object is removed by the next lifecycle run, usually within a day or two). Absent when the context inherits the account's setting.
    */
   @JsonIgnore
@@ -236,7 +308,7 @@ public final class AppContextResponse {
   }
 
   /**
-   * @return The golden IdP-asserted identity claim names projected, read-only, onto access profiles in this context. Each time a member signs in to this app context, their profile here is brought in line with this list and with the claims the identity provider asserts at that sign-in; an invited member has none until they accept and sign in. Absent when no projection is declared.
+   * @return The identity claim names, asserted by your identity provider, that are projected, read-only, onto access profiles in this context. Each time a member signs in to this app context, their profile here is brought in line with this list and with the claims the identity provider asserts at that sign-in; an invited member has none until they accept and sign in. Absent when no projection is declared.
    */
   @JsonProperty("identityProjectionClaims")
   public Optional<List<String>> getIdentityProjectionClaims() {
@@ -274,6 +346,51 @@ public final class AppContextResponse {
       value = JsonInclude.Include.CUSTOM,
       valueFilter = NullableNonemptyFilter.class
   )
+  @JsonProperty("excludeUntypedFromPersonExport")
+  private Optional<Boolean> _getExcludeUntypedFromPersonExport() {
+    return excludeUntypedFromPersonExport;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("allowSelfExport")
+  private Optional<Boolean> _getAllowSelfExport() {
+    return allowSelfExport;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("selfExportMasksSensitive")
+  private Optional<Boolean> _getSelfExportMasksSensitive() {
+    return selfExportMasksSensitive;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("selfExportReadyEmail")
+  private Optional<Boolean> _getSelfExportReadyEmail() {
+    return selfExportReadyEmail;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("selfExportReadyEmailOptional")
+  private Optional<Boolean> _getSelfExportReadyEmailOptional() {
+    return selfExportReadyEmailOptional;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
   @JsonProperty("recoveryWindowDays")
   private Optional<Integer> _getRecoveryWindowDays() {
     return recoveryWindowDays;
@@ -291,12 +408,12 @@ public final class AppContextResponse {
   }
 
   private boolean equalTo(AppContextResponse other) {
-    return created.equals(other.created) && id.equals(other.id) && contextId.equals(other.contextId) && name.equals(other.name) && description.equals(other.description) && companyName.equals(other.companyName) && createdAt.equals(other.createdAt) && lastModified.equals(other.lastModified) && status.equals(other.status) && meteringAxis.equals(other.meteringAxis) && principalBurstLimit.equals(other.principalBurstLimit) && principalUsageCap.equals(other.principalUsageCap) && readAccessLogDefault.equals(other.readAccessLogDefault) && allowSelfErasure.equals(other.allowSelfErasure) && selfErasureGraceDays.equals(other.selfErasureGraceDays) && recoveryWindowDays.equals(other.recoveryWindowDays) && identityProjectionClaims.equals(other.identityProjectionClaims);
+    return created.equals(other.created) && id.equals(other.id) && contextId.equals(other.contextId) && name.equals(other.name) && description.equals(other.description) && companyName.equals(other.companyName) && createdAt.equals(other.createdAt) && lastModified.equals(other.lastModified) && status.equals(other.status) && meteringAxis.equals(other.meteringAxis) && principalBurstLimit.equals(other.principalBurstLimit) && principalUsageCap.equals(other.principalUsageCap) && readAccessLogDefault.equals(other.readAccessLogDefault) && allowSelfErasure.equals(other.allowSelfErasure) && selfErasureGraceDays.equals(other.selfErasureGraceDays) && excludeUntypedFromPersonExport.equals(other.excludeUntypedFromPersonExport) && allowSelfExport.equals(other.allowSelfExport) && selfExportMasksSensitive.equals(other.selfExportMasksSensitive) && selfExportReadyEmail.equals(other.selfExportReadyEmail) && selfExportReadyEmailOptional.equals(other.selfExportReadyEmailOptional) && recoveryWindowDays.equals(other.recoveryWindowDays) && identityProjectionClaims.equals(other.identityProjectionClaims);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.created, this.id, this.contextId, this.name, this.description, this.companyName, this.createdAt, this.lastModified, this.status, this.meteringAxis, this.principalBurstLimit, this.principalUsageCap, this.readAccessLogDefault, this.allowSelfErasure, this.selfErasureGraceDays, this.recoveryWindowDays, this.identityProjectionClaims);
+    return Objects.hash(this.created, this.id, this.contextId, this.name, this.description, this.companyName, this.createdAt, this.lastModified, this.status, this.meteringAxis, this.principalBurstLimit, this.principalUsageCap, this.readAccessLogDefault, this.allowSelfErasure, this.selfErasureGraceDays, this.excludeUntypedFromPersonExport, this.allowSelfExport, this.selfExportMasksSensitive, this.selfExportReadyEmail, this.selfExportReadyEmailOptional, this.recoveryWindowDays, this.identityProjectionClaims);
   }
 
   @java.lang.Override
@@ -328,7 +445,7 @@ public final class AppContextResponse {
 
     private Optional<String> lastModified = Optional.empty();
 
-    private Optional<AppContextResponseStatus> status = Optional.empty();
+    private Optional<String> status = Optional.empty();
 
     private Optional<String> meteringAxis = Optional.empty();
 
@@ -342,11 +459,20 @@ public final class AppContextResponse {
 
     private Optional<Integer> selfErasureGraceDays = Optional.empty();
 
+    private Optional<Boolean> excludeUntypedFromPersonExport = Optional.empty();
+
+    private Optional<Boolean> allowSelfExport = Optional.empty();
+
+    private Optional<Boolean> selfExportMasksSensitive = Optional.empty();
+
+    private Optional<Boolean> selfExportReadyEmail = Optional.empty();
+
+    private Optional<Boolean> selfExportReadyEmailOptional = Optional.empty();
+
     private Optional<Integer> recoveryWindowDays = Optional.empty();
 
     private Optional<List<String>> identityProjectionClaims = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -368,6 +494,11 @@ public final class AppContextResponse {
       readAccessLogDefault(other.getReadAccessLogDefault());
       allowSelfErasure(other.getAllowSelfErasure());
       selfErasureGraceDays(other.getSelfErasureGraceDays());
+      excludeUntypedFromPersonExport(other.getExcludeUntypedFromPersonExport());
+      allowSelfExport(other.getAllowSelfExport());
+      selfExportMasksSensitive(other.getSelfExportMasksSensitive());
+      selfExportReadyEmail(other.getSelfExportReadyEmail());
+      selfExportReadyEmailOptional(other.getSelfExportReadyEmailOptional());
       recoveryWindowDays(other.getRecoveryWindowDays());
       identityProjectionClaims(other.getIdentityProjectionClaims());
       return this;
@@ -391,7 +522,7 @@ public final class AppContextResponse {
     }
 
     /**
-     * <p>Opaque composite identifier for this app context. Use it as the pagination cursor (pass it as <code>startFrom</code> to page through results); for everything else, refer to the app context by its <code>contextId</code>.</p>
+     * <p>Opaque composite identifier for this app context. Refer to the app context by its <code>contextId</code>. To page through the list, pass a page's <code>nextCursor</code> as <code>startFrom</code>, not this value.</p>
      */
     @JsonSetter(
         value = "id",
@@ -516,12 +647,12 @@ public final class AppContextResponse {
         value = "status",
         nulls = Nulls.SKIP
     )
-    public Builder status(Optional<AppContextResponseStatus> status) {
+    public Builder status(Optional<String> status) {
       this.status = status;
       return this;
     }
 
-    public Builder status(AppContextResponseStatus status) {
+    public Builder status(String status) {
       this.status = Optional.ofNullable(status);
       return this;
     }
@@ -668,6 +799,158 @@ public final class AppContextResponse {
     }
 
     /**
+     * <p>True when this context's untyped documents and folders are left out of person-level exports. Absent means they are included.</p>
+     */
+    @JsonSetter(
+        value = "excludeUntypedFromPersonExport",
+        nulls = Nulls.SKIP
+    )
+    public Builder excludeUntypedFromPersonExport(
+        Optional<Boolean> excludeUntypedFromPersonExport) {
+      this.excludeUntypedFromPersonExport = excludeUntypedFromPersonExport;
+      return this;
+    }
+
+    public Builder excludeUntypedFromPersonExport(Boolean excludeUntypedFromPersonExport) {
+      this.excludeUntypedFromPersonExport = Optional.ofNullable(excludeUntypedFromPersonExport);
+      return this;
+    }
+
+    public Builder excludeUntypedFromPersonExport(
+        Nullable<Boolean> excludeUntypedFromPersonExport) {
+      if (excludeUntypedFromPersonExport.isNull()) {
+        this.excludeUntypedFromPersonExport = null;
+      }
+      else if (excludeUntypedFromPersonExport.isEmpty()) {
+        this.excludeUntypedFromPersonExport = Optional.empty();
+      }
+      else {
+        this.excludeUntypedFromPersonExport = Optional.of(excludeUntypedFromPersonExport.get());
+      }
+      return this;
+    }
+
+    /**
+     * <p>Whether end users can export their own data from this context's app (<code>/v1/me/export</code>). Absent means off.</p>
+     */
+    @JsonSetter(
+        value = "allowSelfExport",
+        nulls = Nulls.SKIP
+    )
+    public Builder allowSelfExport(Optional<Boolean> allowSelfExport) {
+      this.allowSelfExport = allowSelfExport;
+      return this;
+    }
+
+    public Builder allowSelfExport(Boolean allowSelfExport) {
+      this.allowSelfExport = Optional.ofNullable(allowSelfExport);
+      return this;
+    }
+
+    public Builder allowSelfExport(Nullable<Boolean> allowSelfExport) {
+      if (allowSelfExport.isNull()) {
+        this.allowSelfExport = null;
+      }
+      else if (allowSelfExport.isEmpty()) {
+        this.allowSelfExport = Optional.empty();
+      }
+      else {
+        this.allowSelfExport = Optional.of(allowSelfExport.get());
+      }
+      return this;
+    }
+
+    /**
+     * <p>True when an end user's own export masks their sensitive fields. Absent means they are shown.</p>
+     */
+    @JsonSetter(
+        value = "selfExportMasksSensitive",
+        nulls = Nulls.SKIP
+    )
+    public Builder selfExportMasksSensitive(Optional<Boolean> selfExportMasksSensitive) {
+      this.selfExportMasksSensitive = selfExportMasksSensitive;
+      return this;
+    }
+
+    public Builder selfExportMasksSensitive(Boolean selfExportMasksSensitive) {
+      this.selfExportMasksSensitive = Optional.ofNullable(selfExportMasksSensitive);
+      return this;
+    }
+
+    public Builder selfExportMasksSensitive(Nullable<Boolean> selfExportMasksSensitive) {
+      if (selfExportMasksSensitive.isNull()) {
+        this.selfExportMasksSensitive = null;
+      }
+      else if (selfExportMasksSensitive.isEmpty()) {
+        this.selfExportMasksSensitive = Optional.empty();
+      }
+      else {
+        this.selfExportMasksSensitive = Optional.of(selfExportMasksSensitive.get());
+      }
+      return this;
+    }
+
+    /**
+     * <p>False when Vectros does not email an end user that their own export is ready. Absent means it does.</p>
+     */
+    @JsonSetter(
+        value = "selfExportReadyEmail",
+        nulls = Nulls.SKIP
+    )
+    public Builder selfExportReadyEmail(Optional<Boolean> selfExportReadyEmail) {
+      this.selfExportReadyEmail = selfExportReadyEmail;
+      return this;
+    }
+
+    public Builder selfExportReadyEmail(Boolean selfExportReadyEmail) {
+      this.selfExportReadyEmail = Optional.ofNullable(selfExportReadyEmail);
+      return this;
+    }
+
+    public Builder selfExportReadyEmail(Nullable<Boolean> selfExportReadyEmail) {
+      if (selfExportReadyEmail.isNull()) {
+        this.selfExportReadyEmail = null;
+      }
+      else if (selfExportReadyEmail.isEmpty()) {
+        this.selfExportReadyEmail = Optional.empty();
+      }
+      else {
+        this.selfExportReadyEmail = Optional.of(selfExportReadyEmail.get());
+      }
+      return this;
+    }
+
+    /**
+     * <p>True when a request to <code>POST /v1/me/export</code> may turn off the ready email for that one export. Absent means it may not.</p>
+     */
+    @JsonSetter(
+        value = "selfExportReadyEmailOptional",
+        nulls = Nulls.SKIP
+    )
+    public Builder selfExportReadyEmailOptional(Optional<Boolean> selfExportReadyEmailOptional) {
+      this.selfExportReadyEmailOptional = selfExportReadyEmailOptional;
+      return this;
+    }
+
+    public Builder selfExportReadyEmailOptional(Boolean selfExportReadyEmailOptional) {
+      this.selfExportReadyEmailOptional = Optional.ofNullable(selfExportReadyEmailOptional);
+      return this;
+    }
+
+    public Builder selfExportReadyEmailOptional(Nullable<Boolean> selfExportReadyEmailOptional) {
+      if (selfExportReadyEmailOptional.isNull()) {
+        this.selfExportReadyEmailOptional = null;
+      }
+      else if (selfExportReadyEmailOptional.isEmpty()) {
+        this.selfExportReadyEmailOptional = Optional.empty();
+      }
+      else {
+        this.selfExportReadyEmailOptional = Optional.of(selfExportReadyEmailOptional.get());
+      }
+      return this;
+    }
+
+    /**
      * <p>This app context's own recovery window for replaced and deleted copies, in days (0, 35, 90, 180 or 365; 0 keeps no recovery copy: a replaced or deleted object is removed by the next lifecycle run, usually within a day or two). Absent when the context inherits the account's setting.</p>
      */
     @JsonSetter(
@@ -698,7 +981,7 @@ public final class AppContextResponse {
     }
 
     /**
-     * <p>The golden IdP-asserted identity claim names projected, read-only, onto access profiles in this context. Each time a member signs in to this app context, their profile here is brought in line with this list and with the claims the identity provider asserts at that sign-in; an invited member has none until they accept and sign in. Absent when no projection is declared.</p>
+     * <p>The identity claim names, asserted by your identity provider, that are projected, read-only, onto access profiles in this context. Each time a member signs in to this app context, their profile here is brought in line with this list and with the claims the identity provider asserts at that sign-in; an invited member has none until they accept and sign in. Absent when no projection is declared.</p>
      */
     @JsonSetter(
         value = "identityProjectionClaims",
@@ -715,7 +998,15 @@ public final class AppContextResponse {
     }
 
     public AppContextResponse build() {
-      return new AppContextResponse(created, id, contextId, name, description, companyName, createdAt, lastModified, status, meteringAxis, principalBurstLimit, principalUsageCap, readAccessLogDefault, allowSelfErasure, selfErasureGraceDays, recoveryWindowDays, identityProjectionClaims, additionalProperties);
+      return new AppContextResponse(created, id, contextId, name, description, companyName, createdAt, lastModified, status, meteringAxis, principalBurstLimit, principalUsageCap, readAccessLogDefault, allowSelfErasure, selfErasureGraceDays, excludeUntypedFromPersonExport, allowSelfExport, selfExportMasksSensitive, selfExportReadyEmail, selfExportReadyEmailOptional, recoveryWindowDays, identityProjectionClaims, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("companyName") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("lastModified") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("meteringAxis") || key.equalsIgnoreCase("principalBurstLimit") || key.equalsIgnoreCase("principalUsageCap") || key.equalsIgnoreCase("readAccessLogDefault") || key.equalsIgnoreCase("allowSelfErasure") || key.equalsIgnoreCase("selfErasureGraceDays") || key.equalsIgnoreCase("excludeUntypedFromPersonExport") || key.equalsIgnoreCase("allowSelfExport") || key.equalsIgnoreCase("selfExportMasksSensitive") || key.equalsIgnoreCase("selfExportReadyEmail") || key.equalsIgnoreCase("selfExportReadyEmailOptional") || key.equalsIgnoreCase("recoveryWindowDays") || key.equalsIgnoreCase("identityProjectionClaims")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

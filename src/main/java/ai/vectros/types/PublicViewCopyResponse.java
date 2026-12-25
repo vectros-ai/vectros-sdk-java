@@ -37,7 +37,7 @@ public final class PublicViewCopyResponse {
 
   private final Optional<Long> publishedAt;
 
-  private final Optional<Map<String, Map<String, Object>>> fields;
+  private final Optional<Map<String, Object>> fields;
 
   private final Optional<Map<String, Object>> geoPrecision;
 
@@ -45,7 +45,7 @@ public final class PublicViewCopyResponse {
 
   private PublicViewCopyResponse(Optional<String> recordId, Optional<Boolean> published,
       Optional<String> publicId, Optional<Long> publicViewVersion, Optional<Long> publishedAt,
-      Optional<Map<String, Map<String, Object>>> fields, Optional<Map<String, Object>> geoPrecision,
+      Optional<Map<String, Object>> fields, Optional<Map<String, Object>> geoPrecision,
       Map<String, Object> additionalProperties) {
     this.recordId = recordId;
     this.published = published;
@@ -101,7 +101,7 @@ public final class PublicViewCopyResponse {
    * @return The public fields and their values as served: only the fields the type's <code>publicView.fields</code> lists now.
    */
   @JsonProperty("fields")
-  public Optional<Map<String, Map<String, Object>>> getFields() {
+  public Optional<Map<String, Object>> getFields() {
     return fields;
   }
 
@@ -156,11 +156,10 @@ public final class PublicViewCopyResponse {
 
     private Optional<Long> publishedAt = Optional.empty();
 
-    private Optional<Map<String, Map<String, Object>>> fields = Optional.empty();
+    private Optional<Map<String, Object>> fields = Optional.empty();
 
     private Optional<Map<String, Object>> geoPrecision = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -269,12 +268,12 @@ public final class PublicViewCopyResponse {
         value = "fields",
         nulls = Nulls.SKIP
     )
-    public Builder fields(Optional<Map<String, Map<String, Object>>> fields) {
+    public Builder fields(Optional<Map<String, Object>> fields) {
       this.fields = fields;
       return this;
     }
 
-    public Builder fields(Map<String, Map<String, Object>> fields) {
+    public Builder fields(Map<String, Object> fields) {
       this.fields = Optional.ofNullable(fields);
       return this;
     }
@@ -298,6 +297,14 @@ public final class PublicViewCopyResponse {
 
     public PublicViewCopyResponse build() {
       return new PublicViewCopyResponse(recordId, published, publicId, publicViewVersion, publishedAt, fields, geoPrecision, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("recordId") || key.equalsIgnoreCase("published") || key.equalsIgnoreCase("publicId") || key.equalsIgnoreCase("publicViewVersion") || key.equalsIgnoreCase("publishedAt") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("geoPrecision")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

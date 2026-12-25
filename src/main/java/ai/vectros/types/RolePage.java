@@ -107,7 +107,6 @@ public final class RolePage {
 
     private Optional<String> nextCursor = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -168,6 +167,14 @@ public final class RolePage {
 
     public RolePage build() {
       return new RolePage(data, nextCursor, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("data") || key.equalsIgnoreCase("nextCursor")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {

@@ -113,7 +113,6 @@ public final class ScriptRefRequest {
 
     private String version;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -128,7 +127,6 @@ public final class ScriptRefRequest {
 
     /**
      * <p>The referenceable script name (see POST /v1/scripts).</p>
-     * <p>The referenceable script name (see POST /v1/scripts).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -139,7 +137,6 @@ public final class ScriptRefRequest {
     }
 
     /**
-     * <p>A specific version number (as a decimal string), or the literal 'latest' to float to whichever version is newest when the rule fires, the request runs or the agent's run starts.</p>
      * <p>A specific version number (as a decimal string), or the literal 'latest' to float to whichever version is newest when the rule fires, the request runs or the agent's run starts.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -153,6 +150,14 @@ public final class ScriptRefRequest {
     @java.lang.Override
     public ScriptRefRequest build() {
       return new ScriptRefRequest(name, version, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("name") || key.equalsIgnoreCase("version")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

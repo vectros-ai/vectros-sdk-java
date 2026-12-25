@@ -128,7 +128,6 @@ public final class MintTokenResponse {
 
     private ResolvedScope resolvedScope;
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -144,7 +143,6 @@ public final class MintTokenResponse {
 
     /**
      * <p>The opaque bearer token. Send it as <code>Authorization: Bearer &lt;token&gt;</code> on subsequent requests.</p>
-     * <p>The opaque bearer token. Send it as <code>Authorization: Bearer &lt;token&gt;</code> on subsequent requests.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -155,7 +153,6 @@ public final class MintTokenResponse {
     }
 
     /**
-     * <p>When the token expires, as seconds since the Unix epoch (matches the token's <code>exp</code> claim).</p>
      * <p>When the token expires, as seconds since the Unix epoch (matches the token's <code>exp</code> claim).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -176,6 +173,14 @@ public final class MintTokenResponse {
     @java.lang.Override
     public MintTokenResponse build() {
       return new MintTokenResponse(token, expiresAt, resolvedScope, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("token") || key.equalsIgnoreCase("expiresAt") || key.equalsIgnoreCase("resolvedScope")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     @java.lang.Override

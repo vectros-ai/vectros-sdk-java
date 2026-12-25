@@ -228,7 +228,6 @@ public final class NamespaceResponse {
 
     private Optional<String> createdAt = Optional.empty();
 
-    @JsonAnySetter
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -456,6 +455,14 @@ public final class NamespaceResponse {
 
     public NamespaceResponse build() {
       return new NamespaceResponse(namespace, entityBacked, reserved, contextId, defaultSchemaId, specificityRank, membershipRecordType, membershipTargetField, membershipContextId, membershipLevelField, membershipLevels, createdAt, additionalProperties);
+    }
+
+    @JsonAnySetter
+    private void putAdditionalPropertyFromJson(String key, Object value) {
+      if (key.equalsIgnoreCase("namespace") || key.equalsIgnoreCase("entityBacked") || key.equalsIgnoreCase("reserved") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("defaultSchemaId") || key.equalsIgnoreCase("specificityRank") || key.equalsIgnoreCase("membershipRecordType") || key.equalsIgnoreCase("membershipTargetField") || key.equalsIgnoreCase("membershipContextId") || key.equalsIgnoreCase("membershipLevelField") || key.equalsIgnoreCase("membershipLevels") || key.equalsIgnoreCase("createdAt")) {
+        return;
+      }
+      this.additionalProperties.put(key, value);
     }
 
     public Builder additionalProperty(String key, Object value) {
