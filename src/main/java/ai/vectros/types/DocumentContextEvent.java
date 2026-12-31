@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import java.lang.Double;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -34,17 +35,23 @@ public final class DocumentContextEvent {
 
   private final long textBytes;
 
+  private final Optional<String> textSource;
+
+  private final Optional<Double> ocrConfidence;
+
   private final String model;
 
   private final Map<String, Object> additionalProperties;
 
   private DocumentContextEvent(DocumentContextEventEvent event, String documentId,
-      Optional<String> title, long textBytes, String model,
-      Map<String, Object> additionalProperties) {
+      Optional<String> title, long textBytes, Optional<String> textSource,
+      Optional<Double> ocrConfidence, String model, Map<String, Object> additionalProperties) {
     this.event = event;
     this.documentId = documentId;
     this.title = title;
     this.textBytes = textBytes;
+    this.textSource = textSource;
+    this.ocrConfidence = ocrConfidence;
     this.model = model;
     this.additionalProperties = additionalProperties;
   }
@@ -82,6 +89,22 @@ public final class DocumentContextEvent {
   }
 
   /**
+   * @return Where the document's text came from: <code>EXTRACTED</code> (the file's own text), <code>OCR</code> (read from scanned pages or an image), <code>MIXED</code> (both) or <code>INLINE</code> (sent in the request).
+   */
+  @JsonProperty("textSource")
+  public Optional<String> getTextSource() {
+    return textSource;
+  }
+
+  /**
+   * @return The mean confidence, from 0 to 1, of the words OCR read in the document. Null when OCR read no words.
+   */
+  @JsonProperty("ocrConfidence")
+  public Optional<Double> getOcrConfidence() {
+    return ocrConfidence;
+  }
+
+  /**
    * @return The model alias used to answer this request.
    */
   @JsonProperty("model")
@@ -101,12 +124,12 @@ public final class DocumentContextEvent {
   }
 
   private boolean equalTo(DocumentContextEvent other) {
-    return event.equals(other.event) && documentId.equals(other.documentId) && title.equals(other.title) && textBytes == other.textBytes && model.equals(other.model);
+    return event.equals(other.event) && documentId.equals(other.documentId) && title.equals(other.title) && textBytes == other.textBytes && textSource.equals(other.textSource) && ocrConfidence.equals(other.ocrConfidence) && model.equals(other.model);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.event, this.documentId, this.title, this.textBytes, this.model);
+    return Objects.hash(this.event, this.documentId, this.title, this.textBytes, this.textSource, this.ocrConfidence, this.model);
   }
 
   @java.lang.Override
@@ -161,6 +184,20 @@ public final class DocumentContextEvent {
     _FinalStage title(Optional<String> title);
 
     _FinalStage title(String title);
+
+    /**
+     * <p>Where the document's text came from: <code>EXTRACTED</code> (the file's own text), <code>OCR</code> (read from scanned pages or an image), <code>MIXED</code> (both) or <code>INLINE</code> (sent in the request).</p>
+     */
+    _FinalStage textSource(Optional<String> textSource);
+
+    _FinalStage textSource(String textSource);
+
+    /**
+     * <p>The mean confidence, from 0 to 1, of the words OCR read in the document. Null when OCR read no words.</p>
+     */
+    _FinalStage ocrConfidence(Optional<Double> ocrConfidence);
+
+    _FinalStage ocrConfidence(Double ocrConfidence);
   }
 
   @JsonIgnoreProperties(
@@ -175,6 +212,10 @@ public final class DocumentContextEvent {
 
     private String model;
 
+    private Optional<Double> ocrConfidence = Optional.empty();
+
+    private Optional<String> textSource = Optional.empty();
+
     private Optional<String> title = Optional.empty();
 
     private Map<String, Object> additionalProperties = new HashMap<>();
@@ -188,6 +229,8 @@ public final class DocumentContextEvent {
       documentId(other.getDocumentId());
       title(other.getTitle());
       textBytes(other.getTextBytes());
+      textSource(other.getTextSource());
+      ocrConfidence(other.getOcrConfidence());
       model(other.getModel());
       return this;
     }
@@ -237,6 +280,52 @@ public final class DocumentContextEvent {
     }
 
     /**
+     * <p>The mean confidence, from 0 to 1, of the words OCR read in the document. Null when OCR read no words.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage ocrConfidence(Double ocrConfidence) {
+      this.ocrConfidence = Optional.ofNullable(ocrConfidence);
+      return this;
+    }
+
+    /**
+     * <p>The mean confidence, from 0 to 1, of the words OCR read in the document. Null when OCR read no words.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "ocrConfidence",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage ocrConfidence(Optional<Double> ocrConfidence) {
+      this.ocrConfidence = ocrConfidence;
+      return this;
+    }
+
+    /**
+     * <p>Where the document's text came from: <code>EXTRACTED</code> (the file's own text), <code>OCR</code> (read from scanned pages or an image), <code>MIXED</code> (both) or <code>INLINE</code> (sent in the request).</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage textSource(String textSource) {
+      this.textSource = Optional.ofNullable(textSource);
+      return this;
+    }
+
+    /**
+     * <p>Where the document's text came from: <code>EXTRACTED</code> (the file's own text), <code>OCR</code> (read from scanned pages or an image), <code>MIXED</code> (both) or <code>INLINE</code> (sent in the request).</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "textSource",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage textSource(Optional<String> textSource) {
+      this.textSource = textSource;
+      return this;
+    }
+
+    /**
      * <p>The display title you supplied for the document, if any.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -261,12 +350,12 @@ public final class DocumentContextEvent {
 
     @java.lang.Override
     public DocumentContextEvent build() {
-      return new DocumentContextEvent(event, documentId, title, textBytes, model, additionalProperties);
+      return new DocumentContextEvent(event, documentId, title, textBytes, textSource, ocrConfidence, model, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("event") || key.equalsIgnoreCase("documentId") || key.equalsIgnoreCase("title") || key.equalsIgnoreCase("textBytes") || key.equalsIgnoreCase("model")) {
+      if (key.equalsIgnoreCase("event") || key.equalsIgnoreCase("documentId") || key.equalsIgnoreCase("title") || key.equalsIgnoreCase("textBytes") || key.equalsIgnoreCase("textSource") || key.equalsIgnoreCase("ocrConfidence") || key.equalsIgnoreCase("model")) {
         return;
       }
       this.additionalProperties.put(key, value);

@@ -106,7 +106,7 @@ public final class PublicViewCopyResponse {
   }
 
   /**
-   * @return The precision each <code>geo</code> field in <code>fields</code> is public at, from the type's <code>publicView.geoPrecision</code>: <code>&quot;exact&quot;</code>, or the minimum size in metres of the grid cell whose centre <code>fields</code> holds. Omitted when no <code>geo</code> field is public.
+   * @return The precision each <code>geo</code> field in <code>fields</code> is public at, from the type's <code>publicView.geoPrecision</code>: <code>&quot;exact&quot;</code>, or the minimum size in meters of the grid cell whose center <code>fields</code> holds. Omitted when no <code>geo</code> field is public.
    */
   @JsonProperty("geoPrecision")
   public Optional<Map<String, Object>> getGeoPrecision() {
@@ -279,7 +279,7 @@ public final class PublicViewCopyResponse {
     }
 
     /**
-     * <p>The precision each <code>geo</code> field in <code>fields</code> is public at, from the type's <code>publicView.geoPrecision</code>: <code>&quot;exact&quot;</code>, or the minimum size in metres of the grid cell whose centre <code>fields</code> holds. Omitted when no <code>geo</code> field is public.</p>
+     * <p>The precision each <code>geo</code> field in <code>fields</code> is public at, from the type's <code>publicView.geoPrecision</code>: <code>&quot;exact&quot;</code>, or the minimum size in meters of the grid cell whose center <code>fields</code> holds. Omitted when no <code>geo</code> field is public.</p>
      */
     @JsonSetter(
         value = "geoPrecision",

@@ -8,8 +8,11 @@ import ai.vectros.VectrosApiClient;
 import ai.vectros.resources.agents.requests.CreateRunRequest;
 import ai.vectros.resources.auth.requests.CreateScopedKeyRequest;
 import ai.vectros.resources.compliance.requests.ErasureRequest;
+import ai.vectros.resources.migrations.requests.MigrationRequest;
 import ai.vectros.resources.records.requests.BatchWriteRequest;
+import ai.vectros.resources.records.requests.RecordDeleteIfRequest;
 import ai.vectros.resources.records.requests.RecordIncrementRequest;
+import ai.vectros.resources.records.requests.RecordSetIfRequest;
 import ai.vectros.resources.scripts.requests.ScriptExecuteRequest;
 import ai.vectros.types.AccessProfileSpec;
 import ai.vectros.types.AgentDefinitionRequest;
@@ -49,6 +52,10 @@ class RetryPolicyTest {
 
     private static final RecordIncrementRequest INCREMENT =
             RecordIncrementRequest.builder().field("n").by(1).build();
+    private static final RecordSetIfRequest SET_IF =
+            RecordSetIfRequest.builder().set(Map.of("n", 1)).where(Map.of()).build();
+    private static final RecordDeleteIfRequest DELETE_IF =
+            RecordDeleteIfRequest.builder().where(Map.of()).build();
     private static final BatchWriteRequest BATCH =
             BatchWriteRequest.builder().items(List.of()).build();
     private static final VersionRestoreRequest RESTORE =
@@ -63,6 +70,11 @@ class RetryPolicyTest {
     private static final CreateRunRequest RUN = CreateRunRequest.builder()
             .agentId("a")
             .input(RunInput.builder().text("t").build())
+            .build();
+    private static final MigrationRequest MIGRATION = MigrationRequest.builder()
+            .schemaId("s")
+            .scriptRef(ScriptRefRequest.builder().name("n").version("1").build())
+            .principalId("u")
             .build();
     private static final CreateScopedKeyRequest SCOPED_KEY = CreateScopedKeyRequest.builder()
             .keyName("k")
@@ -159,7 +171,7 @@ class RetryPolicyTest {
     @CsvSource({"false", "true"})
     void aCallThatMustNotBeRepeatedIsSentOnce(boolean async) {
         Map<String, Consumer<RequestOptions>> calls = async ? asyncCalls() : syncCalls();
-        assertEquals(15, calls.size());
+        assertEquals(18, calls.size());
         calls.forEach((name, call) -> {
             for (String what : new String[] {"408", "429", "500", "503", "drop"}) {
                 // So that the connection it loses is one that was already in use.
@@ -192,6 +204,8 @@ class RetryPolicyTest {
     private Map<String, Consumer<RequestOptions>> syncCalls() {
         Map<String, Consumer<RequestOptions>> calls = new TreeMap<>();
         calls.put("incrementRecord", o -> client.records().incrementRecord("r", INCREMENT, o));
+        calls.put("setRecordIf", o -> client.records().setRecordIf("r", SET_IF, o));
+        calls.put("deleteRecordIf", o -> client.records().deleteRecordIf("r", DELETE_IF, o));
         calls.put("batchWriteRecords", o -> client.records().batchWriteRecords(BATCH, o));
         calls.put("restoreRecordVersion", o -> client.records().restoreRecordVersion("r", RESTORE, o));
         calls.put("restoreDocumentVersion", o -> client.documents().restoreDocumentVersion("r", RESTORE, o));
@@ -199,6 +213,7 @@ class RetryPolicyTest {
         calls.put("executeScript", o -> client.scripts().executeScript(EXECUTE, o));
         calls.put("updateAgent", o -> client.agents().updateAgent("r", AGENT, o));
         calls.put("createRun", o -> client.agents().createRun(RUN, o).forEach(event -> {}));
+        calls.put("startMigration", o -> client.migrations().startMigration(MIGRATION, o));
         calls.put("createScopedKey", o -> client.auth().createScopedKey(SCOPED_KEY, o));
         calls.put("createPublicAppKey", o -> client.auth().createPublicAppKey(o));
         calls.put("createInvite", o -> client.auth().createInvite(INVITE, o));
@@ -212,6 +227,8 @@ class RetryPolicyTest {
     private Map<String, Consumer<RequestOptions>> asyncCalls() {
         Map<String, Consumer<RequestOptions>> calls = new TreeMap<>();
         calls.put("incrementRecord", o -> asyncClient.records().incrementRecord("r", INCREMENT, o).join());
+        calls.put("setRecordIf", o -> asyncClient.records().setRecordIf("r", SET_IF, o).join());
+        calls.put("deleteRecordIf", o -> asyncClient.records().deleteRecordIf("r", DELETE_IF, o).join());
         calls.put("batchWriteRecords", o -> asyncClient.records().batchWriteRecords(BATCH, o).join());
         calls.put("restoreRecordVersion", o -> asyncClient.records().restoreRecordVersion("r", RESTORE, o).join());
         calls.put("restoreDocumentVersion", o -> asyncClient.documents().restoreDocumentVersion("r", RESTORE, o).join());
@@ -219,6 +236,7 @@ class RetryPolicyTest {
         calls.put("executeScript", o -> asyncClient.scripts().executeScript(EXECUTE, o).join());
         calls.put("updateAgent", o -> asyncClient.agents().updateAgent("r", AGENT, o).join());
         calls.put("createRun", o -> asyncClient.agents().createRun(RUN, o).join().forEach(event -> {}));
+        calls.put("startMigration", o -> asyncClient.migrations().startMigration(MIGRATION, o).join());
         calls.put("createScopedKey", o -> asyncClient.auth().createScopedKey(SCOPED_KEY, o).join());
         calls.put("createPublicAppKey", o -> asyncClient.auth().createPublicAppKey(o).join());
         calls.put("createInvite", o -> asyncClient.auth().createInvite(INVITE, o).join());

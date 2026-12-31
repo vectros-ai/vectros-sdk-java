@@ -40,14 +40,14 @@ public class ComplianceClient {
   }
 
   /**
-   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
+   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. Each record or document the erasure deletes, and the user or entity itself when it is deleted, is charged like any other delete. Deleting a folder or schema this way is not charged. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
    */
   public ErasureRequestResponse createErasureRequest(ErasureRequest request) {
     return this.rawClient.createErasureRequest(request).body();
   }
 
   /**
-   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
+   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. Each record or document the erasure deletes, and the user or entity itself when it is deleted, is charged like any other delete. Deleting a folder or schema this way is not charged. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
    */
   public ErasureRequestResponse createErasureRequest(ErasureRequest request,
       RequestOptions requestOptions) {
@@ -55,28 +55,28 @@ public class ComplianceClient {
   }
 
   /**
-   * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and shared rows left intact). Requires a root API key.
+   * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and of the shared rows that were kept). Requires a root API key.
    */
   public ErasureRequestResponse getErasureRequest(String id) {
     return this.rawClient.getErasureRequest(id).body();
   }
 
   /**
-   * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and shared rows left intact). Requires a root API key.
+   * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and of the shared rows that were kept). Requires a root API key.
    */
   public ErasureRequestResponse getErasureRequest(String id, RequestOptions requestOptions) {
     return this.rawClient.getErasureRequest(id, requestOptions).body();
   }
 
   /**
-   * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and shared rows left intact). Requires a root API key.
+   * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and of the shared rows that were kept). Requires a root API key.
    */
   public ErasureRequestResponse getErasureRequest(String id, GetErasureRequestRequest request) {
     return this.rawClient.getErasureRequest(id, request).body();
   }
 
   /**
-   * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and shared rows left intact). Requires a root API key.
+   * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and of the shared rows that were kept). Requires a root API key.
    */
   public ErasureRequestResponse getErasureRequest(String id, GetErasureRequestRequest request,
       RequestOptions requestOptions) {
@@ -170,14 +170,14 @@ public class ComplianceClient {
   }
 
   /**
-   * Schedules the deletion of the signed-in user's own account in this app: their data in this app context and their access to it. Only this app is affected; other app contexts are other apps. The user's identity is removed too when this is the account's only app context. The deletion starts after the app's waiting period (<code>selfErasureGraceDays</code>, default 7 days), during which the user can cancel it, and the user is emailed when it is scheduled and when it completes (to the verified email in the ID token). Requires the user's own scoped token, a fresh ID token proving they just signed in, and account deletion turned on for this app (<code>allowSelfErasure</code> on the app context). Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
+   * Schedules the deletion of the signed-in user's own account in this app: their data in this app context and their access to it. Data in your other app contexts is not touched. The user's identity record is deleted too, unless the user still has access or data in another app context of your account, is an owner of the account, or Vectros could not check this. The deletion starts after the app's waiting period (<code>selfErasureGraceDays</code>, default 7 days), during which the user can cancel it, and the user is emailed when it is scheduled and when it completes (to the verified email in the ID token). Each record or document it deletes, and the user's identity record when it is deleted, is charged to your Vectros account like any other delete. Requires the user's own scoped token, a fresh ID token proving they just signed in, and account deletion turned on for this app (<code>allowSelfErasure</code> on the app context). Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
    */
   public SelfErasureResponse requestSelfErasure(SelfErasureRequest request) {
     return this.rawClient.requestSelfErasure(request).body();
   }
 
   /**
-   * Schedules the deletion of the signed-in user's own account in this app: their data in this app context and their access to it. Only this app is affected; other app contexts are other apps. The user's identity is removed too when this is the account's only app context. The deletion starts after the app's waiting period (<code>selfErasureGraceDays</code>, default 7 days), during which the user can cancel it, and the user is emailed when it is scheduled and when it completes (to the verified email in the ID token). Requires the user's own scoped token, a fresh ID token proving they just signed in, and account deletion turned on for this app (<code>allowSelfErasure</code> on the app context). Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
+   * Schedules the deletion of the signed-in user's own account in this app: their data in this app context and their access to it. Data in your other app contexts is not touched. The user's identity record is deleted too, unless the user still has access or data in another app context of your account, is an owner of the account, or Vectros could not check this. The deletion starts after the app's waiting period (<code>selfErasureGraceDays</code>, default 7 days), during which the user can cancel it, and the user is emailed when it is scheduled and when it completes (to the verified email in the ID token). Each record or document it deletes, and the user's identity record when it is deleted, is charged to your Vectros account like any other delete. Requires the user's own scoped token, a fresh ID token proving they just signed in, and account deletion turned on for this app (<code>allowSelfErasure</code> on the app context). Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
    */
   public SelfErasureResponse requestSelfErasure(SelfErasureRequest request,
       RequestOptions requestOptions) {

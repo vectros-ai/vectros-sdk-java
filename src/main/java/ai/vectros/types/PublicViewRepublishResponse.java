@@ -118,7 +118,7 @@ public final class PublicViewRepublishResponse {
   }
 
   /**
-   * @return Records whose public fields are over the size limit of a public copy: they are not public until the fields are shortened.
+   * @return Published records whose public fields do not fit, in the public copy (at most 256 KB) or in the record's primary storage beside its other inline fields: they are not public until you save them with fields that fit.
    */
   @JsonProperty("oversize")
   public Optional<Long> getOversize() {
@@ -335,7 +335,7 @@ public final class PublicViewRepublishResponse {
     }
 
     /**
-     * <p>Records whose public fields are over the size limit of a public copy: they are not public until the fields are shortened.</p>
+     * <p>Published records whose public fields do not fit, in the public copy (at most 256 KB) or in the record's primary storage beside its other inline fields: they are not public until you save them with fields that fit.</p>
      */
     @JsonSetter(
         value = "oversize",

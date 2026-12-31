@@ -67,7 +67,7 @@ public final class WritePolicyEntry {
   }
 
   /**
-   * @return How the script may be running when it writes: <code>execute</code> (a direct run), <code>trigger</code> (a trigger rule named in <code>ruleIds</code>) or <code>tool</code> (an agent named in <code>agentIds</code>). Defaults to <code>[&quot;execute&quot;]</code>.
+   * @return How the script may be running when it writes: <code>execute</code> (a direct run), <code>trigger</code> (a trigger rule named in <code>ruleIds</code>), <code>tool</code> (an agent named in <code>agentIds</code>) or <code>migration</code> (any migration that runs this script version). Defaults to <code>[&quot;execute&quot;]</code>.
    */
   @JsonProperty("paths")
   public Optional<List<String>> getPaths() {
@@ -143,7 +143,7 @@ public final class WritePolicyEntry {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>How the script may be running when it writes: <code>execute</code> (a direct run), <code>trigger</code> (a trigger rule named in <code>ruleIds</code>) or <code>tool</code> (an agent named in <code>agentIds</code>). Defaults to <code>[&quot;execute&quot;]</code>.</p>
+     * <p>How the script may be running when it writes: <code>execute</code> (a direct run), <code>trigger</code> (a trigger rule named in <code>ruleIds</code>), <code>tool</code> (an agent named in <code>agentIds</code>) or <code>migration</code> (any migration that runs this script version). Defaults to <code>[&quot;execute&quot;]</code>.</p>
      */
     _FinalStage paths(Optional<List<String>> paths);
 
@@ -262,7 +262,7 @@ public final class WritePolicyEntry {
     }
 
     /**
-     * <p>How the script may be running when it writes: <code>execute</code> (a direct run), <code>trigger</code> (a trigger rule named in <code>ruleIds</code>) or <code>tool</code> (an agent named in <code>agentIds</code>). Defaults to <code>[&quot;execute&quot;]</code>.</p>
+     * <p>How the script may be running when it writes: <code>execute</code> (a direct run), <code>trigger</code> (a trigger rule named in <code>ruleIds</code>), <code>tool</code> (an agent named in <code>agentIds</code>) or <code>migration</code> (any migration that runs this script version). Defaults to <code>[&quot;execute&quot;]</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -272,7 +272,7 @@ public final class WritePolicyEntry {
     }
 
     /**
-     * <p>How the script may be running when it writes: <code>execute</code> (a direct run), <code>trigger</code> (a trigger rule named in <code>ruleIds</code>) or <code>tool</code> (an agent named in <code>agentIds</code>). Defaults to <code>[&quot;execute&quot;]</code>.</p>
+     * <p>How the script may be running when it writes: <code>execute</code> (a direct run), <code>trigger</code> (a trigger rule named in <code>ruleIds</code>), <code>tool</code> (an agent named in <code>agentIds</code>) or <code>migration</code> (any migration that runs this script version). Defaults to <code>[&quot;execute&quot;]</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(

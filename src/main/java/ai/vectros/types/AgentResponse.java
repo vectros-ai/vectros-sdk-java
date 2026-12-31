@@ -44,6 +44,8 @@ public final class AgentResponse {
 
   private final Optional<String> model;
 
+  private final Optional<String> providerAlias;
+
   private final Optional<String> system;
 
   private final Optional<List<AgentToolEntry>> tools;
@@ -70,8 +72,8 @@ public final class AgentResponse {
 
   private AgentResponse(Optional<String> id, Optional<String> name, Optional<String> description,
       Optional<String> status, Optional<Integer> latestVersion, Optional<Integer> version,
-      Optional<String> authority, Optional<String> model, Optional<String> system,
-      Optional<List<AgentToolEntry>> tools, Optional<AgentLimits> limits,
+      Optional<String> authority, Optional<String> model, Optional<String> providerAlias,
+      Optional<String> system, Optional<List<AgentToolEntry>> tools, Optional<AgentLimits> limits,
       Optional<AgentBudget> budget, Optional<List<AgentPeriodUsage>> periodUsage,
       Optional<String> createdAt, Optional<String> createdBy, Optional<String> purgedAt,
       Optional<String> purgedBy, Optional<String> provisionedBy, Optional<Boolean> created,
@@ -84,6 +86,7 @@ public final class AgentResponse {
     this.version = version;
     this.authority = authority;
     this.model = model;
+    this.providerAlias = providerAlias;
     this.system = system;
     this.tools = tools;
     this.limits = limits;
@@ -155,11 +158,19 @@ public final class AgentResponse {
   }
 
   /**
-   * @return The model the agent runs on.
+   * @return The model the agent runs on: a model catalog id or, with <code>providerAlias</code>, the provider's own model id.
    */
   @JsonProperty("model")
   public Optional<String> getModel() {
     return model;
+  }
+
+  /**
+   * @return The alias of the provider configuration the agent's model calls go to. Absent when the agent runs on a platform model.
+   */
+  @JsonProperty("providerAlias")
+  public Optional<String> getProviderAlias() {
+    return providerAlias;
   }
 
   /**
@@ -256,12 +267,12 @@ public final class AgentResponse {
   }
 
   private boolean equalTo(AgentResponse other) {
-    return id.equals(other.id) && name.equals(other.name) && description.equals(other.description) && status.equals(other.status) && latestVersion.equals(other.latestVersion) && version.equals(other.version) && authority.equals(other.authority) && model.equals(other.model) && system.equals(other.system) && tools.equals(other.tools) && limits.equals(other.limits) && budget.equals(other.budget) && periodUsage.equals(other.periodUsage) && createdAt.equals(other.createdAt) && createdBy.equals(other.createdBy) && purgedAt.equals(other.purgedAt) && purgedBy.equals(other.purgedBy) && provisionedBy.equals(other.provisionedBy) && created.equals(other.created);
+    return id.equals(other.id) && name.equals(other.name) && description.equals(other.description) && status.equals(other.status) && latestVersion.equals(other.latestVersion) && version.equals(other.version) && authority.equals(other.authority) && model.equals(other.model) && providerAlias.equals(other.providerAlias) && system.equals(other.system) && tools.equals(other.tools) && limits.equals(other.limits) && budget.equals(other.budget) && periodUsage.equals(other.periodUsage) && createdAt.equals(other.createdAt) && createdBy.equals(other.createdBy) && purgedAt.equals(other.purgedAt) && purgedBy.equals(other.purgedBy) && provisionedBy.equals(other.provisionedBy) && created.equals(other.created);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.id, this.name, this.description, this.status, this.latestVersion, this.version, this.authority, this.model, this.system, this.tools, this.limits, this.budget, this.periodUsage, this.createdAt, this.createdBy, this.purgedAt, this.purgedBy, this.provisionedBy, this.created);
+    return Objects.hash(this.id, this.name, this.description, this.status, this.latestVersion, this.version, this.authority, this.model, this.providerAlias, this.system, this.tools, this.limits, this.budget, this.periodUsage, this.createdAt, this.createdBy, this.purgedAt, this.purgedBy, this.provisionedBy, this.created);
   }
 
   @java.lang.Override
@@ -292,6 +303,8 @@ public final class AgentResponse {
     private Optional<String> authority = Optional.empty();
 
     private Optional<String> model = Optional.empty();
+
+    private Optional<String> providerAlias = Optional.empty();
 
     private Optional<String> system = Optional.empty();
 
@@ -329,6 +342,7 @@ public final class AgentResponse {
       version(other.getVersion());
       authority(other.getAuthority());
       model(other.getModel());
+      providerAlias(other.getProviderAlias());
       system(other.getSystem());
       tools(other.getTools());
       limits(other.getLimits());
@@ -463,7 +477,7 @@ public final class AgentResponse {
     }
 
     /**
-     * <p>The model the agent runs on.</p>
+     * <p>The model the agent runs on: a model catalog id or, with <code>providerAlias</code>, the provider's own model id.</p>
      */
     @JsonSetter(
         value = "model",
@@ -476,6 +490,23 @@ public final class AgentResponse {
 
     public Builder model(String model) {
       this.model = Optional.ofNullable(model);
+      return this;
+    }
+
+    /**
+     * <p>The alias of the provider configuration the agent's model calls go to. Absent when the agent runs on a platform model.</p>
+     */
+    @JsonSetter(
+        value = "providerAlias",
+        nulls = Nulls.SKIP
+    )
+    public Builder providerAlias(Optional<String> providerAlias) {
+      this.providerAlias = providerAlias;
+      return this;
+    }
+
+    public Builder providerAlias(String providerAlias) {
+      this.providerAlias = Optional.ofNullable(providerAlias);
       return this;
     }
 
@@ -661,12 +692,12 @@ public final class AgentResponse {
     }
 
     public AgentResponse build() {
-      return new AgentResponse(id, name, description, status, latestVersion, version, authority, model, system, tools, limits, budget, periodUsage, createdAt, createdBy, purgedAt, purgedBy, provisionedBy, created, additionalProperties);
+      return new AgentResponse(id, name, description, status, latestVersion, version, authority, model, providerAlias, system, tools, limits, budget, periodUsage, createdAt, createdBy, purgedAt, purgedBy, provisionedBy, created, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("latestVersion") || key.equalsIgnoreCase("version") || key.equalsIgnoreCase("authority") || key.equalsIgnoreCase("model") || key.equalsIgnoreCase("system") || key.equalsIgnoreCase("tools") || key.equalsIgnoreCase("limits") || key.equalsIgnoreCase("budget") || key.equalsIgnoreCase("periodUsage") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("createdBy") || key.equalsIgnoreCase("purgedAt") || key.equalsIgnoreCase("purgedBy") || key.equalsIgnoreCase("provisionedBy") || key.equalsIgnoreCase("created")) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("latestVersion") || key.equalsIgnoreCase("version") || key.equalsIgnoreCase("authority") || key.equalsIgnoreCase("model") || key.equalsIgnoreCase("providerAlias") || key.equalsIgnoreCase("system") || key.equalsIgnoreCase("tools") || key.equalsIgnoreCase("limits") || key.equalsIgnoreCase("budget") || key.equalsIgnoreCase("periodUsage") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("createdBy") || key.equalsIgnoreCase("purgedAt") || key.equalsIgnoreCase("purgedBy") || key.equalsIgnoreCase("provisionedBy") || key.equalsIgnoreCase("created")) {
         return;
       }
       this.additionalProperties.put(key, value);

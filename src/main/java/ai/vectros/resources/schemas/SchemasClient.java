@@ -200,28 +200,28 @@ public class SchemasClient {
   }
 
   /**
-   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. Each record changed is charged once (see Pricing), within your monthly credit limit. Checking records is free today; a later release may charge for it. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. A backfill and a dry run are charged for the records they check, and each record a backfill changes is charged once (see Pricing), within your monthly credit limit. A backfill starts about 90 seconds after the request, when the schema's latest change is in use everywhere; a dry run starts at once. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
    */
   public SchemaBackfill backfill(String id) {
     return this.rawClient.backfill(id).body();
   }
 
   /**
-   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. Each record changed is charged once (see Pricing), within your monthly credit limit. Checking records is free today; a later release may charge for it. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. A backfill and a dry run are charged for the records they check, and each record a backfill changes is charged once (see Pricing), within your monthly credit limit. A backfill starts about 90 seconds after the request, when the schema's latest change is in use everywhere; a dry run starts at once. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
    */
   public SchemaBackfill backfill(String id, RequestOptions requestOptions) {
     return this.rawClient.backfill(id, requestOptions).body();
   }
 
   /**
-   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. Each record changed is charged once (see Pricing), within your monthly credit limit. Checking records is free today; a later release may charge for it. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. A backfill and a dry run are charged for the records they check, and each record a backfill changes is charged once (see Pricing), within your monthly credit limit. A backfill starts about 90 seconds after the request, when the schema's latest change is in use everywhere; a dry run starts at once. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
    */
   public SchemaBackfill backfill(String id, SchemaBackfillRequest request) {
     return this.rawClient.backfill(id, request).body();
   }
 
   /**
-   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. Each record changed is charged once (see Pricing), within your monthly credit limit. Checking records is free today; a later release may charge for it. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   * Applies a schema's lookup and search settings to records that already exist, in the background. Changing a schema does not do this on its own: until you run a backfill, a new lookup or searchable field reaches an older record only when that record is next written, and a new search mode reaches an existing record only when that record is next written. Use <code>dryRun</code> first to see how many records would change and what it would cost. A backfill and a dry run are charged for the records they check, and each record a backfill changes is charged once (see Pricing), within your monthly credit limit. A backfill starts about 90 seconds after the request, when the schema's latest change is in use everywhere; a dry run starts at once. A backfill covers records only; typed documents are not changed. If a run with the same options is already in progress, that one is returned. Requires the <code>schemas:u</code> scope.
    */
   public SchemaBackfill backfill(String id, SchemaBackfillRequest request,
       RequestOptions requestOptions) {
@@ -229,28 +229,28 @@ public class SchemasClient {
   }
 
   /**
-   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Run a new backfill to continue: records already done are not changed again. Requires the <code>schemas:u</code> scope.
+   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Records already checked stay charged. Run a new backfill to continue: it checks every record again, and records already done are not changed again. Requires the <code>schemas:u</code> scope.
    */
   public SchemaBackfill stopBackfill(String id) {
     return this.rawClient.stopBackfill(id).body();
   }
 
   /**
-   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Run a new backfill to continue: records already done are not changed again. Requires the <code>schemas:u</code> scope.
+   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Records already checked stay charged. Run a new backfill to continue: it checks every record again, and records already done are not changed again. Requires the <code>schemas:u</code> scope.
    */
   public SchemaBackfill stopBackfill(String id, RequestOptions requestOptions) {
     return this.rawClient.stopBackfill(id, requestOptions).body();
   }
 
   /**
-   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Run a new backfill to continue: records already done are not changed again. Requires the <code>schemas:u</code> scope.
+   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Records already checked stay charged. Run a new backfill to continue: it checks every record again, and records already done are not changed again. Requires the <code>schemas:u</code> scope.
    */
   public SchemaBackfill stopBackfill(String id, StopBackfillRequest request) {
     return this.rawClient.stopBackfill(id, request).body();
   }
 
   /**
-   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Run a new backfill to continue: records already done are not changed again. Requires the <code>schemas:u</code> scope.
+   * Stops the backfill or dry run in progress. Records already changed stay changed and stay charged; the rest are left as they were. Records already checked stay charged. Run a new backfill to continue: it checks every record again, and records already done are not changed again. Requires the <code>schemas:u</code> scope.
    */
   public SchemaBackfill stopBackfill(String id, StopBackfillRequest request,
       RequestOptions requestOptions) {
@@ -288,14 +288,14 @@ public class SchemasClient {
   }
 
   /**
-   * For a schema whose <code>publicView</code> is in <code>projection</code> mode: rewrites every record's public copy from the record as it is now, in the background. A republish also starts on its own whenever the public view changes, so you need this only to repair copies. Each copy written is billed as a record write. If one is already running for the current public view and making progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   * For a schema whose <code>publicView</code> is in <code>projection</code> mode: rewrites every record's public copy from the record as it is now, in the background. A republish also starts on its own whenever the public view changes or a variant (<code>basedOn</code>) gains or loses one of the view's <code>fields</code>, so you need this only to repair copies. Each copy written is billed as a record write. A republish may also write a published record itself, once, when its payload is in secondary storage (<code>payloadExternalized</code> is true) and it was last written before the view listed one of its <code>fields</code>. A list or lookup then returns the view's <code>fields</code> for that record. That write raises the record's <code>version</code> by one and is not billed. A record that is not published is usually left as it is. If a published record's public fields are too large for its public copy (at most 256 KB), or do not fit in the record's primary storage beside its other inline fields (lookup, filterable and <code>inline: true</code> fields), the record is not public until you save it with fields that fit. The republish counts it in <code>oversize</code>. If one is already running for the current public view and making progress, that one is returned. Requires the <code>schemas:u</code> scope.
    */
   public PublicViewRepublishResponse republishSchemaPublicView(String id) {
     return this.rawClient.republishSchemaPublicView(id).body();
   }
 
   /**
-   * For a schema whose <code>publicView</code> is in <code>projection</code> mode: rewrites every record's public copy from the record as it is now, in the background. A republish also starts on its own whenever the public view changes, so you need this only to repair copies. Each copy written is billed as a record write. If one is already running for the current public view and making progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   * For a schema whose <code>publicView</code> is in <code>projection</code> mode: rewrites every record's public copy from the record as it is now, in the background. A republish also starts on its own whenever the public view changes or a variant (<code>basedOn</code>) gains or loses one of the view's <code>fields</code>, so you need this only to repair copies. Each copy written is billed as a record write. A republish may also write a published record itself, once, when its payload is in secondary storage (<code>payloadExternalized</code> is true) and it was last written before the view listed one of its <code>fields</code>. A list or lookup then returns the view's <code>fields</code> for that record. That write raises the record's <code>version</code> by one and is not billed. A record that is not published is usually left as it is. If a published record's public fields are too large for its public copy (at most 256 KB), or do not fit in the record's primary storage beside its other inline fields (lookup, filterable and <code>inline: true</code> fields), the record is not public until you save it with fields that fit. The republish counts it in <code>oversize</code>. If one is already running for the current public view and making progress, that one is returned. Requires the <code>schemas:u</code> scope.
    */
   public PublicViewRepublishResponse republishSchemaPublicView(String id,
       RequestOptions requestOptions) {
@@ -303,7 +303,7 @@ public class SchemasClient {
   }
 
   /**
-   * For a schema whose <code>publicView</code> is in <code>projection</code> mode: rewrites every record's public copy from the record as it is now, in the background. A republish also starts on its own whenever the public view changes, so you need this only to repair copies. Each copy written is billed as a record write. If one is already running for the current public view and making progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   * For a schema whose <code>publicView</code> is in <code>projection</code> mode: rewrites every record's public copy from the record as it is now, in the background. A republish also starts on its own whenever the public view changes or a variant (<code>basedOn</code>) gains or loses one of the view's <code>fields</code>, so you need this only to repair copies. Each copy written is billed as a record write. A republish may also write a published record itself, once, when its payload is in secondary storage (<code>payloadExternalized</code> is true) and it was last written before the view listed one of its <code>fields</code>. A list or lookup then returns the view's <code>fields</code> for that record. That write raises the record's <code>version</code> by one and is not billed. A record that is not published is usually left as it is. If a published record's public fields are too large for its public copy (at most 256 KB), or do not fit in the record's primary storage beside its other inline fields (lookup, filterable and <code>inline: true</code> fields), the record is not public until you save it with fields that fit. The republish counts it in <code>oversize</code>. If one is already running for the current public view and making progress, that one is returned. Requires the <code>schemas:u</code> scope.
    */
   public PublicViewRepublishResponse republishSchemaPublicView(String id,
       RepublishSchemaPublicViewRequest request) {
@@ -311,7 +311,7 @@ public class SchemasClient {
   }
 
   /**
-   * For a schema whose <code>publicView</code> is in <code>projection</code> mode: rewrites every record's public copy from the record as it is now, in the background. A republish also starts on its own whenever the public view changes, so you need this only to repair copies. Each copy written is billed as a record write. If one is already running for the current public view and making progress, that one is returned. Requires the <code>schemas:u</code> scope.
+   * For a schema whose <code>publicView</code> is in <code>projection</code> mode: rewrites every record's public copy from the record as it is now, in the background. A republish also starts on its own whenever the public view changes or a variant (<code>basedOn</code>) gains or loses one of the view's <code>fields</code>, so you need this only to repair copies. Each copy written is billed as a record write. A republish may also write a published record itself, once, when its payload is in secondary storage (<code>payloadExternalized</code> is true) and it was last written before the view listed one of its <code>fields</code>. A list or lookup then returns the view's <code>fields</code> for that record. That write raises the record's <code>version</code> by one and is not billed. A record that is not published is usually left as it is. If a published record's public fields are too large for its public copy (at most 256 KB), or do not fit in the record's primary storage beside its other inline fields (lookup, filterable and <code>inline: true</code> fields), the record is not public until you save it with fields that fit. The republish counts it in <code>oversize</code>. If one is already running for the current public view and making progress, that one is returned. Requires the <code>schemas:u</code> scope.
    */
   public PublicViewRepublishResponse republishSchemaPublicView(String id,
       RepublishSchemaPublicViewRequest request, RequestOptions requestOptions) {

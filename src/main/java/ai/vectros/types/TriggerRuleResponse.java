@@ -33,6 +33,14 @@ public final class TriggerRuleResponse {
 
   private final Optional<FiringSourceRequest> firingSource;
 
+  private final Optional<ScheduleRequest> schedule;
+
+  private final Optional<Boolean> paused;
+
+  private final Optional<String> pausedReason;
+
+  private final Optional<String> nextRunAt;
+
   private final Optional<ScriptRefRequest> scriptRef;
 
   private final Optional<List<String>> roleIds;
@@ -56,14 +64,20 @@ public final class TriggerRuleResponse {
   private final Map<String, Object> additionalProperties;
 
   private TriggerRuleResponse(Optional<String> id, Optional<String> name,
-      Optional<FiringSourceRequest> firingSource, Optional<ScriptRefRequest> scriptRef,
-      Optional<List<String>> roleIds, Optional<List<ScopeClause>> scopes,
-      Optional<List<String>> manifest, Optional<List<String>> fields, Optional<String> principalId,
-      Optional<String> provisionedBy, Optional<Boolean> created, Optional<String> createdAt,
-      Optional<String> updatedAt, Map<String, Object> additionalProperties) {
+      Optional<FiringSourceRequest> firingSource, Optional<ScheduleRequest> schedule,
+      Optional<Boolean> paused, Optional<String> pausedReason, Optional<String> nextRunAt,
+      Optional<ScriptRefRequest> scriptRef, Optional<List<String>> roleIds,
+      Optional<List<ScopeClause>> scopes, Optional<List<String>> manifest,
+      Optional<List<String>> fields, Optional<String> principalId, Optional<String> provisionedBy,
+      Optional<Boolean> created, Optional<String> createdAt, Optional<String> updatedAt,
+      Map<String, Object> additionalProperties) {
     this.id = id;
     this.name = name;
     this.firingSource = firingSource;
+    this.schedule = schedule;
+    this.paused = paused;
+    this.pausedReason = pausedReason;
+    this.nextRunAt = nextRunAt;
     this.scriptRef = scriptRef;
     this.roleIds = roleIds;
     this.scopes = scopes;
@@ -96,6 +110,35 @@ public final class TriggerRuleResponse {
   @JsonProperty("firingSource")
   public Optional<FiringSourceRequest> getFiringSource() {
     return firingSource;
+  }
+
+  @JsonProperty("schedule")
+  public Optional<ScheduleRequest> getSchedule() {
+    return schedule;
+  }
+
+  /**
+   * @return Whether a rule with a <code>schedule</code> is paused, by you or by the platform (see <code>pausedReason</code>). Absent when a record change fires the rule.
+   */
+  @JsonProperty("paused")
+  public Optional<Boolean> getPaused() {
+    return paused;
+  }
+
+  /**
+   * @return Why the platform paused this rule: the <code>category</code>, as in <code>GET /v1/trigger-failures</code>, of the last of 100 refused runs in a row. Fix the cause, then send <code>paused: false</code>. Absent when the rule is not paused, or when you paused it.
+   */
+  @JsonProperty("pausedReason")
+  public Optional<String> getPausedReason() {
+    return pausedReason;
+  }
+
+  /**
+   * @return The next time in the rule's <code>schedule</code>, as an ISO-8601 UTC timestamp. The run starts at or shortly after it. Absent while the rule is paused and when a record change fires it.
+   */
+  @JsonProperty("nextRunAt")
+  public Optional<String> getNextRunAt() {
+    return nextRunAt;
   }
 
   @JsonProperty("scriptRef")
@@ -187,12 +230,12 @@ public final class TriggerRuleResponse {
   }
 
   private boolean equalTo(TriggerRuleResponse other) {
-    return id.equals(other.id) && name.equals(other.name) && firingSource.equals(other.firingSource) && scriptRef.equals(other.scriptRef) && roleIds.equals(other.roleIds) && scopes.equals(other.scopes) && manifest.equals(other.manifest) && fields.equals(other.fields) && principalId.equals(other.principalId) && provisionedBy.equals(other.provisionedBy) && created.equals(other.created) && createdAt.equals(other.createdAt) && updatedAt.equals(other.updatedAt);
+    return id.equals(other.id) && name.equals(other.name) && firingSource.equals(other.firingSource) && schedule.equals(other.schedule) && paused.equals(other.paused) && pausedReason.equals(other.pausedReason) && nextRunAt.equals(other.nextRunAt) && scriptRef.equals(other.scriptRef) && roleIds.equals(other.roleIds) && scopes.equals(other.scopes) && manifest.equals(other.manifest) && fields.equals(other.fields) && principalId.equals(other.principalId) && provisionedBy.equals(other.provisionedBy) && created.equals(other.created) && createdAt.equals(other.createdAt) && updatedAt.equals(other.updatedAt);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.id, this.name, this.firingSource, this.scriptRef, this.roleIds, this.scopes, this.manifest, this.fields, this.principalId, this.provisionedBy, this.created, this.createdAt, this.updatedAt);
+    return Objects.hash(this.id, this.name, this.firingSource, this.schedule, this.paused, this.pausedReason, this.nextRunAt, this.scriptRef, this.roleIds, this.scopes, this.manifest, this.fields, this.principalId, this.provisionedBy, this.created, this.createdAt, this.updatedAt);
   }
 
   @java.lang.Override
@@ -213,6 +256,14 @@ public final class TriggerRuleResponse {
     private Optional<String> name = Optional.empty();
 
     private Optional<FiringSourceRequest> firingSource = Optional.empty();
+
+    private Optional<ScheduleRequest> schedule = Optional.empty();
+
+    private Optional<Boolean> paused = Optional.empty();
+
+    private Optional<String> pausedReason = Optional.empty();
+
+    private Optional<String> nextRunAt = Optional.empty();
 
     private Optional<ScriptRefRequest> scriptRef = Optional.empty();
 
@@ -243,6 +294,10 @@ public final class TriggerRuleResponse {
       id(other.getId());
       name(other.getName());
       firingSource(other.getFiringSource());
+      schedule(other.getSchedule());
+      paused(other.getPaused());
+      pausedReason(other.getPausedReason());
+      nextRunAt(other.getNextRunAt());
       scriptRef(other.getScriptRef());
       roleIds(other.getRoleIds());
       scopes(other.getScopes());
@@ -301,6 +356,71 @@ public final class TriggerRuleResponse {
 
     public Builder firingSource(FiringSourceRequest firingSource) {
       this.firingSource = Optional.ofNullable(firingSource);
+      return this;
+    }
+
+    @JsonSetter(
+        value = "schedule",
+        nulls = Nulls.SKIP
+    )
+    public Builder schedule(Optional<ScheduleRequest> schedule) {
+      this.schedule = schedule;
+      return this;
+    }
+
+    public Builder schedule(ScheduleRequest schedule) {
+      this.schedule = Optional.ofNullable(schedule);
+      return this;
+    }
+
+    /**
+     * <p>Whether a rule with a <code>schedule</code> is paused, by you or by the platform (see <code>pausedReason</code>). Absent when a record change fires the rule.</p>
+     */
+    @JsonSetter(
+        value = "paused",
+        nulls = Nulls.SKIP
+    )
+    public Builder paused(Optional<Boolean> paused) {
+      this.paused = paused;
+      return this;
+    }
+
+    public Builder paused(Boolean paused) {
+      this.paused = Optional.ofNullable(paused);
+      return this;
+    }
+
+    /**
+     * <p>Why the platform paused this rule: the <code>category</code>, as in <code>GET /v1/trigger-failures</code>, of the last of 100 refused runs in a row. Fix the cause, then send <code>paused: false</code>. Absent when the rule is not paused, or when you paused it.</p>
+     */
+    @JsonSetter(
+        value = "pausedReason",
+        nulls = Nulls.SKIP
+    )
+    public Builder pausedReason(Optional<String> pausedReason) {
+      this.pausedReason = pausedReason;
+      return this;
+    }
+
+    public Builder pausedReason(String pausedReason) {
+      this.pausedReason = Optional.ofNullable(pausedReason);
+      return this;
+    }
+
+    /**
+     * <p>The next time in the rule's <code>schedule</code>, as an ISO-8601 UTC timestamp. The run starts at or shortly after it. Absent while the rule is paused and when a record change fires it.</p>
+     */
+    @JsonSetter(
+        value = "nextRunAt",
+        nulls = Nulls.SKIP
+    )
+    public Builder nextRunAt(Optional<String> nextRunAt) {
+      this.nextRunAt = nextRunAt;
+      return this;
+    }
+
+    public Builder nextRunAt(String nextRunAt) {
+      this.nextRunAt = Optional.ofNullable(nextRunAt);
       return this;
     }
 
@@ -472,12 +592,12 @@ public final class TriggerRuleResponse {
     }
 
     public TriggerRuleResponse build() {
-      return new TriggerRuleResponse(id, name, firingSource, scriptRef, roleIds, scopes, manifest, fields, principalId, provisionedBy, created, createdAt, updatedAt, additionalProperties);
+      return new TriggerRuleResponse(id, name, firingSource, schedule, paused, pausedReason, nextRunAt, scriptRef, roleIds, scopes, manifest, fields, principalId, provisionedBy, created, createdAt, updatedAt, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("firingSource") || key.equalsIgnoreCase("scriptRef") || key.equalsIgnoreCase("roleIds") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("manifest") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("principalId") || key.equalsIgnoreCase("provisionedBy") || key.equalsIgnoreCase("created") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("updatedAt")) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("name") || key.equalsIgnoreCase("firingSource") || key.equalsIgnoreCase("schedule") || key.equalsIgnoreCase("paused") || key.equalsIgnoreCase("pausedReason") || key.equalsIgnoreCase("nextRunAt") || key.equalsIgnoreCase("scriptRef") || key.equalsIgnoreCase("roleIds") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("manifest") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("principalId") || key.equalsIgnoreCase("provisionedBy") || key.equalsIgnoreCase("created") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("updatedAt")) {
         return;
       }
       this.additionalProperties.put(key, value);

@@ -53,7 +53,7 @@ public final class CreateRecordRequest {
   }
 
   /**
-   * @return Only relevant with <code>?upsert=true</code>, which overwrites an existing record as a full replacement. If the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the overwrite is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. Defaults to <code>false</code>.
+   * @return Only relevant with <code>?upsert=true</code>, which overwrites an existing record as a full replacement. If the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the overwrite is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. The same applies to a field that a republish of public copies added to the record's list results, until the next <code>PUT</code> or <code>PATCH</code> of the record. Defaults to <code>false</code>.
    */
   @JsonProperty("allowClear")
   public Optional<Boolean> getAllowClear() {
@@ -115,7 +115,7 @@ public final class CreateRecordRequest {
     _FinalStage upsert(Boolean upsert);
 
     /**
-     * <p>Only relevant with <code>?upsert=true</code>, which overwrites an existing record as a full replacement. If the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the overwrite is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. Defaults to <code>false</code>.</p>
+     * <p>Only relevant with <code>?upsert=true</code>, which overwrites an existing record as a full replacement. If the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the overwrite is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. The same applies to a field that a republish of public copies added to the record's list results, until the next <code>PUT</code> or <code>PATCH</code> of the record. Defaults to <code>false</code>.</p>
      */
     _FinalStage allowClear(Optional<Boolean> allowClear);
 
@@ -153,7 +153,7 @@ public final class CreateRecordRequest {
     }
 
     /**
-     * <p>Only relevant with <code>?upsert=true</code>, which overwrites an existing record as a full replacement. If the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the overwrite is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. Defaults to <code>false</code>.</p>
+     * <p>Only relevant with <code>?upsert=true</code>, which overwrites an existing record as a full replacement. If the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the overwrite is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. The same applies to a field that a republish of public copies added to the record's list results, until the next <code>PUT</code> or <code>PATCH</code> of the record. Defaults to <code>false</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -163,7 +163,7 @@ public final class CreateRecordRequest {
     }
 
     /**
-     * <p>Only relevant with <code>?upsert=true</code>, which overwrites an existing record as a full replacement. If the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the overwrite is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. Defaults to <code>false</code>.</p>
+     * <p>Only relevant with <code>?upsert=true</code>, which overwrites an existing record as a full replacement. If the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the overwrite is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. The same applies to a field that a republish of public copies added to the record's list results, until the next <code>PUT</code> or <code>PATCH</code> of the record. Defaults to <code>false</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(

@@ -21,6 +21,7 @@ import ai.vectros.errors.NotFoundError;
 import ai.vectros.errors.PaymentRequiredError;
 import ai.vectros.errors.ServiceUnavailableError;
 import ai.vectros.errors.TooManyRequestsError;
+import ai.vectros.errors.UnprocessableEntityError;
 import ai.vectros.resources.compliance.requests.CancelSelfErasureRequest;
 import ai.vectros.resources.compliance.requests.DownloadSelfExportRequest;
 import ai.vectros.resources.compliance.requests.ErasureRequest;
@@ -37,8 +38,10 @@ import ai.vectros.types.SelfExportRequest;
 import ai.vectros.types.SelfExportResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import java.io.IOException;
+import java.lang.Exception;
 import java.lang.Object;
 import java.lang.Override;
+import java.lang.RuntimeException;
 import java.lang.String;
 import java.util.concurrent.CompletableFuture;
 import okhttp3.Call;
@@ -60,7 +63,7 @@ public class AsyncRawComplianceClient {
   }
 
   /**
-   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
+   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. Each record or document the erasure deletes, and the user or entity itself when it is deleted, is charged like any other delete. Deleting a folder or schema this way is not charged. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
    */
   public CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> createErasureRequest(
       ErasureRequest request) {
@@ -68,7 +71,7 @@ public class AsyncRawComplianceClient {
   }
 
   /**
-   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
+   * Submits an erasure request for a single end-subject (a user, or an identity entity in any namespace). Erasure deletes the records, documents, folders and record schemas the subject solely owns across the declared contexts (and, for a user, its access profiles there), plus its identity and lookup rows when all contexts are covered. A folder that still holds, or a schema that is still used by, something the erasure does not delete is kept and still names the subject. Rows co-owned with another owner scope or principal are kept, except a record or document whose schema's <code>erasedWith</code> lists the subject's dimension (<code>userId</code> or <code>scope:&lt;namespace&gt;</code>), which is deleted; read-access log entries are not erased. Each record or document the erasure deletes, and the user or entity itself when it is deleted, is charged like any other delete. Deleting a folder or schema this way is not charged. The request is asynchronous: it returns 202 with a <code>requestId</code>; poll <code>GET /v1/erasure-requests/{id}</code> until the job completes to obtain the result summary. Requires a root API key — a scoped credential is rejected with 403.
    */
   public CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> createErasureRequest(
       ErasureRequest request, RequestOptions requestOptions) {
@@ -83,16 +86,19 @@ public class AsyncRawComplianceClient {
       try {
         body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
       }
-      catch(JsonProcessingException e) {
-        throw new VectrosApiException("Failed to serialize request", e);
+      catch(Exception e) {
+        throw new RuntimeException(e);
       }
-      Request okhttpRequest = new Request.Builder()
+      Request.Builder _requestBuilder = new Request.Builder()
         .url(httpUrl.build())
         .method("POST", body)
         .headers(Headers.of(clientOptions.headers(requestOptions)))
         .addHeader("Content-Type", "application/json")
-        .addHeader("Accept", "application/json")
-        .build();
+        .addHeader("Accept", "application/json");
+      if (request.getIdempotencyKey().isPresent()) {
+        _requestBuilder.addHeader("Idempotency-Key", request.getIdempotencyKey().get());
+      }
+      Request okhttpRequest = _requestBuilder.build();
       OkHttpClient client = clientOptions.httpClient();
       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
         client = clientOptions.httpClientWithTimeout(requestOptions);
@@ -118,6 +124,8 @@ public class AsyncRawComplianceClient {
                 case 403:future.completeExceptionally(new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
                 return;
                 case 409:future.completeExceptionally(new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
+                return;
+                case 422:future.completeExceptionally(new UnprocessableEntityError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
                 return;
                 case 429:future.completeExceptionally(new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response));
                 return;
@@ -154,7 +162,7 @@ public class AsyncRawComplianceClient {
     }
 
     /**
-     * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and shared rows left intact). Requires a root API key.
+     * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and of the shared rows that were kept). Requires a root API key.
      */
     public CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> getErasureRequest(
         String id) {
@@ -162,7 +170,7 @@ public class AsyncRawComplianceClient {
     }
 
     /**
-     * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and shared rows left intact). Requires a root API key.
+     * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and of the shared rows that were kept). Requires a root API key.
      */
     public CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> getErasureRequest(
         String id, RequestOptions requestOptions) {
@@ -170,7 +178,7 @@ public class AsyncRawComplianceClient {
     }
 
     /**
-     * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and shared rows left intact). Requires a root API key.
+     * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and of the shared rows that were kept). Requires a root API key.
      */
     public CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> getErasureRequest(
         String id, GetErasureRequestRequest request) {
@@ -178,7 +186,7 @@ public class AsyncRawComplianceClient {
     }
 
     /**
-     * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and shared rows left intact). Requires a root API key.
+     * Polls an erasure request by id. While the job is still running this returns its status only; once it completes, the response also includes the result summary (which contexts were swept, per-context deletion counts, whether the identity was kept, and reports of dangling references and of the shared rows that were kept). Requires a root API key.
      */
     public CompletableFuture<VectrosApiHttpResponse<ErasureRequestResponse>> getErasureRequest(
         String id, GetErasureRequestRequest request, RequestOptions requestOptions) {
@@ -651,7 +659,7 @@ public class AsyncRawComplianceClient {
               }
 
               /**
-               * Schedules the deletion of the signed-in user's own account in this app: their data in this app context and their access to it. Only this app is affected; other app contexts are other apps. The user's identity is removed too when this is the account's only app context. The deletion starts after the app's waiting period (<code>selfErasureGraceDays</code>, default 7 days), during which the user can cancel it, and the user is emailed when it is scheduled and when it completes (to the verified email in the ID token). Requires the user's own scoped token, a fresh ID token proving they just signed in, and account deletion turned on for this app (<code>allowSelfErasure</code> on the app context). Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
+               * Schedules the deletion of the signed-in user's own account in this app: their data in this app context and their access to it. Data in your other app contexts is not touched. The user's identity record is deleted too, unless the user still has access or data in another app context of your account, is an owner of the account, or Vectros could not check this. The deletion starts after the app's waiting period (<code>selfErasureGraceDays</code>, default 7 days), during which the user can cancel it, and the user is emailed when it is scheduled and when it completes (to the verified email in the ID token). Each record or document it deletes, and the user's identity record when it is deleted, is charged to your Vectros account like any other delete. Requires the user's own scoped token, a fresh ID token proving they just signed in, and account deletion turned on for this app (<code>allowSelfErasure</code> on the app context). Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
                */
               public CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> requestSelfErasure(
                   SelfErasureRequest request) {
@@ -659,7 +667,7 @@ public class AsyncRawComplianceClient {
               }
 
               /**
-               * Schedules the deletion of the signed-in user's own account in this app: their data in this app context and their access to it. Only this app is affected; other app contexts are other apps. The user's identity is removed too when this is the account's only app context. The deletion starts after the app's waiting period (<code>selfErasureGraceDays</code>, default 7 days), during which the user can cancel it, and the user is emailed when it is scheduled and when it completes (to the verified email in the ID token). Requires the user's own scoped token, a fresh ID token proving they just signed in, and account deletion turned on for this app (<code>allowSelfErasure</code> on the app context). Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
+               * Schedules the deletion of the signed-in user's own account in this app: their data in this app context and their access to it. Data in your other app contexts is not touched. The user's identity record is deleted too, unless the user still has access or data in another app context of your account, is an owner of the account, or Vectros could not check this. The deletion starts after the app's waiting period (<code>selfErasureGraceDays</code>, default 7 days), during which the user can cancel it, and the user is emailed when it is scheduled and when it completes (to the verified email in the ID token). Each record or document it deletes, and the user's identity record when it is deleted, is charged to your Vectros account like any other delete. Requires the user's own scoped token, a fresh ID token proving they just signed in, and account deletion turned on for this app (<code>allowSelfErasure</code> on the app context). Refused with 403 (<code>errorCode</code> says why) unless the request uses the signed-in user's own scoped token. The account owner cannot use it.
                */
               public CompletableFuture<VectrosApiHttpResponse<SelfErasureResponse>> requestSelfErasure(
                   SelfErasureRequest request, RequestOptions requestOptions) {

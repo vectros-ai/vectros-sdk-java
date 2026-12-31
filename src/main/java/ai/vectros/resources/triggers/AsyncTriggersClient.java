@@ -11,9 +11,11 @@ import ai.vectros.resources.triggers.requests.DeleteTriggerRequest;
 import ai.vectros.resources.triggers.requests.GetTriggerRequest;
 import ai.vectros.resources.triggers.requests.ListTriggerFailuresRequest;
 import ai.vectros.resources.triggers.requests.ListTriggersRequest;
+import ai.vectros.resources.triggers.requests.RerunTriggerFailureRequest;
 import ai.vectros.resources.triggers.requests.TriggerRuleCreateRequest;
 import ai.vectros.resources.triggers.requests.TriggerRuleUpdateRequest;
 import ai.vectros.types.TriggerFailurePage;
+import ai.vectros.types.TriggerFailureResponse;
 import ai.vectros.types.TriggerRulePage;
 import ai.vectros.types.TriggerRuleResponse;
 import java.lang.String;
@@ -108,6 +110,81 @@ public class AsyncTriggersClient {
   }
 
   /**
+   * Starts one failed run of a <code>CREATE</code> rule again, once its cause is fixed. The script gets the record as it is now, with the rule, the script version and the permissions that are in force now. The answer comes before the run: if the run succeeds, the failure entry is removed; if it fails, the entry shows the new reason and <code>rerunRequestedAt</code> is gone. If by then the rule no longer fires on <code>CREATE</code> for this type, the record is gone or triggers are turned off, nothing runs: <code>rerunRequestedAt</code> is gone and the old reason stays.
+   * <p><strong>A start is tried once.</strong> The platform does not wait at a rate or concurrency limit and does not retry a failure; start it again yourself. If the platform itself is interrupted during the run, the script can run twice.</p>
+   * <p><strong>A call the first run already made can be made again.</strong> It carries the same <code>Idempotency-Key</code> while its destination, method, path, query, body and position among the run's calls are unchanged. After an <code>INTERNAL_ERROR</code>, first check whether the first run's writes are there.</p>
+   * <p>Costs 0.06 credits for each accepted request, plus the run at the usual price.</p>
+   * <p>Requires the <code>triggers:u</code> scope, and permissions that cover the rule's own.</p>
+   */
+  public CompletableFuture<TriggerFailureResponse> rerunTriggerFailure(String id) {
+    CompletableFuture<VectrosApiHttpResponse<TriggerFailureResponse>> rawFuture = this.rawClient.rerunTriggerFailure(id);
+    CompletableFuture<TriggerFailureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Starts one failed run of a <code>CREATE</code> rule again, once its cause is fixed. The script gets the record as it is now, with the rule, the script version and the permissions that are in force now. The answer comes before the run: if the run succeeds, the failure entry is removed; if it fails, the entry shows the new reason and <code>rerunRequestedAt</code> is gone. If by then the rule no longer fires on <code>CREATE</code> for this type, the record is gone or triggers are turned off, nothing runs: <code>rerunRequestedAt</code> is gone and the old reason stays.
+   * <p><strong>A start is tried once.</strong> The platform does not wait at a rate or concurrency limit and does not retry a failure; start it again yourself. If the platform itself is interrupted during the run, the script can run twice.</p>
+   * <p><strong>A call the first run already made can be made again.</strong> It carries the same <code>Idempotency-Key</code> while its destination, method, path, query, body and position among the run's calls are unchanged. After an <code>INTERNAL_ERROR</code>, first check whether the first run's writes are there.</p>
+   * <p>Costs 0.06 credits for each accepted request, plus the run at the usual price.</p>
+   * <p>Requires the <code>triggers:u</code> scope, and permissions that cover the rule's own.</p>
+   */
+  public CompletableFuture<TriggerFailureResponse> rerunTriggerFailure(String id,
+      RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<TriggerFailureResponse>> rawFuture = this.rawClient.rerunTriggerFailure(id, requestOptions);
+    CompletableFuture<TriggerFailureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Starts one failed run of a <code>CREATE</code> rule again, once its cause is fixed. The script gets the record as it is now, with the rule, the script version and the permissions that are in force now. The answer comes before the run: if the run succeeds, the failure entry is removed; if it fails, the entry shows the new reason and <code>rerunRequestedAt</code> is gone. If by then the rule no longer fires on <code>CREATE</code> for this type, the record is gone or triggers are turned off, nothing runs: <code>rerunRequestedAt</code> is gone and the old reason stays.
+   * <p><strong>A start is tried once.</strong> The platform does not wait at a rate or concurrency limit and does not retry a failure; start it again yourself. If the platform itself is interrupted during the run, the script can run twice.</p>
+   * <p><strong>A call the first run already made can be made again.</strong> It carries the same <code>Idempotency-Key</code> while its destination, method, path, query, body and position among the run's calls are unchanged. After an <code>INTERNAL_ERROR</code>, first check whether the first run's writes are there.</p>
+   * <p>Costs 0.06 credits for each accepted request, plus the run at the usual price.</p>
+   * <p>Requires the <code>triggers:u</code> scope, and permissions that cover the rule's own.</p>
+   */
+  public CompletableFuture<TriggerFailureResponse> rerunTriggerFailure(String id,
+      RerunTriggerFailureRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<TriggerFailureResponse>> rawFuture = this.rawClient.rerunTriggerFailure(id, request);
+    CompletableFuture<TriggerFailureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Starts one failed run of a <code>CREATE</code> rule again, once its cause is fixed. The script gets the record as it is now, with the rule, the script version and the permissions that are in force now. The answer comes before the run: if the run succeeds, the failure entry is removed; if it fails, the entry shows the new reason and <code>rerunRequestedAt</code> is gone. If by then the rule no longer fires on <code>CREATE</code> for this type, the record is gone or triggers are turned off, nothing runs: <code>rerunRequestedAt</code> is gone and the old reason stays.
+   * <p><strong>A start is tried once.</strong> The platform does not wait at a rate or concurrency limit and does not retry a failure; start it again yourself. If the platform itself is interrupted during the run, the script can run twice.</p>
+   * <p><strong>A call the first run already made can be made again.</strong> It carries the same <code>Idempotency-Key</code> while its destination, method, path, query, body and position among the run's calls are unchanged. After an <code>INTERNAL_ERROR</code>, first check whether the first run's writes are there.</p>
+   * <p>Costs 0.06 credits for each accepted request, plus the run at the usual price.</p>
+   * <p>Requires the <code>triggers:u</code> scope, and permissions that cover the rule's own.</p>
+   */
+  public CompletableFuture<TriggerFailureResponse> rerunTriggerFailure(String id,
+      RerunTriggerFailureRequest request, RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<TriggerFailureResponse>> rawFuture = this.rawClient.rerunTriggerFailure(id, request, requestOptions);
+    CompletableFuture<TriggerFailureResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
    * Returns a paginated list of your trigger rules, newest first. Results are returned as a <code>{data, nextCursor}</code> envelope — pass <code>nextCursor</code> as <code>startFrom</code> to fetch the next page. Requires the <code>triggers:r</code> scope.
    */
   public CompletableFuture<TriggerRulePage> listTriggers() {
@@ -165,7 +242,7 @@ public class AsyncTriggersClient {
   }
 
   /**
-   * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
+   * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema, or the rule's schedule, dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>scriptRef</code>, <code>fields</code>, exactly one of <code>firingSource</code> or <code>schedule</code>, and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
    */
   public CompletableFuture<TriggerRuleResponse> createTrigger(TriggerRuleCreateRequest request) {
     CompletableFuture<VectrosApiHttpResponse<TriggerRuleResponse>> rawFuture = this.rawClient.createTrigger(request);
@@ -179,7 +256,7 @@ public class AsyncTriggersClient {
   }
 
   /**
-   * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>firingSource</code>, <code>scriptRef</code>, <code>fields</code> and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
+   * Declares a new trigger rule, or (with <code>?upsert=true</code>) reconciles an existing one of the same name to the submitted shape. Once declared, the rule fires: a record write on the named schema, or the rule's schedule, dispatches the referenced script, which runs asynchronously under this rule's own grant. Because that grant is executed, a scoped credential may not declare a trigger whose grant exceeds its own — such a request is rejected with a <code>403</code>, and a <code>roleIds</code> entry that does not resolve in this context with a <code>400</code>. Requires the <code>triggers:c</code> scope (also <code>triggers:u</code> when <code>?upsert=true</code> matches an existing row). <code>name</code>, <code>scriptRef</code>, <code>fields</code>, exactly one of <code>firingSource</code> or <code>schedule</code>, and exactly one of <code>scopes</code> or <code>roleIds</code> are required when declaring a rule.
    */
   public CompletableFuture<TriggerRuleResponse> createTrigger(TriggerRuleCreateRequest request,
       RequestOptions requestOptions) {
@@ -311,7 +388,7 @@ public class AsyncTriggersClient {
   }
 
   /**
-   * Permanently deletes one trigger rule by ID. Requires the <code>triggers:d</code> scope.
+   * Permanently deletes one trigger rule by ID. Requires the <code>triggers:d</code> scope: without it, or when another rule refuses the delete, the answer is a <code>403</code> and nothing is deleted.
    */
   public CompletableFuture<Void> deleteTrigger(String id) {
     CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteTrigger(id);
@@ -325,7 +402,7 @@ public class AsyncTriggersClient {
   }
 
   /**
-   * Permanently deletes one trigger rule by ID. Requires the <code>triggers:d</code> scope.
+   * Permanently deletes one trigger rule by ID. Requires the <code>triggers:d</code> scope: without it, or when another rule refuses the delete, the answer is a <code>403</code> and nothing is deleted.
    */
   public CompletableFuture<Void> deleteTrigger(String id, RequestOptions requestOptions) {
     CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteTrigger(id, requestOptions);
@@ -339,7 +416,7 @@ public class AsyncTriggersClient {
   }
 
   /**
-   * Permanently deletes one trigger rule by ID. Requires the <code>triggers:d</code> scope.
+   * Permanently deletes one trigger rule by ID. Requires the <code>triggers:d</code> scope: without it, or when another rule refuses the delete, the answer is a <code>403</code> and nothing is deleted.
    */
   public CompletableFuture<Void> deleteTrigger(String id, DeleteTriggerRequest request) {
     CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteTrigger(id, request);
@@ -353,7 +430,7 @@ public class AsyncTriggersClient {
   }
 
   /**
-   * Permanently deletes one trigger rule by ID. Requires the <code>triggers:d</code> scope.
+   * Permanently deletes one trigger rule by ID. Requires the <code>triggers:d</code> scope: without it, or when another rule refuses the delete, the answer is a <code>403</code> and nothing is deleted.
    */
   public CompletableFuture<Void> deleteTrigger(String id, DeleteTriggerRequest request,
       RequestOptions requestOptions) {

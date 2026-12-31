@@ -44,12 +44,17 @@ public final class PublicAppKeyResponse {
 
   private final Optional<String> serverSecret;
 
+  private final Optional<String> tokenMode;
+
+  private final Optional<String> tokenSecret;
+
   private final Map<String, Object> additionalProperties;
 
   private PublicAppKeyResponse(Optional<String> keyId, Optional<String> appKey,
       Optional<String> contextId, Optional<String> keyClass, Optional<Integer> version,
       Optional<String> status, Optional<String> createdAt, Optional<String> revokedAt,
-      Optional<String> serverSecret, Map<String, Object> additionalProperties) {
+      Optional<String> serverSecret, Optional<String> tokenMode, Optional<String> tokenSecret,
+      Map<String, Object> additionalProperties) {
     this.keyId = keyId;
     this.appKey = appKey;
     this.contextId = contextId;
@@ -59,6 +64,8 @@ public final class PublicAppKeyResponse {
     this.createdAt = createdAt;
     this.revokedAt = revokedAt;
     this.serverSecret = serverSecret;
+    this.tokenMode = tokenMode;
+    this.tokenSecret = tokenSecret;
     this.additionalProperties = additionalProperties;
   }
 
@@ -134,6 +141,22 @@ public final class PublicAppKeyResponse {
     return serverSecret;
   }
 
+  /**
+   * @return <code>required</code> when every request with the key must carry a signed token, otherwise <code>off</code>.
+   */
+  @JsonProperty("tokenMode")
+  public Optional<String> getTokenMode() {
+    return tokenMode;
+  }
+
+  /**
+   * @return The secret your server signs the key's tokens with, for a key whose <code>tokenMode</code> is <code>required</code>. Keep it on your server. A token is a JWT of at most 2,048 characters, signed with HS256; the signing key is the secret's characters as they are, not decoded. Its header holds <code>alg</code> and optionally <code>typ</code> (<code>JWT</code>), nothing else. Claims: <code>exp</code> (required), in whole seconds (a fraction is refused), at most 15 minutes ahead; <code>rk</code> (required), your identifier for the visitor, 1 to 128 of <code>A-Za-z0-9._:@-</code>, which replaces the visitor's address in the per-visitor rate limit; <code>flt</code> (optional), filters the visitor cannot remove, as <code>{&quot;&lt;type&gt;&quot;: {&quot;&lt;field&gt;&quot;: &lt;value or list of values&gt;}}</code>, for at most 8 types, 8 fields a type and 20 values a field, each string at most 256 characters. <code>iat</code> is accepted and ignored; any other claim makes the token invalid. A filter field must be a public filterable string, enum, number or boolean field of the type. A token without <code>flt</code> narrows nothing. In a token with <code>flt</code>, a type it does not name is refused (<code>403</code> <code>PUBLIC_TOKEN_TYPE_NOT_ALLOWED</code>); <code>{}</code> as a type's value allows the type without narrowing it, and <code>&quot;*&quot;: {}</code> allows every type not named (<code>&quot;*&quot;</code> takes no fields). Returned when the key is issued, and again to a retry that repeats the same <code>Idempotency-Key</code>. Never stored by Vectros and never listed.
+   */
+  @JsonProperty("tokenSecret")
+  public Optional<String> getTokenSecret() {
+    return tokenSecret;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -146,12 +169,12 @@ public final class PublicAppKeyResponse {
   }
 
   private boolean equalTo(PublicAppKeyResponse other) {
-    return keyId.equals(other.keyId) && appKey.equals(other.appKey) && contextId.equals(other.contextId) && keyClass.equals(other.keyClass) && version.equals(other.version) && status.equals(other.status) && createdAt.equals(other.createdAt) && revokedAt.equals(other.revokedAt) && serverSecret.equals(other.serverSecret);
+    return keyId.equals(other.keyId) && appKey.equals(other.appKey) && contextId.equals(other.contextId) && keyClass.equals(other.keyClass) && version.equals(other.version) && status.equals(other.status) && createdAt.equals(other.createdAt) && revokedAt.equals(other.revokedAt) && serverSecret.equals(other.serverSecret) && tokenMode.equals(other.tokenMode) && tokenSecret.equals(other.tokenSecret);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.keyId, this.appKey, this.contextId, this.keyClass, this.version, this.status, this.createdAt, this.revokedAt, this.serverSecret);
+    return Objects.hash(this.keyId, this.appKey, this.contextId, this.keyClass, this.version, this.status, this.createdAt, this.revokedAt, this.serverSecret, this.tokenMode, this.tokenSecret);
   }
 
   @java.lang.Override
@@ -185,6 +208,10 @@ public final class PublicAppKeyResponse {
 
     private Optional<String> serverSecret = Optional.empty();
 
+    private Optional<String> tokenMode = Optional.empty();
+
+    private Optional<String> tokenSecret = Optional.empty();
+
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -200,6 +227,8 @@ public final class PublicAppKeyResponse {
       createdAt(other.getCreatedAt());
       revokedAt(other.getRevokedAt());
       serverSecret(other.getServerSecret());
+      tokenMode(other.getTokenMode());
+      tokenSecret(other.getTokenSecret());
       return this;
     }
 
@@ -356,13 +385,47 @@ public final class PublicAppKeyResponse {
       return this;
     }
 
+    /**
+     * <p><code>required</code> when every request with the key must carry a signed token, otherwise <code>off</code>.</p>
+     */
+    @JsonSetter(
+        value = "tokenMode",
+        nulls = Nulls.SKIP
+    )
+    public Builder tokenMode(Optional<String> tokenMode) {
+      this.tokenMode = tokenMode;
+      return this;
+    }
+
+    public Builder tokenMode(String tokenMode) {
+      this.tokenMode = Optional.ofNullable(tokenMode);
+      return this;
+    }
+
+    /**
+     * <p>The secret your server signs the key's tokens with, for a key whose <code>tokenMode</code> is <code>required</code>. Keep it on your server. A token is a JWT of at most 2,048 characters, signed with HS256; the signing key is the secret's characters as they are, not decoded. Its header holds <code>alg</code> and optionally <code>typ</code> (<code>JWT</code>), nothing else. Claims: <code>exp</code> (required), in whole seconds (a fraction is refused), at most 15 minutes ahead; <code>rk</code> (required), your identifier for the visitor, 1 to 128 of <code>A-Za-z0-9._:@-</code>, which replaces the visitor's address in the per-visitor rate limit; <code>flt</code> (optional), filters the visitor cannot remove, as <code>{&quot;&lt;type&gt;&quot;: {&quot;&lt;field&gt;&quot;: &lt;value or list of values&gt;}}</code>, for at most 8 types, 8 fields a type and 20 values a field, each string at most 256 characters. <code>iat</code> is accepted and ignored; any other claim makes the token invalid. A filter field must be a public filterable string, enum, number or boolean field of the type. A token without <code>flt</code> narrows nothing. In a token with <code>flt</code>, a type it does not name is refused (<code>403</code> <code>PUBLIC_TOKEN_TYPE_NOT_ALLOWED</code>); <code>{}</code> as a type's value allows the type without narrowing it, and <code>&quot;*&quot;: {}</code> allows every type not named (<code>&quot;*&quot;</code> takes no fields). Returned when the key is issued, and again to a retry that repeats the same <code>Idempotency-Key</code>. Never stored by Vectros and never listed.</p>
+     */
+    @JsonSetter(
+        value = "tokenSecret",
+        nulls = Nulls.SKIP
+    )
+    public Builder tokenSecret(Optional<String> tokenSecret) {
+      this.tokenSecret = tokenSecret;
+      return this;
+    }
+
+    public Builder tokenSecret(String tokenSecret) {
+      this.tokenSecret = Optional.ofNullable(tokenSecret);
+      return this;
+    }
+
     public PublicAppKeyResponse build() {
-      return new PublicAppKeyResponse(keyId, appKey, contextId, keyClass, version, status, createdAt, revokedAt, serverSecret, additionalProperties);
+      return new PublicAppKeyResponse(keyId, appKey, contextId, keyClass, version, status, createdAt, revokedAt, serverSecret, tokenMode, tokenSecret, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("keyId") || key.equalsIgnoreCase("appKey") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("keyClass") || key.equalsIgnoreCase("version") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("revokedAt") || key.equalsIgnoreCase("serverSecret")) {
+      if (key.equalsIgnoreCase("keyId") || key.equalsIgnoreCase("appKey") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("keyClass") || key.equalsIgnoreCase("version") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("revokedAt") || key.equalsIgnoreCase("serverSecret") || key.equalsIgnoreCase("tokenMode") || key.equalsIgnoreCase("tokenSecret")) {
         return;
       }
       this.additionalProperties.put(key, value);

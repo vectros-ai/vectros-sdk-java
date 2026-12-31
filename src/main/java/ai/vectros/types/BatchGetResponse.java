@@ -4,15 +4,19 @@
 
 package ai.vectros.types;
 
+import ai.vectros.core.Nullable;
+import ai.vectros.core.NullableNonemptyFilter;
 import ai.vectros.core.ObjectMappers;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import java.lang.Boolean;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -28,11 +32,17 @@ import java.util.Optional;
 public final class BatchGetResponse {
   private final Optional<List<RecordResponse>> data;
 
+  private final Optional<Boolean> incompleteResults;
+
+  private final Optional<List<String>> incompleteReasons;
+
   private final Map<String, Object> additionalProperties;
 
-  private BatchGetResponse(Optional<List<RecordResponse>> data,
-      Map<String, Object> additionalProperties) {
+  private BatchGetResponse(Optional<List<RecordResponse>> data, Optional<Boolean> incompleteResults,
+      Optional<List<String>> incompleteReasons, Map<String, Object> additionalProperties) {
     this.data = data;
+    this.incompleteResults = incompleteResults;
+    this.incompleteReasons = incompleteReasons;
     this.additionalProperties = additionalProperties;
   }
 
@@ -42,6 +52,46 @@ public final class BatchGetResponse {
   @JsonProperty("data")
   public Optional<List<RecordResponse>> getData() {
     return data;
+  }
+
+  /**
+   * @return True when this answer may lack items you can read. <code>incompleteReasons</code> says why. Absent otherwise.
+   */
+  @JsonIgnore
+  public Optional<Boolean> getIncompleteResults() {
+    if (incompleteResults == null) {
+      return Optional.empty();
+    }
+    return incompleteResults;
+  }
+
+  /**
+   * @return Why items may be missing. <code>memberships_limited</code>: you have more memberships than one request reads, so items you can read only through the others are left out.
+   */
+  @JsonIgnore
+  public Optional<List<String>> getIncompleteReasons() {
+    if (incompleteReasons == null) {
+      return Optional.empty();
+    }
+    return incompleteReasons;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("incompleteResults")
+  private Optional<Boolean> _getIncompleteResults() {
+    return incompleteResults;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("incompleteReasons")
+  private Optional<List<String>> _getIncompleteReasons() {
+    return incompleteReasons;
   }
 
   @java.lang.Override
@@ -56,12 +106,12 @@ public final class BatchGetResponse {
   }
 
   private boolean equalTo(BatchGetResponse other) {
-    return data.equals(other.data);
+    return data.equals(other.data) && incompleteResults.equals(other.incompleteResults) && incompleteReasons.equals(other.incompleteReasons);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.data);
+    return Objects.hash(this.data, this.incompleteResults, this.incompleteReasons);
   }
 
   @java.lang.Override
@@ -79,6 +129,10 @@ public final class BatchGetResponse {
   public static final class Builder {
     private Optional<List<RecordResponse>> data = Optional.empty();
 
+    private Optional<Boolean> incompleteResults = Optional.empty();
+
+    private Optional<List<String>> incompleteReasons = Optional.empty();
+
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -86,6 +140,8 @@ public final class BatchGetResponse {
 
     public Builder from(BatchGetResponse other) {
       data(other.getData());
+      incompleteResults(other.getIncompleteResults());
+      incompleteReasons(other.getIncompleteReasons());
       return this;
     }
 
@@ -106,13 +162,73 @@ public final class BatchGetResponse {
       return this;
     }
 
+    /**
+     * <p>True when this answer may lack items you can read. <code>incompleteReasons</code> says why. Absent otherwise.</p>
+     */
+    @JsonSetter(
+        value = "incompleteResults",
+        nulls = Nulls.SKIP
+    )
+    public Builder incompleteResults(Optional<Boolean> incompleteResults) {
+      this.incompleteResults = incompleteResults;
+      return this;
+    }
+
+    public Builder incompleteResults(Boolean incompleteResults) {
+      this.incompleteResults = Optional.ofNullable(incompleteResults);
+      return this;
+    }
+
+    public Builder incompleteResults(Nullable<Boolean> incompleteResults) {
+      if (incompleteResults.isNull()) {
+        this.incompleteResults = null;
+      }
+      else if (incompleteResults.isEmpty()) {
+        this.incompleteResults = Optional.empty();
+      }
+      else {
+        this.incompleteResults = Optional.of(incompleteResults.get());
+      }
+      return this;
+    }
+
+    /**
+     * <p>Why items may be missing. <code>memberships_limited</code>: you have more memberships than one request reads, so items you can read only through the others are left out.</p>
+     */
+    @JsonSetter(
+        value = "incompleteReasons",
+        nulls = Nulls.SKIP
+    )
+    public Builder incompleteReasons(Optional<List<String>> incompleteReasons) {
+      this.incompleteReasons = incompleteReasons;
+      return this;
+    }
+
+    public Builder incompleteReasons(List<String> incompleteReasons) {
+      this.incompleteReasons = Optional.ofNullable(incompleteReasons);
+      return this;
+    }
+
+    public Builder incompleteReasons(Nullable<List<String>> incompleteReasons) {
+      if (incompleteReasons.isNull()) {
+        this.incompleteReasons = null;
+      }
+      else if (incompleteReasons.isEmpty()) {
+        this.incompleteReasons = Optional.empty();
+      }
+      else {
+        this.incompleteReasons = Optional.of(incompleteReasons.get());
+      }
+      return this;
+    }
+
     public BatchGetResponse build() {
-      return new BatchGetResponse(data, additionalProperties);
+      return new BatchGetResponse(data, incompleteResults, incompleteReasons, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("data")) {
+      if (key.equalsIgnoreCase("data") || key.equalsIgnoreCase("incompleteResults") || key.equalsIgnoreCase("incompleteReasons")) {
         return;
       }
       this.additionalProperties.put(key, value);

@@ -39,6 +39,12 @@ public final class ErasureCertificate {
 
   private final Optional<Long> sharedRowsSkipped;
 
+  private final Optional<String> retainedRows;
+
+  private final Optional<Long> retainedRowsCleared;
+
+  private final Optional<Long> retainedRowsOtherOwnerErased;
+
   private final Optional<String> auditDisposition;
 
   private final Optional<Boolean> identityRetained;
@@ -47,12 +53,17 @@ public final class ErasureCertificate {
 
   private ErasureCertificate(Optional<List<String>> contextsSwept,
       Optional<List<ErasureContextResult>> perContext, Optional<Long> danglingReferences,
-      Optional<Long> sharedRowsSkipped, Optional<String> auditDisposition,
-      Optional<Boolean> identityRetained, Map<String, Object> additionalProperties) {
+      Optional<Long> sharedRowsSkipped, Optional<String> retainedRows,
+      Optional<Long> retainedRowsCleared, Optional<Long> retainedRowsOtherOwnerErased,
+      Optional<String> auditDisposition, Optional<Boolean> identityRetained,
+      Map<String, Object> additionalProperties) {
     this.contextsSwept = contextsSwept;
     this.perContext = perContext;
     this.danglingReferences = danglingReferences;
     this.sharedRowsSkipped = sharedRowsSkipped;
+    this.retainedRows = retainedRows;
+    this.retainedRowsCleared = retainedRowsCleared;
+    this.retainedRowsOtherOwnerErased = retainedRowsOtherOwnerErased;
     this.auditDisposition = auditDisposition;
     this.identityRetained = identityRetained;
     this.additionalProperties = additionalProperties;
@@ -75,7 +86,7 @@ public final class ErasureCertificate {
   }
 
   /**
-   * @return Number of rows that referenced the erased subject through a reverse-indexed <code>reference</code> field, counted before the erasure ran (including any such rows that the same request then deleted); it can include a row that references another subject of a different type holding the same value. Reverse indexing is a schema setting the public API does not offer, so this is 0 for schemas created through it; a plain <code>reference</code> field, or an id copied into a text field, is not counted. This is a report for your own diagnosis: erasure does not change the rows it keeps, so nothing is repaired for you.
+   * @return Number of rows that referenced the erased subject through a reverse-indexed <code>reference</code> field, counted before the erasure ran (including any such rows that the same request then deleted); it can include a row that references another subject of a different type holding the same value. Reverse indexing is a schema setting the public API does not offer, so this is 0 for schemas created through it; a plain <code>reference</code> field, or an id copied into a text field, is not counted. This is a report for your own diagnosis: erasure never changes a <code>reference</code> value in a row it keeps, so nothing is repaired for you.
    */
   @JsonProperty("danglingReferences")
   public Optional<Long> getDanglingReferences() {
@@ -91,6 +102,36 @@ public final class ErasureCertificate {
   }
 
   /**
+   * @return What the request asked to be done with the rows counted in <code>sharedRowsSkipped</code>: <code>keep</code> or <code>clearAttribution</code>. For an account deletion a user requested themselves, it is the setting in force when they requested it. With <code>clearAttribution</code>, <code>retainedRowsCleared</code> says how many rows were changed.
+   */
+  @JsonProperty("retainedRows")
+  public Optional<String> getRetainedRows() {
+    return retainedRows;
+  }
+
+  /**
+   * @return Present when <code>retainedRows</code> is <code>clearAttribution</code>: how many of the rows counted in <code>sharedRowsSkipped</code> no longer name the subject as an owner. The others are kept unchanged and are not counted here: those in <code>retainedRowsOtherOwnerErased</code>, and any row that could not be updated, for example because it no longer matches its schema.
+   */
+  @JsonIgnore
+  public Optional<Long> getRetainedRowsCleared() {
+    if (retainedRowsCleared == null) {
+      return Optional.empty();
+    }
+    return retainedRowsCleared;
+  }
+
+  /**
+   * @return Present when <code>retainedRows</code> is <code>clearAttribution</code>: how many of the rows counted in <code>sharedRowsSkipped</code> were left unchanged because their only other owner is erased or being erased too. They still name both owners. Once the other owner's identity is deleted, another erasure request does not change them: delete them, or give them a new owner.
+   */
+  @JsonIgnore
+  public Optional<Long> getRetainedRowsOtherOwnerErased() {
+    if (retainedRowsOtherOwnerErased == null) {
+      return Optional.empty();
+    }
+    return retainedRowsOtherOwnerErased;
+  }
+
+  /**
    * @return The audit-trail disposition that was applied, echoing the request: <code>retain-redacted</code> or <code>purge</code>. <code>purge</code> means the audit records of the erased rows and their stored audit payloads were removed before the request completed.
    */
   @JsonProperty("auditDisposition")
@@ -99,7 +140,7 @@ public final class ErasureCertificate {
   }
 
   /**
-   * @return Present and true when the subject's identity, and its identity-level audit history under <code>purge</code>, were deliberately kept because the request's <code>contextScope</code> did not cover every context of your account. The identity is account-wide, so it is deleted only by a request that covers every context (or, for an entity that belongs to a single context, that lists that context); send a further request without <code>contextScope</code> to finish. Absent when the identity was deleted.
+   * @return Present and true when the subject's identity, and its identity-level audit history under <code>purge</code>, were deliberately kept because the request's <code>contextScope</code> did not cover every context of your account. The identity is account-wide, so it is deleted only by a request that covers every context (or, for an entity that belongs to a single context, that lists that context); send a further request without <code>contextScope</code> to finish. When a user deletes their own account, it is true if the user still has access or data in another app context, is an owner of the account, or if Vectros could not check this. Absent when the identity was deleted.
    */
   @JsonIgnore
   public Optional<Boolean> getIdentityRetained() {
@@ -107,6 +148,24 @@ public final class ErasureCertificate {
       return Optional.empty();
     }
     return identityRetained;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("retainedRowsCleared")
+  private Optional<Long> _getRetainedRowsCleared() {
+    return retainedRowsCleared;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("retainedRowsOtherOwnerErased")
+  private Optional<Long> _getRetainedRowsOtherOwnerErased() {
+    return retainedRowsOtherOwnerErased;
   }
 
   @JsonInclude(
@@ -130,12 +189,12 @@ public final class ErasureCertificate {
   }
 
   private boolean equalTo(ErasureCertificate other) {
-    return contextsSwept.equals(other.contextsSwept) && perContext.equals(other.perContext) && danglingReferences.equals(other.danglingReferences) && sharedRowsSkipped.equals(other.sharedRowsSkipped) && auditDisposition.equals(other.auditDisposition) && identityRetained.equals(other.identityRetained);
+    return contextsSwept.equals(other.contextsSwept) && perContext.equals(other.perContext) && danglingReferences.equals(other.danglingReferences) && sharedRowsSkipped.equals(other.sharedRowsSkipped) && retainedRows.equals(other.retainedRows) && retainedRowsCleared.equals(other.retainedRowsCleared) && retainedRowsOtherOwnerErased.equals(other.retainedRowsOtherOwnerErased) && auditDisposition.equals(other.auditDisposition) && identityRetained.equals(other.identityRetained);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.contextsSwept, this.perContext, this.danglingReferences, this.sharedRowsSkipped, this.auditDisposition, this.identityRetained);
+    return Objects.hash(this.contextsSwept, this.perContext, this.danglingReferences, this.sharedRowsSkipped, this.retainedRows, this.retainedRowsCleared, this.retainedRowsOtherOwnerErased, this.auditDisposition, this.identityRetained);
   }
 
   @java.lang.Override
@@ -159,6 +218,12 @@ public final class ErasureCertificate {
 
     private Optional<Long> sharedRowsSkipped = Optional.empty();
 
+    private Optional<String> retainedRows = Optional.empty();
+
+    private Optional<Long> retainedRowsCleared = Optional.empty();
+
+    private Optional<Long> retainedRowsOtherOwnerErased = Optional.empty();
+
     private Optional<String> auditDisposition = Optional.empty();
 
     private Optional<Boolean> identityRetained = Optional.empty();
@@ -173,6 +238,9 @@ public final class ErasureCertificate {
       perContext(other.getPerContext());
       danglingReferences(other.getDanglingReferences());
       sharedRowsSkipped(other.getSharedRowsSkipped());
+      retainedRows(other.getRetainedRows());
+      retainedRowsCleared(other.getRetainedRowsCleared());
+      retainedRowsOtherOwnerErased(other.getRetainedRowsOtherOwnerErased());
       auditDisposition(other.getAuditDisposition());
       identityRetained(other.getIdentityRetained());
       return this;
@@ -213,7 +281,7 @@ public final class ErasureCertificate {
     }
 
     /**
-     * <p>Number of rows that referenced the erased subject through a reverse-indexed <code>reference</code> field, counted before the erasure ran (including any such rows that the same request then deleted); it can include a row that references another subject of a different type holding the same value. Reverse indexing is a schema setting the public API does not offer, so this is 0 for schemas created through it; a plain <code>reference</code> field, or an id copied into a text field, is not counted. This is a report for your own diagnosis: erasure does not change the rows it keeps, so nothing is repaired for you.</p>
+     * <p>Number of rows that referenced the erased subject through a reverse-indexed <code>reference</code> field, counted before the erasure ran (including any such rows that the same request then deleted); it can include a row that references another subject of a different type holding the same value. Reverse indexing is a schema setting the public API does not offer, so this is 0 for schemas created through it; a plain <code>reference</code> field, or an id copied into a text field, is not counted. This is a report for your own diagnosis: erasure never changes a <code>reference</code> value in a row it keeps, so nothing is repaired for you.</p>
      */
     @JsonSetter(
         value = "danglingReferences",
@@ -247,6 +315,83 @@ public final class ErasureCertificate {
     }
 
     /**
+     * <p>What the request asked to be done with the rows counted in <code>sharedRowsSkipped</code>: <code>keep</code> or <code>clearAttribution</code>. For an account deletion a user requested themselves, it is the setting in force when they requested it. With <code>clearAttribution</code>, <code>retainedRowsCleared</code> says how many rows were changed.</p>
+     */
+    @JsonSetter(
+        value = "retainedRows",
+        nulls = Nulls.SKIP
+    )
+    public Builder retainedRows(Optional<String> retainedRows) {
+      this.retainedRows = retainedRows;
+      return this;
+    }
+
+    public Builder retainedRows(String retainedRows) {
+      this.retainedRows = Optional.ofNullable(retainedRows);
+      return this;
+    }
+
+    /**
+     * <p>Present when <code>retainedRows</code> is <code>clearAttribution</code>: how many of the rows counted in <code>sharedRowsSkipped</code> no longer name the subject as an owner. The others are kept unchanged and are not counted here: those in <code>retainedRowsOtherOwnerErased</code>, and any row that could not be updated, for example because it no longer matches its schema.</p>
+     */
+    @JsonSetter(
+        value = "retainedRowsCleared",
+        nulls = Nulls.SKIP
+    )
+    public Builder retainedRowsCleared(Optional<Long> retainedRowsCleared) {
+      this.retainedRowsCleared = retainedRowsCleared;
+      return this;
+    }
+
+    public Builder retainedRowsCleared(Long retainedRowsCleared) {
+      this.retainedRowsCleared = Optional.ofNullable(retainedRowsCleared);
+      return this;
+    }
+
+    public Builder retainedRowsCleared(Nullable<Long> retainedRowsCleared) {
+      if (retainedRowsCleared.isNull()) {
+        this.retainedRowsCleared = null;
+      }
+      else if (retainedRowsCleared.isEmpty()) {
+        this.retainedRowsCleared = Optional.empty();
+      }
+      else {
+        this.retainedRowsCleared = Optional.of(retainedRowsCleared.get());
+      }
+      return this;
+    }
+
+    /**
+     * <p>Present when <code>retainedRows</code> is <code>clearAttribution</code>: how many of the rows counted in <code>sharedRowsSkipped</code> were left unchanged because their only other owner is erased or being erased too. They still name both owners. Once the other owner's identity is deleted, another erasure request does not change them: delete them, or give them a new owner.</p>
+     */
+    @JsonSetter(
+        value = "retainedRowsOtherOwnerErased",
+        nulls = Nulls.SKIP
+    )
+    public Builder retainedRowsOtherOwnerErased(Optional<Long> retainedRowsOtherOwnerErased) {
+      this.retainedRowsOtherOwnerErased = retainedRowsOtherOwnerErased;
+      return this;
+    }
+
+    public Builder retainedRowsOtherOwnerErased(Long retainedRowsOtherOwnerErased) {
+      this.retainedRowsOtherOwnerErased = Optional.ofNullable(retainedRowsOtherOwnerErased);
+      return this;
+    }
+
+    public Builder retainedRowsOtherOwnerErased(Nullable<Long> retainedRowsOtherOwnerErased) {
+      if (retainedRowsOtherOwnerErased.isNull()) {
+        this.retainedRowsOtherOwnerErased = null;
+      }
+      else if (retainedRowsOtherOwnerErased.isEmpty()) {
+        this.retainedRowsOtherOwnerErased = Optional.empty();
+      }
+      else {
+        this.retainedRowsOtherOwnerErased = Optional.of(retainedRowsOtherOwnerErased.get());
+      }
+      return this;
+    }
+
+    /**
      * <p>The audit-trail disposition that was applied, echoing the request: <code>retain-redacted</code> or <code>purge</code>. <code>purge</code> means the audit records of the erased rows and their stored audit payloads were removed before the request completed.</p>
      */
     @JsonSetter(
@@ -264,7 +409,7 @@ public final class ErasureCertificate {
     }
 
     /**
-     * <p>Present and true when the subject's identity, and its identity-level audit history under <code>purge</code>, were deliberately kept because the request's <code>contextScope</code> did not cover every context of your account. The identity is account-wide, so it is deleted only by a request that covers every context (or, for an entity that belongs to a single context, that lists that context); send a further request without <code>contextScope</code> to finish. Absent when the identity was deleted.</p>
+     * <p>Present and true when the subject's identity, and its identity-level audit history under <code>purge</code>, were deliberately kept because the request's <code>contextScope</code> did not cover every context of your account. The identity is account-wide, so it is deleted only by a request that covers every context (or, for an entity that belongs to a single context, that lists that context); send a further request without <code>contextScope</code> to finish. When a user deletes their own account, it is true if the user still has access or data in another app context, is an owner of the account, or if Vectros could not check this. Absent when the identity was deleted.</p>
      */
     @JsonSetter(
         value = "identityRetained",
@@ -294,12 +439,12 @@ public final class ErasureCertificate {
     }
 
     public ErasureCertificate build() {
-      return new ErasureCertificate(contextsSwept, perContext, danglingReferences, sharedRowsSkipped, auditDisposition, identityRetained, additionalProperties);
+      return new ErasureCertificate(contextsSwept, perContext, danglingReferences, sharedRowsSkipped, retainedRows, retainedRowsCleared, retainedRowsOtherOwnerErased, auditDisposition, identityRetained, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("contextsSwept") || key.equalsIgnoreCase("perContext") || key.equalsIgnoreCase("danglingReferences") || key.equalsIgnoreCase("sharedRowsSkipped") || key.equalsIgnoreCase("auditDisposition") || key.equalsIgnoreCase("identityRetained")) {
+      if (key.equalsIgnoreCase("contextsSwept") || key.equalsIgnoreCase("perContext") || key.equalsIgnoreCase("danglingReferences") || key.equalsIgnoreCase("sharedRowsSkipped") || key.equalsIgnoreCase("retainedRows") || key.equalsIgnoreCase("retainedRowsCleared") || key.equalsIgnoreCase("retainedRowsOtherOwnerErased") || key.equalsIgnoreCase("auditDisposition") || key.equalsIgnoreCase("identityRetained")) {
         return;
       }
       this.additionalProperties.put(key, value);

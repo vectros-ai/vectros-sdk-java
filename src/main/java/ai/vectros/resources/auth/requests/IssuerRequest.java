@@ -53,6 +53,8 @@ public final class IssuerRequest {
 
   private final Optional<List<String>> acceptedIdTokenClientIds;
 
+  private final Optional<List<String>> authorizedParties;
+
   private final Optional<String> restrictedToDomain;
 
   private final Map<String, Object> additionalProperties;
@@ -61,8 +63,8 @@ public final class IssuerRequest {
       String contextId, Optional<String> subClaim, Optional<String> emailClaim,
       Optional<String> userinfoUri, Optional<IssuerRequestEmailVerifiedCheck> emailVerifiedCheck,
       Optional<List<SelfSignupPolicy>> selfSignupPolicies, Optional<List<String>> capturedClaims,
-      Optional<List<String>> acceptedIdTokenClientIds, Optional<String> restrictedToDomain,
-      Map<String, Object> additionalProperties) {
+      Optional<List<String>> acceptedIdTokenClientIds, Optional<List<String>> authorizedParties,
+      Optional<String> restrictedToDomain, Map<String, Object> additionalProperties) {
     this.issuerId = issuerId;
     this.issuer = issuer;
     this.jwksUri = jwksUri;
@@ -75,6 +77,7 @@ public final class IssuerRequest {
     this.selfSignupPolicies = selfSignupPolicies;
     this.capturedClaims = capturedClaims;
     this.acceptedIdTokenClientIds = acceptedIdTokenClientIds;
+    this.authorizedParties = authorizedParties;
     this.restrictedToDomain = restrictedToDomain;
     this.additionalProperties = additionalProperties;
   }
@@ -176,6 +179,14 @@ public final class IssuerRequest {
   }
 
   /**
+   * @return Optional. The client ids allowed to request tokens for this registration. When set, a token's <code>azp</code> claim must be one of them, or the exchange answers 401. A token without <code>azp</code> counts as requested by the registration's own audience, which must then be in the list. If your provider sends no <code>azp</code>, this setting cannot tell your apps apart: register a separate audience for each app. List every app that signs users in, including mobile apps and the OAuth client of a hosted connector. Leave empty to accept any. Self-signup with Google needs <code>restrictedToDomain</code> or <code>authorizedParties</code>. With personal Microsoft accounts it needs <code>authorizedParties</code>. GitHub Actions and gitlab.com cannot have self-signup. At most 10 entries.
+   */
+  @JsonProperty("authorizedParties")
+  public Optional<List<String>> getAuthorizedParties() {
+    return authorizedParties;
+  }
+
+  /**
    * @return Opt-in domain-capture proof of issuer control. When set, this registration's (issuer, audience) uniqueness is scoped to this specific domain rather than the bare pair. It yields to another account's active registration of the same (issuer, audience) that has no <code>restrictedToDomain</code> and was approved, or verified on 0.53.0 or later: registering it is refused with 400 while one exists, and it receives sign-ins only while its domain is VERIFIED for your account. REQUIRES a VERIFIED domain for your account, proven in the developer portal by your account owner (POST /developer/domains, then /verify — not reachable with an API key; the owner verifies the domain once, then this field references it by name) — registration is refused with 400 if the domain isn't already verified. At token-exchange time, this issuer's tokens are matched only when they carry an <code>hd</code> claim equal to this domain (the OIDC hosted-domain convention — Google emits this natively for Workspace/Cloud-org accounts; other IdPs need a claims-mapping rule configured to emit a claim literally named <code>hd</code>). Updatable later via PUT (unlike issuer/jwksUri/audience/contextId) — changing it never re-points an already-bound user's trust anchor or identity, only future routing eligibility; see <code>IssuerUpdateRequest.restrictedToDomain</code>. Omit for a domain-less registration: it is created <code>pending_verification</code> and accepts no token until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code>. A token with no <code>hd</code> claim can only ever match a domain-less registration.
    */
   @JsonProperty("restrictedToDomain")
@@ -195,12 +206,12 @@ public final class IssuerRequest {
   }
 
   private boolean equalTo(IssuerRequest other) {
-    return issuerId.equals(other.issuerId) && issuer.equals(other.issuer) && jwksUri.equals(other.jwksUri) && audience.equals(other.audience) && contextId.equals(other.contextId) && subClaim.equals(other.subClaim) && emailClaim.equals(other.emailClaim) && userinfoUri.equals(other.userinfoUri) && emailVerifiedCheck.equals(other.emailVerifiedCheck) && selfSignupPolicies.equals(other.selfSignupPolicies) && capturedClaims.equals(other.capturedClaims) && acceptedIdTokenClientIds.equals(other.acceptedIdTokenClientIds) && restrictedToDomain.equals(other.restrictedToDomain);
+    return issuerId.equals(other.issuerId) && issuer.equals(other.issuer) && jwksUri.equals(other.jwksUri) && audience.equals(other.audience) && contextId.equals(other.contextId) && subClaim.equals(other.subClaim) && emailClaim.equals(other.emailClaim) && userinfoUri.equals(other.userinfoUri) && emailVerifiedCheck.equals(other.emailVerifiedCheck) && selfSignupPolicies.equals(other.selfSignupPolicies) && capturedClaims.equals(other.capturedClaims) && acceptedIdTokenClientIds.equals(other.acceptedIdTokenClientIds) && authorizedParties.equals(other.authorizedParties) && restrictedToDomain.equals(other.restrictedToDomain);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.issuerId, this.issuer, this.jwksUri, this.audience, this.contextId, this.subClaim, this.emailClaim, this.userinfoUri, this.emailVerifiedCheck, this.selfSignupPolicies, this.capturedClaims, this.acceptedIdTokenClientIds, this.restrictedToDomain);
+    return Objects.hash(this.issuerId, this.issuer, this.jwksUri, this.audience, this.contextId, this.subClaim, this.emailClaim, this.userinfoUri, this.emailVerifiedCheck, this.selfSignupPolicies, this.capturedClaims, this.acceptedIdTokenClientIds, this.authorizedParties, this.restrictedToDomain);
   }
 
   @java.lang.Override
@@ -306,6 +317,13 @@ public final class IssuerRequest {
     _FinalStage acceptedIdTokenClientIds(List<String> acceptedIdTokenClientIds);
 
     /**
+     * <p>Optional. The client ids allowed to request tokens for this registration. When set, a token's <code>azp</code> claim must be one of them, or the exchange answers 401. A token without <code>azp</code> counts as requested by the registration's own audience, which must then be in the list. If your provider sends no <code>azp</code>, this setting cannot tell your apps apart: register a separate audience for each app. List every app that signs users in, including mobile apps and the OAuth client of a hosted connector. Leave empty to accept any. Self-signup with Google needs <code>restrictedToDomain</code> or <code>authorizedParties</code>. With personal Microsoft accounts it needs <code>authorizedParties</code>. GitHub Actions and gitlab.com cannot have self-signup. At most 10 entries.</p>
+     */
+    _FinalStage authorizedParties(Optional<List<String>> authorizedParties);
+
+    _FinalStage authorizedParties(List<String> authorizedParties);
+
+    /**
      * <p>Opt-in domain-capture proof of issuer control. When set, this registration's (issuer, audience) uniqueness is scoped to this specific domain rather than the bare pair. It yields to another account's active registration of the same (issuer, audience) that has no <code>restrictedToDomain</code> and was approved, or verified on 0.53.0 or later: registering it is refused with 400 while one exists, and it receives sign-ins only while its domain is VERIFIED for your account. REQUIRES a VERIFIED domain for your account, proven in the developer portal by your account owner (POST /developer/domains, then /verify — not reachable with an API key; the owner verifies the domain once, then this field references it by name) — registration is refused with 400 if the domain isn't already verified. At token-exchange time, this issuer's tokens are matched only when they carry an <code>hd</code> claim equal to this domain (the OIDC hosted-domain convention — Google emits this natively for Workspace/Cloud-org accounts; other IdPs need a claims-mapping rule configured to emit a claim literally named <code>hd</code>). Updatable later via PUT (unlike issuer/jwksUri/audience/contextId) — changing it never re-points an already-bound user's trust anchor or identity, only future routing eligibility; see <code>IssuerUpdateRequest.restrictedToDomain</code>. Omit for a domain-less registration: it is created <code>pending_verification</code> and accepts no token until you prove you control the issuer with <code>POST /v1/auth/issuers/{issuerId}/verify</code>. A token with no <code>hd</code> claim can only ever match a domain-less registration.</p>
      */
     _FinalStage restrictedToDomain(Optional<String> restrictedToDomain);
@@ -328,6 +346,8 @@ public final class IssuerRequest {
     private String contextId;
 
     private Optional<String> restrictedToDomain = Optional.empty();
+
+    private Optional<List<String>> authorizedParties = Optional.empty();
 
     private Optional<List<String>> acceptedIdTokenClientIds = Optional.empty();
 
@@ -362,6 +382,7 @@ public final class IssuerRequest {
       selfSignupPolicies(other.getSelfSignupPolicies());
       capturedClaims(other.getCapturedClaims());
       acceptedIdTokenClientIds(other.getAcceptedIdTokenClientIds());
+      authorizedParties(other.getAuthorizedParties());
       restrictedToDomain(other.getRestrictedToDomain());
       return this;
     }
@@ -441,6 +462,29 @@ public final class IssuerRequest {
     )
     public _FinalStage restrictedToDomain(Optional<String> restrictedToDomain) {
       this.restrictedToDomain = restrictedToDomain;
+      return this;
+    }
+
+    /**
+     * <p>Optional. The client ids allowed to request tokens for this registration. When set, a token's <code>azp</code> claim must be one of them, or the exchange answers 401. A token without <code>azp</code> counts as requested by the registration's own audience, which must then be in the list. If your provider sends no <code>azp</code>, this setting cannot tell your apps apart: register a separate audience for each app. List every app that signs users in, including mobile apps and the OAuth client of a hosted connector. Leave empty to accept any. Self-signup with Google needs <code>restrictedToDomain</code> or <code>authorizedParties</code>. With personal Microsoft accounts it needs <code>authorizedParties</code>. GitHub Actions and gitlab.com cannot have self-signup. At most 10 entries.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage authorizedParties(List<String> authorizedParties) {
+      this.authorizedParties = Optional.ofNullable(authorizedParties);
+      return this;
+    }
+
+    /**
+     * <p>Optional. The client ids allowed to request tokens for this registration. When set, a token's <code>azp</code> claim must be one of them, or the exchange answers 401. A token without <code>azp</code> counts as requested by the registration's own audience, which must then be in the list. If your provider sends no <code>azp</code>, this setting cannot tell your apps apart: register a separate audience for each app. List every app that signs users in, including mobile apps and the OAuth client of a hosted connector. Leave empty to accept any. Self-signup with Google needs <code>restrictedToDomain</code> or <code>authorizedParties</code>. With personal Microsoft accounts it needs <code>authorizedParties</code>. GitHub Actions and gitlab.com cannot have self-signup. At most 10 entries.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "authorizedParties",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage authorizedParties(Optional<List<String>> authorizedParties) {
+      this.authorizedParties = authorizedParties;
       return this;
     }
 
@@ -608,12 +652,12 @@ public final class IssuerRequest {
 
     @java.lang.Override
     public IssuerRequest build() {
-      return new IssuerRequest(issuerId, issuer, jwksUri, audience, contextId, subClaim, emailClaim, userinfoUri, emailVerifiedCheck, selfSignupPolicies, capturedClaims, acceptedIdTokenClientIds, restrictedToDomain, additionalProperties);
+      return new IssuerRequest(issuerId, issuer, jwksUri, audience, contextId, subClaim, emailClaim, userinfoUri, emailVerifiedCheck, selfSignupPolicies, capturedClaims, acceptedIdTokenClientIds, authorizedParties, restrictedToDomain, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("issuerId") || key.equalsIgnoreCase("issuer") || key.equalsIgnoreCase("jwksUri") || key.equalsIgnoreCase("audience") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("subClaim") || key.equalsIgnoreCase("emailClaim") || key.equalsIgnoreCase("userinfoUri") || key.equalsIgnoreCase("emailVerifiedCheck") || key.equalsIgnoreCase("selfSignupPolicies") || key.equalsIgnoreCase("capturedClaims") || key.equalsIgnoreCase("acceptedIdTokenClientIds") || key.equalsIgnoreCase("restrictedToDomain")) {
+      if (key.equalsIgnoreCase("issuerId") || key.equalsIgnoreCase("issuer") || key.equalsIgnoreCase("jwksUri") || key.equalsIgnoreCase("audience") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("subClaim") || key.equalsIgnoreCase("emailClaim") || key.equalsIgnoreCase("userinfoUri") || key.equalsIgnoreCase("emailVerifiedCheck") || key.equalsIgnoreCase("selfSignupPolicies") || key.equalsIgnoreCase("capturedClaims") || key.equalsIgnoreCase("acceptedIdTokenClientIds") || key.equalsIgnoreCase("authorizedParties") || key.equalsIgnoreCase("restrictedToDomain")) {
         return;
       }
       this.additionalProperties.put(key, value);

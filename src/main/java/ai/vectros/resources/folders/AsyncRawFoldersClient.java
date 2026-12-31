@@ -485,14 +485,14 @@ public class AsyncRawFoldersClient {
           }
 
           /**
-           * Permanently deletes a folder. The folder must be empty — it must contain no documents, no records, and no sub-folders — and must not be protected. Your context's root folder is protected and cannot be deleted. Requires the <code>folders:d</code> scope.
+           * Permanently deletes a folder. The folder must be empty — it must contain no documents, no records, and no sub-folders — and must not be protected. Your context's root folder is protected and cannot be deleted. Requires the <code>folders:d</code> scope: without it, or when another rule refuses the delete, the answer is a <code>403</code> and nothing is deleted.
            */
           public CompletableFuture<VectrosApiHttpResponse<Void>> deleteFolder(String id) {
             return deleteFolder(id,DeleteFolderRequest.builder().build());
           }
 
           /**
-           * Permanently deletes a folder. The folder must be empty — it must contain no documents, no records, and no sub-folders — and must not be protected. Your context's root folder is protected and cannot be deleted. Requires the <code>folders:d</code> scope.
+           * Permanently deletes a folder. The folder must be empty — it must contain no documents, no records, and no sub-folders — and must not be protected. Your context's root folder is protected and cannot be deleted. Requires the <code>folders:d</code> scope: without it, or when another rule refuses the delete, the answer is a <code>403</code> and nothing is deleted.
            */
           public CompletableFuture<VectrosApiHttpResponse<Void>> deleteFolder(String id,
               RequestOptions requestOptions) {
@@ -500,7 +500,7 @@ public class AsyncRawFoldersClient {
           }
 
           /**
-           * Permanently deletes a folder. The folder must be empty — it must contain no documents, no records, and no sub-folders — and must not be protected. Your context's root folder is protected and cannot be deleted. Requires the <code>folders:d</code> scope.
+           * Permanently deletes a folder. The folder must be empty — it must contain no documents, no records, and no sub-folders — and must not be protected. Your context's root folder is protected and cannot be deleted. Requires the <code>folders:d</code> scope: without it, or when another rule refuses the delete, the answer is a <code>403</code> and nothing is deleted.
            */
           public CompletableFuture<VectrosApiHttpResponse<Void>> deleteFolder(String id,
               DeleteFolderRequest request) {
@@ -508,7 +508,7 @@ public class AsyncRawFoldersClient {
           }
 
           /**
-           * Permanently deletes a folder. The folder must be empty — it must contain no documents, no records, and no sub-folders — and must not be protected. Your context's root folder is protected and cannot be deleted. Requires the <code>folders:d</code> scope.
+           * Permanently deletes a folder. The folder must be empty — it must contain no documents, no records, and no sub-folders — and must not be protected. Your context's root folder is protected and cannot be deleted. Requires the <code>folders:d</code> scope: without it, or when another rule refuses the delete, the answer is a <code>403</code> and nothing is deleted.
            */
           public CompletableFuture<VectrosApiHttpResponse<Void>> deleteFolder(String id,
               DeleteFolderRequest request, RequestOptions requestOptions) {

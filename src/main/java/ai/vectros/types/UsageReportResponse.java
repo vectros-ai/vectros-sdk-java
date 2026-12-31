@@ -50,6 +50,8 @@ public final class UsageReportResponse {
 
   private final Optional<GeocodingSection> geocoding;
 
+  private final Optional<OcrSection> ocr;
+
   private final Optional<Tenants> tenants;
 
   private final Optional<List<ContextDetail>> contexts;
@@ -66,7 +68,7 @@ public final class UsageReportResponse {
       Optional<IdentitySection> identity, Optional<HistorySection> history,
       Optional<InferenceSection> inference, Optional<ReadsSection> reads,
       Optional<ExecutionSection> execution, Optional<GeocodingSection> geocoding,
-      Optional<Tenants> tenants, Optional<List<ContextDetail>> contexts,
+      Optional<OcrSection> ocr, Optional<Tenants> tenants, Optional<List<ContextDetail>> contexts,
       Optional<LimitsSection> limits, Optional<RefusalsSection> refusals,
       Map<String, Object> additionalProperties) {
     this.period = period;
@@ -81,6 +83,7 @@ public final class UsageReportResponse {
     this.reads = reads;
     this.execution = execution;
     this.geocoding = geocoding;
+    this.ocr = ocr;
     this.tenants = tenants;
     this.contexts = contexts;
     this.limits = limits;
@@ -151,6 +154,11 @@ public final class UsageReportResponse {
     return geocoding;
   }
 
+  @JsonProperty("ocr")
+  public Optional<OcrSection> getOcr() {
+    return ocr;
+  }
+
   @JsonProperty("tenants")
   public Optional<Tenants> getTenants() {
     return tenants;
@@ -186,12 +194,12 @@ public final class UsageReportResponse {
   }
 
   private boolean equalTo(UsageReportResponse other) {
-    return period.equals(other.period) && credits.equals(other.credits) && search.equals(other.search) && documents.equals(other.documents) && records.equals(other.records) && readAccess.equals(other.readAccess) && identity.equals(other.identity) && history.equals(other.history) && inference.equals(other.inference) && reads.equals(other.reads) && execution.equals(other.execution) && geocoding.equals(other.geocoding) && tenants.equals(other.tenants) && contexts.equals(other.contexts) && limits.equals(other.limits) && refusals.equals(other.refusals);
+    return period.equals(other.period) && credits.equals(other.credits) && search.equals(other.search) && documents.equals(other.documents) && records.equals(other.records) && readAccess.equals(other.readAccess) && identity.equals(other.identity) && history.equals(other.history) && inference.equals(other.inference) && reads.equals(other.reads) && execution.equals(other.execution) && geocoding.equals(other.geocoding) && ocr.equals(other.ocr) && tenants.equals(other.tenants) && contexts.equals(other.contexts) && limits.equals(other.limits) && refusals.equals(other.refusals);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.period, this.credits, this.search, this.documents, this.records, this.readAccess, this.identity, this.history, this.inference, this.reads, this.execution, this.geocoding, this.tenants, this.contexts, this.limits, this.refusals);
+    return Objects.hash(this.period, this.credits, this.search, this.documents, this.records, this.readAccess, this.identity, this.history, this.inference, this.reads, this.execution, this.geocoding, this.ocr, this.tenants, this.contexts, this.limits, this.refusals);
   }
 
   @java.lang.Override
@@ -231,6 +239,8 @@ public final class UsageReportResponse {
 
     private Optional<GeocodingSection> geocoding = Optional.empty();
 
+    private Optional<OcrSection> ocr = Optional.empty();
+
     private Optional<Tenants> tenants = Optional.empty();
 
     private Optional<List<ContextDetail>> contexts = Optional.empty();
@@ -257,6 +267,7 @@ public final class UsageReportResponse {
       reads(other.getReads());
       execution(other.getExecution());
       geocoding(other.getGeocoding());
+      ocr(other.getOcr());
       tenants(other.getTenants());
       contexts(other.getContexts());
       limits(other.getLimits());
@@ -436,6 +447,20 @@ public final class UsageReportResponse {
     }
 
     @JsonSetter(
+        value = "ocr",
+        nulls = Nulls.SKIP
+    )
+    public Builder ocr(Optional<OcrSection> ocr) {
+      this.ocr = ocr;
+      return this;
+    }
+
+    public Builder ocr(OcrSection ocr) {
+      this.ocr = Optional.ofNullable(ocr);
+      return this;
+    }
+
+    @JsonSetter(
         value = "tenants",
         nulls = Nulls.SKIP
     )
@@ -495,12 +520,12 @@ public final class UsageReportResponse {
     }
 
     public UsageReportResponse build() {
-      return new UsageReportResponse(period, credits, search, documents, records, readAccess, identity, history, inference, reads, execution, geocoding, tenants, contexts, limits, refusals, additionalProperties);
+      return new UsageReportResponse(period, credits, search, documents, records, readAccess, identity, history, inference, reads, execution, geocoding, ocr, tenants, contexts, limits, refusals, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("period") || key.equalsIgnoreCase("credits") || key.equalsIgnoreCase("search") || key.equalsIgnoreCase("documents") || key.equalsIgnoreCase("records") || key.equalsIgnoreCase("readAccess") || key.equalsIgnoreCase("identity") || key.equalsIgnoreCase("history") || key.equalsIgnoreCase("inference") || key.equalsIgnoreCase("reads") || key.equalsIgnoreCase("execution") || key.equalsIgnoreCase("geocoding") || key.equalsIgnoreCase("tenants") || key.equalsIgnoreCase("contexts") || key.equalsIgnoreCase("limits") || key.equalsIgnoreCase("refusals")) {
+      if (key.equalsIgnoreCase("period") || key.equalsIgnoreCase("credits") || key.equalsIgnoreCase("search") || key.equalsIgnoreCase("documents") || key.equalsIgnoreCase("records") || key.equalsIgnoreCase("readAccess") || key.equalsIgnoreCase("identity") || key.equalsIgnoreCase("history") || key.equalsIgnoreCase("inference") || key.equalsIgnoreCase("reads") || key.equalsIgnoreCase("execution") || key.equalsIgnoreCase("geocoding") || key.equalsIgnoreCase("ocr") || key.equalsIgnoreCase("tenants") || key.equalsIgnoreCase("contexts") || key.equalsIgnoreCase("limits") || key.equalsIgnoreCase("refusals")) {
         return;
       }
       this.additionalProperties.put(key, value);

@@ -6,6 +6,7 @@ package ai.vectros.resources.auth.requests;
 
 import ai.vectros.core.ObjectMappers;
 import ai.vectros.resources.auth.types.CreatePublicAppKeyRequestKeyClass;
+import ai.vectros.resources.auth.types.CreatePublicAppKeyRequestTokenMode;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -33,19 +34,23 @@ public final class CreatePublicAppKeyRequest {
 
   private final Optional<CreatePublicAppKeyRequestKeyClass> keyClass;
 
+  private final Optional<CreatePublicAppKeyRequestTokenMode> tokenMode;
+
   private final Map<String, Object> additionalProperties;
 
   private CreatePublicAppKeyRequest(Optional<String> idempotencyKey, Optional<String> contextId,
       Optional<CreatePublicAppKeyRequestKeyClass> keyClass,
+      Optional<CreatePublicAppKeyRequestTokenMode> tokenMode,
       Map<String, Object> additionalProperties) {
     this.idempotencyKey = idempotencyKey;
     this.contextId = contextId;
     this.keyClass = keyClass;
+    this.tokenMode = tokenMode;
     this.additionalProperties = additionalProperties;
   }
 
   /**
-   * @return A value you generate per issue: 1 to 128 of <code>A-Za-z0-9._:-</code>. For at least 30 days, a retry with it returns the original key (and, for a server key, the same server secret).
+   * @return A value you generate per issue: 1 to 128 of <code>A-Za-z0-9._:-</code>. For at least 30 days, a retry with it returns the original key, with the same server secret for a server key and the same token secret for a key that requires tokens.
    */
   @JsonIgnore
   public Optional<String> getIdempotencyKey() {
@@ -68,6 +73,14 @@ public final class CreatePublicAppKeyRequest {
     return keyClass;
   }
 
+  /**
+   * @return <code>off</code> (the default) or <code>required</code>. With <code>required</code>, every request with the key must carry a token in the <code>X-Vectros-Public-Token</code> header: a JWT that your server signs with the key's token secret and that expires at most 15 minutes ahead. <code>tokenSecret</code> in the response describes the format. Browser keys only. It applies to this key alone: any other active key of the app context that does not require tokens still reads the public views without one.
+   */
+  @JsonProperty("tokenMode")
+  public Optional<CreatePublicAppKeyRequestTokenMode> getTokenMode() {
+    return tokenMode;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -80,12 +93,12 @@ public final class CreatePublicAppKeyRequest {
   }
 
   private boolean equalTo(CreatePublicAppKeyRequest other) {
-    return idempotencyKey.equals(other.idempotencyKey) && contextId.equals(other.contextId) && keyClass.equals(other.keyClass);
+    return idempotencyKey.equals(other.idempotencyKey) && contextId.equals(other.contextId) && keyClass.equals(other.keyClass) && tokenMode.equals(other.tokenMode);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.idempotencyKey, this.contextId, this.keyClass);
+    return Objects.hash(this.idempotencyKey, this.contextId, this.keyClass, this.tokenMode);
   }
 
   @java.lang.Override
@@ -107,6 +120,8 @@ public final class CreatePublicAppKeyRequest {
 
     private Optional<CreatePublicAppKeyRequestKeyClass> keyClass = Optional.empty();
 
+    private Optional<CreatePublicAppKeyRequestTokenMode> tokenMode = Optional.empty();
+
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -116,11 +131,12 @@ public final class CreatePublicAppKeyRequest {
       idempotencyKey(other.getIdempotencyKey());
       contextId(other.getContextId());
       keyClass(other.getKeyClass());
+      tokenMode(other.getTokenMode());
       return this;
     }
 
     /**
-     * <p>A value you generate per issue: 1 to 128 of <code>A-Za-z0-9._:-</code>. For at least 30 days, a retry with it returns the original key (and, for a server key, the same server secret).</p>
+     * <p>A value you generate per issue: 1 to 128 of <code>A-Za-z0-9._:-</code>. For at least 30 days, a retry with it returns the original key, with the same server secret for a server key and the same token secret for a key that requires tokens.</p>
      */
     public Builder idempotencyKey(Optional<String> idempotencyKey) {
       this.idempotencyKey = idempotencyKey;
@@ -166,13 +182,30 @@ public final class CreatePublicAppKeyRequest {
       return this;
     }
 
+    /**
+     * <p><code>off</code> (the default) or <code>required</code>. With <code>required</code>, every request with the key must carry a token in the <code>X-Vectros-Public-Token</code> header: a JWT that your server signs with the key's token secret and that expires at most 15 minutes ahead. <code>tokenSecret</code> in the response describes the format. Browser keys only. It applies to this key alone: any other active key of the app context that does not require tokens still reads the public views without one.</p>
+     */
+    @JsonSetter(
+        value = "tokenMode",
+        nulls = Nulls.SKIP
+    )
+    public Builder tokenMode(Optional<CreatePublicAppKeyRequestTokenMode> tokenMode) {
+      this.tokenMode = tokenMode;
+      return this;
+    }
+
+    public Builder tokenMode(CreatePublicAppKeyRequestTokenMode tokenMode) {
+      this.tokenMode = Optional.ofNullable(tokenMode);
+      return this;
+    }
+
     public CreatePublicAppKeyRequest build() {
-      return new CreatePublicAppKeyRequest(idempotencyKey, contextId, keyClass, additionalProperties);
+      return new CreatePublicAppKeyRequest(idempotencyKey, contextId, keyClass, tokenMode, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("keyClass")) {
+      if (key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("keyClass") || key.equalsIgnoreCase("tokenMode")) {
         return;
       }
       this.additionalProperties.put(key, value);

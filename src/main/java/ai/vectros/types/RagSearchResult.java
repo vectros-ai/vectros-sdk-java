@@ -47,17 +47,24 @@ public final class RagSearchResult {
 
   private final Optional<String> typeName;
 
+  private final Optional<String> textSource;
+
+  private final Optional<Double> ocrConfidence;
+
   private final Optional<Map<String, Object>> metadata;
 
   private final Optional<String> createdAt;
+
+  private final Optional<String> indexCoverage;
 
   private final Map<String, Object> additionalProperties;
 
   private RagSearchResult(String documentId, Optional<String> externalId, double score,
       Optional<Double> textScore, Optional<Double> semanticScore, Optional<String> chunkText,
       Optional<String> contextText, Optional<String> snippet, Optional<String> sourceType,
-      Optional<String> typeName, Optional<Map<String, Object>> metadata, Optional<String> createdAt,
-      Map<String, Object> additionalProperties) {
+      Optional<String> typeName, Optional<String> textSource, Optional<Double> ocrConfidence,
+      Optional<Map<String, Object>> metadata, Optional<String> createdAt,
+      Optional<String> indexCoverage, Map<String, Object> additionalProperties) {
     this.documentId = documentId;
     this.externalId = externalId;
     this.score = score;
@@ -68,8 +75,11 @@ public final class RagSearchResult {
     this.snippet = snippet;
     this.sourceType = sourceType;
     this.typeName = typeName;
+    this.textSource = textSource;
+    this.ocrConfidence = ocrConfidence;
     this.metadata = metadata;
     this.createdAt = createdAt;
+    this.indexCoverage = indexCoverage;
     this.additionalProperties = additionalProperties;
   }
 
@@ -82,7 +92,7 @@ public final class RagSearchResult {
   }
 
   /**
-   * @return The externalId you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when its search entry does not hold it yet; updating or reindexing the item adds it.
+   * @return The <code>externalId</code> you supplied for the source item, if any. Null when the item has none.
    */
   @JsonProperty("externalId")
   public Optional<String> getExternalId() {
@@ -114,7 +124,7 @@ public final class RagSearchResult {
   }
 
   /**
-   * @return The specific chunk of text that matched the query — the narrowest snippet, useful for citation.
+   * @return The specific chunk of text that matched the query — the narrowest snippet, useful for citation. It, <code>contextText</code> and <code>snippet</code> can be null when the text of the record or document has changed since it was indexed, until the new text is indexed.
    */
   @JsonProperty("chunkText")
   public Optional<String> getChunkText() {
@@ -154,6 +164,22 @@ public final class RagSearchResult {
   }
 
   /**
+   * @return Where a document's text came from: <code>EXTRACTED</code> (the file's own text), <code>OCR</code> (read from scanned pages or an image) or <code>MIXED</code> (both). Null for a record, for a document that was sent as text, and for a document whose <code>ocr</code> is <code>off</code>.
+   */
+  @JsonProperty("textSource")
+  public Optional<String> getTextSource() {
+    return textSource;
+  }
+
+  /**
+   * @return The mean confidence, from 0 to 1, of the words OCR read in the document. Null for a record, and when OCR read no words.
+   */
+  @JsonProperty("ocrConfidence")
+  public Optional<Double> getOcrConfidence() {
+    return ocrConfidence;
+  }
+
+  /**
    * @return Metadata you supplied on the source document, such as its title, folder id, or custom tags.
    */
   @JsonProperty("metadata")
@@ -169,6 +195,14 @@ public final class RagSearchResult {
     return createdAt;
   }
 
+  /**
+   * @return How much of this item's text search covers. <code>FULL</code>: all the text that was read from the file. A file that yielded no text is also <code>FULL</code>, and so is a PDF whose scanned pages were not read: see the document's <code>ocr</code> and <code>extraction</code>. <code>PARTIAL</code>: not all of it; the rest is not found by search (<code>indexCoverageReason</code> on the document, when present, says why). Values may be added; treat a value you do not know as <code>PARTIAL</code>.
+   */
+  @JsonProperty("indexCoverage")
+  public Optional<String> getIndexCoverage() {
+    return indexCoverage;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -181,12 +215,12 @@ public final class RagSearchResult {
   }
 
   private boolean equalTo(RagSearchResult other) {
-    return documentId.equals(other.documentId) && externalId.equals(other.externalId) && score == other.score && textScore.equals(other.textScore) && semanticScore.equals(other.semanticScore) && chunkText.equals(other.chunkText) && contextText.equals(other.contextText) && snippet.equals(other.snippet) && sourceType.equals(other.sourceType) && typeName.equals(other.typeName) && metadata.equals(other.metadata) && createdAt.equals(other.createdAt);
+    return documentId.equals(other.documentId) && externalId.equals(other.externalId) && score == other.score && textScore.equals(other.textScore) && semanticScore.equals(other.semanticScore) && chunkText.equals(other.chunkText) && contextText.equals(other.contextText) && snippet.equals(other.snippet) && sourceType.equals(other.sourceType) && typeName.equals(other.typeName) && textSource.equals(other.textSource) && ocrConfidence.equals(other.ocrConfidence) && metadata.equals(other.metadata) && createdAt.equals(other.createdAt) && indexCoverage.equals(other.indexCoverage);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.documentId, this.externalId, this.score, this.textScore, this.semanticScore, this.chunkText, this.contextText, this.snippet, this.sourceType, this.typeName, this.metadata, this.createdAt);
+    return Objects.hash(this.documentId, this.externalId, this.score, this.textScore, this.semanticScore, this.chunkText, this.contextText, this.snippet, this.sourceType, this.typeName, this.textSource, this.ocrConfidence, this.metadata, this.createdAt, this.indexCoverage);
   }
 
   @java.lang.Override
@@ -222,7 +256,7 @@ public final class RagSearchResult {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>The externalId you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when its search entry does not hold it yet; updating or reindexing the item adds it.</p>
+     * <p>The <code>externalId</code> you supplied for the source item, if any. Null when the item has none.</p>
      */
     _FinalStage externalId(Optional<String> externalId);
 
@@ -243,7 +277,7 @@ public final class RagSearchResult {
     _FinalStage semanticScore(Double semanticScore);
 
     /**
-     * <p>The specific chunk of text that matched the query — the narrowest snippet, useful for citation.</p>
+     * <p>The specific chunk of text that matched the query — the narrowest snippet, useful for citation. It, <code>contextText</code> and <code>snippet</code> can be null when the text of the record or document has changed since it was indexed, until the new text is indexed.</p>
      */
     _FinalStage chunkText(Optional<String> chunkText);
 
@@ -278,6 +312,20 @@ public final class RagSearchResult {
     _FinalStage typeName(String typeName);
 
     /**
+     * <p>Where a document's text came from: <code>EXTRACTED</code> (the file's own text), <code>OCR</code> (read from scanned pages or an image) or <code>MIXED</code> (both). Null for a record, for a document that was sent as text, and for a document whose <code>ocr</code> is <code>off</code>.</p>
+     */
+    _FinalStage textSource(Optional<String> textSource);
+
+    _FinalStage textSource(String textSource);
+
+    /**
+     * <p>The mean confidence, from 0 to 1, of the words OCR read in the document. Null for a record, and when OCR read no words.</p>
+     */
+    _FinalStage ocrConfidence(Optional<Double> ocrConfidence);
+
+    _FinalStage ocrConfidence(Double ocrConfidence);
+
+    /**
      * <p>Metadata you supplied on the source document, such as its title, folder id, or custom tags.</p>
      */
     _FinalStage metadata(Optional<Map<String, Object>> metadata);
@@ -290,6 +338,13 @@ public final class RagSearchResult {
     _FinalStage createdAt(Optional<String> createdAt);
 
     _FinalStage createdAt(String createdAt);
+
+    /**
+     * <p>How much of this item's text search covers. <code>FULL</code>: all the text that was read from the file. A file that yielded no text is also <code>FULL</code>, and so is a PDF whose scanned pages were not read: see the document's <code>ocr</code> and <code>extraction</code>. <code>PARTIAL</code>: not all of it; the rest is not found by search (<code>indexCoverageReason</code> on the document, when present, says why). Values may be added; treat a value you do not know as <code>PARTIAL</code>.</p>
+     */
+    _FinalStage indexCoverage(Optional<String> indexCoverage);
+
+    _FinalStage indexCoverage(String indexCoverage);
   }
 
   @JsonIgnoreProperties(
@@ -300,9 +355,15 @@ public final class RagSearchResult {
 
     private double score;
 
+    private Optional<String> indexCoverage = Optional.empty();
+
     private Optional<String> createdAt = Optional.empty();
 
     private Optional<Map<String, Object>> metadata = Optional.empty();
+
+    private Optional<Double> ocrConfidence = Optional.empty();
+
+    private Optional<String> textSource = Optional.empty();
 
     private Optional<String> typeName = Optional.empty();
 
@@ -337,8 +398,11 @@ public final class RagSearchResult {
       snippet(other.getSnippet());
       sourceType(other.getSourceType());
       typeName(other.getTypeName());
+      textSource(other.getTextSource());
+      ocrConfidence(other.getOcrConfidence());
       metadata(other.getMetadata());
       createdAt(other.getCreatedAt());
+      indexCoverage(other.getIndexCoverage());
       return this;
     }
 
@@ -361,6 +425,29 @@ public final class RagSearchResult {
     @JsonSetter("score")
     public _FinalStage score(double score) {
       this.score = score;
+      return this;
+    }
+
+    /**
+     * <p>How much of this item's text search covers. <code>FULL</code>: all the text that was read from the file. A file that yielded no text is also <code>FULL</code>, and so is a PDF whose scanned pages were not read: see the document's <code>ocr</code> and <code>extraction</code>. <code>PARTIAL</code>: not all of it; the rest is not found by search (<code>indexCoverageReason</code> on the document, when present, says why). Values may be added; treat a value you do not know as <code>PARTIAL</code>.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage indexCoverage(String indexCoverage) {
+      this.indexCoverage = Optional.ofNullable(indexCoverage);
+      return this;
+    }
+
+    /**
+     * <p>How much of this item's text search covers. <code>FULL</code>: all the text that was read from the file. A file that yielded no text is also <code>FULL</code>, and so is a PDF whose scanned pages were not read: see the document's <code>ocr</code> and <code>extraction</code>. <code>PARTIAL</code>: not all of it; the rest is not found by search (<code>indexCoverageReason</code> on the document, when present, says why). Values may be added; treat a value you do not know as <code>PARTIAL</code>.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "indexCoverage",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage indexCoverage(Optional<String> indexCoverage) {
+      this.indexCoverage = indexCoverage;
       return this;
     }
 
@@ -407,6 +494,52 @@ public final class RagSearchResult {
     )
     public _FinalStage metadata(Optional<Map<String, Object>> metadata) {
       this.metadata = metadata;
+      return this;
+    }
+
+    /**
+     * <p>The mean confidence, from 0 to 1, of the words OCR read in the document. Null for a record, and when OCR read no words.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage ocrConfidence(Double ocrConfidence) {
+      this.ocrConfidence = Optional.ofNullable(ocrConfidence);
+      return this;
+    }
+
+    /**
+     * <p>The mean confidence, from 0 to 1, of the words OCR read in the document. Null for a record, and when OCR read no words.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "ocrConfidence",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage ocrConfidence(Optional<Double> ocrConfidence) {
+      this.ocrConfidence = ocrConfidence;
+      return this;
+    }
+
+    /**
+     * <p>Where a document's text came from: <code>EXTRACTED</code> (the file's own text), <code>OCR</code> (read from scanned pages or an image) or <code>MIXED</code> (both). Null for a record, for a document that was sent as text, and for a document whose <code>ocr</code> is <code>off</code>.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage textSource(String textSource) {
+      this.textSource = Optional.ofNullable(textSource);
+      return this;
+    }
+
+    /**
+     * <p>Where a document's text came from: <code>EXTRACTED</code> (the file's own text), <code>OCR</code> (read from scanned pages or an image) or <code>MIXED</code> (both). Null for a record, for a document that was sent as text, and for a document whose <code>ocr</code> is <code>off</code>.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "textSource",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage textSource(Optional<String> textSource) {
+      this.textSource = textSource;
       return this;
     }
 
@@ -503,7 +636,7 @@ public final class RagSearchResult {
     }
 
     /**
-     * <p>The specific chunk of text that matched the query — the narrowest snippet, useful for citation.</p>
+     * <p>The specific chunk of text that matched the query — the narrowest snippet, useful for citation. It, <code>contextText</code> and <code>snippet</code> can be null when the text of the record or document has changed since it was indexed, until the new text is indexed.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -513,7 +646,7 @@ public final class RagSearchResult {
     }
 
     /**
-     * <p>The specific chunk of text that matched the query — the narrowest snippet, useful for citation.</p>
+     * <p>The specific chunk of text that matched the query — the narrowest snippet, useful for citation. It, <code>contextText</code> and <code>snippet</code> can be null when the text of the record or document has changed since it was indexed, until the new text is indexed.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -572,7 +705,7 @@ public final class RagSearchResult {
     }
 
     /**
-     * <p>The externalId you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when its search entry does not hold it yet; updating or reindexing the item adds it.</p>
+     * <p>The <code>externalId</code> you supplied for the source item, if any. Null when the item has none.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -582,7 +715,7 @@ public final class RagSearchResult {
     }
 
     /**
-     * <p>The externalId you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when its search entry does not hold it yet; updating or reindexing the item adds it.</p>
+     * <p>The <code>externalId</code> you supplied for the source item, if any. Null when the item has none.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -596,12 +729,12 @@ public final class RagSearchResult {
 
     @java.lang.Override
     public RagSearchResult build() {
-      return new RagSearchResult(documentId, externalId, score, textScore, semanticScore, chunkText, contextText, snippet, sourceType, typeName, metadata, createdAt, additionalProperties);
+      return new RagSearchResult(documentId, externalId, score, textScore, semanticScore, chunkText, contextText, snippet, sourceType, typeName, textSource, ocrConfidence, metadata, createdAt, indexCoverage, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("documentId") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("score") || key.equalsIgnoreCase("textScore") || key.equalsIgnoreCase("semanticScore") || key.equalsIgnoreCase("chunkText") || key.equalsIgnoreCase("contextText") || key.equalsIgnoreCase("snippet") || key.equalsIgnoreCase("sourceType") || key.equalsIgnoreCase("typeName") || key.equalsIgnoreCase("metadata") || key.equalsIgnoreCase("createdAt")) {
+      if (key.equalsIgnoreCase("documentId") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("score") || key.equalsIgnoreCase("textScore") || key.equalsIgnoreCase("semanticScore") || key.equalsIgnoreCase("chunkText") || key.equalsIgnoreCase("contextText") || key.equalsIgnoreCase("snippet") || key.equalsIgnoreCase("sourceType") || key.equalsIgnoreCase("typeName") || key.equalsIgnoreCase("textSource") || key.equalsIgnoreCase("ocrConfidence") || key.equalsIgnoreCase("metadata") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("indexCoverage")) {
         return;
       }
       this.additionalProperties.put(key, value);

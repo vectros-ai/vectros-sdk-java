@@ -4,9 +4,12 @@
 
 package ai.vectros.types;
 
+import ai.vectros.core.Nullable;
+import ai.vectros.core.NullableNonemptyFilter;
 import ai.vectros.core.ObjectMappers;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -43,12 +46,16 @@ public final class SearchResultsEvent {
 
   private final boolean hasMore;
 
+  private final Optional<Boolean> incompleteResults;
+
+  private final Optional<List<String>> incompleteReasons;
+
   private final Map<String, Object> additionalProperties;
 
   private SearchResultsEvent(SearchResultsEventEvent event, List<RagSearchResult> results,
       int totalResults, long searchTimeMs, Optional<Boolean> degraded,
-      Optional<List<String>> degradedLegs, boolean hasMore,
-      Map<String, Object> additionalProperties) {
+      Optional<List<String>> degradedLegs, boolean hasMore, Optional<Boolean> incompleteResults,
+      Optional<List<String>> incompleteReasons, Map<String, Object> additionalProperties) {
     this.event = event;
     this.results = results;
     this.totalResults = totalResults;
@@ -56,6 +63,8 @@ public final class SearchResultsEvent {
     this.degraded = degraded;
     this.degradedLegs = degradedLegs;
     this.hasMore = hasMore;
+    this.incompleteResults = incompleteResults;
+    this.incompleteReasons = incompleteReasons;
     this.additionalProperties = additionalProperties;
   }
 
@@ -68,7 +77,7 @@ public final class SearchResultsEvent {
   }
 
   /**
-   * @return The ranked results used to ground the model's answer. An empty array means nothing matched.
+   * @return The ranked results used to ground the model's answer. An empty array means that nothing matched, unless <code>incompleteResults</code> is true.
    */
   @JsonProperty("results")
   public List<RagSearchResult> getResults() {
@@ -76,7 +85,7 @@ public final class SearchResultsEvent {
   }
 
   /**
-   * @return The total number of matches found, which may exceed the number of <code>results</code> returned when a result limit is applied.
+   * @return The approximate number of matches, not a count of every match. It does not say whether there are more results: use <code>hasMore</code>.
    */
   @JsonProperty("totalResults")
   public int getTotalResults() {
@@ -92,7 +101,7 @@ public final class SearchResultsEvent {
   }
 
   /**
-   * @return True when one search backend was unavailable and these results came from the remaining engine only (for example, keyword search degraded to semantic-only during an outage). The grounding context may be less complete in this case.
+   * @return True when one search backend was unavailable and these results came from the remaining engine only (for example, keyword search degraded to semantic-only during an outage). The grounding context may be less complete in this case. Also true for a hybrid search with a text bound in a range filter, which only keyword search can apply. A bound on a date or instant field is not a text bound when you send <code>typeName</code>. With <code>requireComplete</code> that search is a <code>400</code>.
    */
   @JsonProperty("degraded")
   public Optional<Boolean> getDegraded() {
@@ -100,7 +109,7 @@ public final class SearchResultsEvent {
   }
 
   /**
-   * @return Which retrieval legs were unavailable: <code>text</code> (keyword) and/or <code>vector</code> (semantic). Empty when retrieval was not degraded.
+   * @return Which retrieval legs were unavailable or could not apply the filter: <code>text</code> (keyword) and/or <code>vector</code> (semantic). Empty when retrieval was not degraded.
    */
   @JsonProperty("degradedLegs")
   public Optional<List<String>> getDegradedLegs() {
@@ -115,6 +124,46 @@ public final class SearchResultsEvent {
     return hasMore;
   }
 
+  /**
+   * @return True when results you can read may be missing: some possible results could not be checked against your filters and were left out, or you have more memberships than one request reads (<code>incompleteReasons</code> then says <code>memberships_limited</code>). Absent otherwise.
+   */
+  @JsonIgnore
+  public Optional<Boolean> getIncompleteResults() {
+    if (incompleteResults == null) {
+      return Optional.empty();
+    }
+    return incompleteResults;
+  }
+
+  /**
+   * @return Why results may be missing. <code>memberships_limited</code>: you have more memberships than one request reads, so results you can read only through the others are left out.
+   */
+  @JsonIgnore
+  public Optional<List<String>> getIncompleteReasons() {
+    if (incompleteReasons == null) {
+      return Optional.empty();
+    }
+    return incompleteReasons;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("incompleteResults")
+  private Optional<Boolean> _getIncompleteResults() {
+    return incompleteResults;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("incompleteReasons")
+  private Optional<List<String>> _getIncompleteReasons() {
+    return incompleteReasons;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -127,12 +176,12 @@ public final class SearchResultsEvent {
   }
 
   private boolean equalTo(SearchResultsEvent other) {
-    return event.equals(other.event) && results.equals(other.results) && totalResults == other.totalResults && searchTimeMs == other.searchTimeMs && degraded.equals(other.degraded) && degradedLegs.equals(other.degradedLegs) && hasMore == other.hasMore;
+    return event.equals(other.event) && results.equals(other.results) && totalResults == other.totalResults && searchTimeMs == other.searchTimeMs && degraded.equals(other.degraded) && degradedLegs.equals(other.degradedLegs) && hasMore == other.hasMore && incompleteResults.equals(other.incompleteResults) && incompleteReasons.equals(other.incompleteReasons);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.event, this.results, this.totalResults, this.searchTimeMs, this.degraded, this.degradedLegs, this.hasMore);
+    return Objects.hash(this.event, this.results, this.totalResults, this.searchTimeMs, this.degraded, this.degradedLegs, this.hasMore, this.incompleteResults, this.incompleteReasons);
   }
 
   @java.lang.Override
@@ -155,7 +204,7 @@ public final class SearchResultsEvent {
 
   public interface TotalResultsStage {
     /**
-     * <p>The total number of matches found, which may exceed the number of <code>results</code> returned when a result limit is applied.</p>
+     * <p>The approximate number of matches, not a count of every match. It does not say whether there are more results: use <code>hasMore</code>.</p>
      */
     SearchTimeMsStage totalResults(int totalResults);
   }
@@ -182,7 +231,7 @@ public final class SearchResultsEvent {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>The ranked results used to ground the model's answer. An empty array means nothing matched.</p>
+     * <p>The ranked results used to ground the model's answer. An empty array means that nothing matched, unless <code>incompleteResults</code> is true.</p>
      */
     _FinalStage results(List<RagSearchResult> results);
 
@@ -191,18 +240,36 @@ public final class SearchResultsEvent {
     _FinalStage addAllResults(List<RagSearchResult> results);
 
     /**
-     * <p>True when one search backend was unavailable and these results came from the remaining engine only (for example, keyword search degraded to semantic-only during an outage). The grounding context may be less complete in this case.</p>
+     * <p>True when one search backend was unavailable and these results came from the remaining engine only (for example, keyword search degraded to semantic-only during an outage). The grounding context may be less complete in this case. Also true for a hybrid search with a text bound in a range filter, which only keyword search can apply. A bound on a date or instant field is not a text bound when you send <code>typeName</code>. With <code>requireComplete</code> that search is a <code>400</code>.</p>
      */
     _FinalStage degraded(Optional<Boolean> degraded);
 
     _FinalStage degraded(Boolean degraded);
 
     /**
-     * <p>Which retrieval legs were unavailable: <code>text</code> (keyword) and/or <code>vector</code> (semantic). Empty when retrieval was not degraded.</p>
+     * <p>Which retrieval legs were unavailable or could not apply the filter: <code>text</code> (keyword) and/or <code>vector</code> (semantic). Empty when retrieval was not degraded.</p>
      */
     _FinalStage degradedLegs(Optional<List<String>> degradedLegs);
 
     _FinalStage degradedLegs(List<String> degradedLegs);
+
+    /**
+     * <p>True when results you can read may be missing: some possible results could not be checked against your filters and were left out, or you have more memberships than one request reads (<code>incompleteReasons</code> then says <code>memberships_limited</code>). Absent otherwise.</p>
+     */
+    _FinalStage incompleteResults(Optional<Boolean> incompleteResults);
+
+    _FinalStage incompleteResults(Boolean incompleteResults);
+
+    _FinalStage incompleteResults(Nullable<Boolean> incompleteResults);
+
+    /**
+     * <p>Why results may be missing. <code>memberships_limited</code>: you have more memberships than one request reads, so results you can read only through the others are left out.</p>
+     */
+    _FinalStage incompleteReasons(Optional<List<String>> incompleteReasons);
+
+    _FinalStage incompleteReasons(List<String> incompleteReasons);
+
+    _FinalStage incompleteReasons(Nullable<List<String>> incompleteReasons);
   }
 
   @JsonIgnoreProperties(
@@ -216,6 +283,10 @@ public final class SearchResultsEvent {
     private long searchTimeMs;
 
     private boolean hasMore;
+
+    private Optional<List<String>> incompleteReasons = Optional.empty();
+
+    private Optional<Boolean> incompleteResults = Optional.empty();
 
     private Optional<List<String>> degradedLegs = Optional.empty();
 
@@ -237,6 +308,8 @@ public final class SearchResultsEvent {
       degraded(other.getDegraded());
       degradedLegs(other.getDegradedLegs());
       hasMore(other.getHasMore());
+      incompleteResults(other.getIncompleteResults());
+      incompleteReasons(other.getIncompleteReasons());
       return this;
     }
 
@@ -252,7 +325,7 @@ public final class SearchResultsEvent {
     }
 
     /**
-     * <p>The total number of matches found, which may exceed the number of <code>results</code> returned when a result limit is applied.</p>
+     * <p>The approximate number of matches, not a count of every match. It does not say whether there are more results: use <code>hasMore</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -285,7 +358,89 @@ public final class SearchResultsEvent {
     }
 
     /**
-     * <p>Which retrieval legs were unavailable: <code>text</code> (keyword) and/or <code>vector</code> (semantic). Empty when retrieval was not degraded.</p>
+     * <p>Why results may be missing. <code>memberships_limited</code>: you have more memberships than one request reads, so results you can read only through the others are left out.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage incompleteReasons(Nullable<List<String>> incompleteReasons) {
+      if (incompleteReasons.isNull()) {
+        this.incompleteReasons = null;
+      }
+      else if (incompleteReasons.isEmpty()) {
+        this.incompleteReasons = Optional.empty();
+      }
+      else {
+        this.incompleteReasons = Optional.of(incompleteReasons.get());
+      }
+      return this;
+    }
+
+    /**
+     * <p>Why results may be missing. <code>memberships_limited</code>: you have more memberships than one request reads, so results you can read only through the others are left out.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage incompleteReasons(List<String> incompleteReasons) {
+      this.incompleteReasons = Optional.ofNullable(incompleteReasons);
+      return this;
+    }
+
+    /**
+     * <p>Why results may be missing. <code>memberships_limited</code>: you have more memberships than one request reads, so results you can read only through the others are left out.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "incompleteReasons",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage incompleteReasons(Optional<List<String>> incompleteReasons) {
+      this.incompleteReasons = incompleteReasons;
+      return this;
+    }
+
+    /**
+     * <p>True when results you can read may be missing: some possible results could not be checked against your filters and were left out, or you have more memberships than one request reads (<code>incompleteReasons</code> then says <code>memberships_limited</code>). Absent otherwise.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage incompleteResults(Nullable<Boolean> incompleteResults) {
+      if (incompleteResults.isNull()) {
+        this.incompleteResults = null;
+      }
+      else if (incompleteResults.isEmpty()) {
+        this.incompleteResults = Optional.empty();
+      }
+      else {
+        this.incompleteResults = Optional.of(incompleteResults.get());
+      }
+      return this;
+    }
+
+    /**
+     * <p>True when results you can read may be missing: some possible results could not be checked against your filters and were left out, or you have more memberships than one request reads (<code>incompleteReasons</code> then says <code>memberships_limited</code>). Absent otherwise.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage incompleteResults(Boolean incompleteResults) {
+      this.incompleteResults = Optional.ofNullable(incompleteResults);
+      return this;
+    }
+
+    /**
+     * <p>True when results you can read may be missing: some possible results could not be checked against your filters and were left out, or you have more memberships than one request reads (<code>incompleteReasons</code> then says <code>memberships_limited</code>). Absent otherwise.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "incompleteResults",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage incompleteResults(Optional<Boolean> incompleteResults) {
+      this.incompleteResults = incompleteResults;
+      return this;
+    }
+
+    /**
+     * <p>Which retrieval legs were unavailable or could not apply the filter: <code>text</code> (keyword) and/or <code>vector</code> (semantic). Empty when retrieval was not degraded.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -295,7 +450,7 @@ public final class SearchResultsEvent {
     }
 
     /**
-     * <p>Which retrieval legs were unavailable: <code>text</code> (keyword) and/or <code>vector</code> (semantic). Empty when retrieval was not degraded.</p>
+     * <p>Which retrieval legs were unavailable or could not apply the filter: <code>text</code> (keyword) and/or <code>vector</code> (semantic). Empty when retrieval was not degraded.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -308,7 +463,7 @@ public final class SearchResultsEvent {
     }
 
     /**
-     * <p>True when one search backend was unavailable and these results came from the remaining engine only (for example, keyword search degraded to semantic-only during an outage). The grounding context may be less complete in this case.</p>
+     * <p>True when one search backend was unavailable and these results came from the remaining engine only (for example, keyword search degraded to semantic-only during an outage). The grounding context may be less complete in this case. Also true for a hybrid search with a text bound in a range filter, which only keyword search can apply. A bound on a date or instant field is not a text bound when you send <code>typeName</code>. With <code>requireComplete</code> that search is a <code>400</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -318,7 +473,7 @@ public final class SearchResultsEvent {
     }
 
     /**
-     * <p>True when one search backend was unavailable and these results came from the remaining engine only (for example, keyword search degraded to semantic-only during an outage). The grounding context may be less complete in this case.</p>
+     * <p>True when one search backend was unavailable and these results came from the remaining engine only (for example, keyword search degraded to semantic-only during an outage). The grounding context may be less complete in this case. Also true for a hybrid search with a text bound in a range filter, which only keyword search can apply. A bound on a date or instant field is not a text bound when you send <code>typeName</code>. With <code>requireComplete</code> that search is a <code>400</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -331,7 +486,7 @@ public final class SearchResultsEvent {
     }
 
     /**
-     * <p>The ranked results used to ground the model's answer. An empty array means nothing matched.</p>
+     * <p>The ranked results used to ground the model's answer. An empty array means that nothing matched, unless <code>incompleteResults</code> is true.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -343,7 +498,7 @@ public final class SearchResultsEvent {
     }
 
     /**
-     * <p>The ranked results used to ground the model's answer. An empty array means nothing matched.</p>
+     * <p>The ranked results used to ground the model's answer. An empty array means that nothing matched, unless <code>incompleteResults</code> is true.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -353,7 +508,7 @@ public final class SearchResultsEvent {
     }
 
     /**
-     * <p>The ranked results used to ground the model's answer. An empty array means nothing matched.</p>
+     * <p>The ranked results used to ground the model's answer. An empty array means that nothing matched, unless <code>incompleteResults</code> is true.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -370,12 +525,12 @@ public final class SearchResultsEvent {
 
     @java.lang.Override
     public SearchResultsEvent build() {
-      return new SearchResultsEvent(event, results, totalResults, searchTimeMs, degraded, degradedLegs, hasMore, additionalProperties);
+      return new SearchResultsEvent(event, results, totalResults, searchTimeMs, degraded, degradedLegs, hasMore, incompleteResults, incompleteReasons, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("event") || key.equalsIgnoreCase("results") || key.equalsIgnoreCase("totalResults") || key.equalsIgnoreCase("searchTimeMs") || key.equalsIgnoreCase("degraded") || key.equalsIgnoreCase("degradedLegs") || key.equalsIgnoreCase("hasMore")) {
+      if (key.equalsIgnoreCase("event") || key.equalsIgnoreCase("results") || key.equalsIgnoreCase("totalResults") || key.equalsIgnoreCase("searchTimeMs") || key.equalsIgnoreCase("degraded") || key.equalsIgnoreCase("degradedLegs") || key.equalsIgnoreCase("hasMore") || key.equalsIgnoreCase("incompleteResults") || key.equalsIgnoreCase("incompleteReasons")) {
         return;
       }
       this.additionalProperties.put(key, value);

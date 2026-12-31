@@ -74,9 +74,21 @@ public final class CreditBreakdown {
 
   private final Optional<Long> geocodeStoredMilli;
 
+  private final Optional<Long> ocr;
+
+  private final Optional<Long> ocrMilli;
+
   private final Optional<Long> dataExport;
 
   private final Optional<Long> dataExportMilli;
+
+  private final Optional<Long> agentRuns;
+
+  private final Optional<Long> agentRunsMilli;
+
+  private final Optional<Long> codeSandbox;
+
+  private final Optional<Long> codeSandboxMilli;
 
   private final Optional<Long> readAccessLog;
 
@@ -106,6 +118,18 @@ public final class CreditBreakdown {
 
   private final Optional<Long> schemaBackfillMilli;
 
+  private final Optional<Long> inferenceFees;
+
+  private final Optional<Long> inferenceFeesMilli;
+
+  private final Optional<Long> principalBurst;
+
+  private final Optional<Long> principalBurstMilli;
+
+  private final Optional<Long> principalUsage;
+
+  private final Optional<Long> principalUsageMilli;
+
   private final Map<String, Object> additionalProperties;
 
   private CreditBreakdown(Optional<Long> searchQueries, Optional<Long> searchQueriesMilli,
@@ -117,14 +141,19 @@ public final class CreditBreakdown {
       Optional<Long> scriptExecutionMilli, Optional<Long> publicAccess,
       Optional<Long> publicAccessMilli, Optional<Long> publicSearch,
       Optional<Long> publicSearchMilli, Optional<Long> geocodeStored,
-      Optional<Long> geocodeStoredMilli, Optional<Long> dataExport, Optional<Long> dataExportMilli,
+      Optional<Long> geocodeStoredMilli, Optional<Long> ocr, Optional<Long> ocrMilli,
+      Optional<Long> dataExport, Optional<Long> dataExportMilli, Optional<Long> agentRuns,
+      Optional<Long> agentRunsMilli, Optional<Long> codeSandbox, Optional<Long> codeSandboxMilli,
       Optional<Long> readAccessLog, Optional<Long> readAccessLogMilli,
       Optional<Long> setupOperations, Optional<Long> setupOperationsMilli,
       Optional<Long> tokenMints, Optional<Long> tokenMintsMilli, Optional<Long> webhookAttempts,
       Optional<Long> webhookAttemptsMilli, Optional<Long> publicSearchReindex,
       Optional<Long> publicSearchReindexMilli, Optional<Long> recoveryCopies,
       Optional<Long> recoveryCopiesMilli, Optional<Long> schemaBackfill,
-      Optional<Long> schemaBackfillMilli, Map<String, Object> additionalProperties) {
+      Optional<Long> schemaBackfillMilli, Optional<Long> inferenceFees,
+      Optional<Long> inferenceFeesMilli, Optional<Long> principalBurst,
+      Optional<Long> principalBurstMilli, Optional<Long> principalUsage,
+      Optional<Long> principalUsageMilli, Map<String, Object> additionalProperties) {
     this.searchQueries = searchQueries;
     this.searchQueriesMilli = searchQueriesMilli;
     this.searchIngest = searchIngest;
@@ -149,8 +178,14 @@ public final class CreditBreakdown {
     this.publicSearchMilli = publicSearchMilli;
     this.geocodeStored = geocodeStored;
     this.geocodeStoredMilli = geocodeStoredMilli;
+    this.ocr = ocr;
+    this.ocrMilli = ocrMilli;
     this.dataExport = dataExport;
     this.dataExportMilli = dataExportMilli;
+    this.agentRuns = agentRuns;
+    this.agentRunsMilli = agentRunsMilli;
+    this.codeSandbox = codeSandbox;
+    this.codeSandboxMilli = codeSandboxMilli;
     this.readAccessLog = readAccessLog;
     this.readAccessLogMilli = readAccessLogMilli;
     this.setupOperations = setupOperations;
@@ -165,6 +200,12 @@ public final class CreditBreakdown {
     this.recoveryCopiesMilli = recoveryCopiesMilli;
     this.schemaBackfill = schemaBackfill;
     this.schemaBackfillMilli = schemaBackfillMilli;
+    this.inferenceFees = inferenceFees;
+    this.inferenceFeesMilli = inferenceFeesMilli;
+    this.principalBurst = principalBurst;
+    this.principalBurstMilli = principalBurstMilli;
+    this.principalUsage = principalUsage;
+    this.principalUsageMilli = principalUsageMilli;
     this.additionalProperties = additionalProperties;
   }
 
@@ -217,7 +258,7 @@ public final class CreditBreakdown {
   }
 
   /**
-   * @return Credits consumed by record writes and deletes
+   * @return Credits consumed by record writes and deletes, and by <code>vectros.records.check</code> in scripts
    */
   @JsonProperty("records")
   public Optional<Long> getRecords() {
@@ -233,7 +274,7 @@ public final class CreditBreakdown {
   }
 
   /**
-   * @return Credits consumed by identity (user and entity) writes
+   * @return Credits consumed by identity (user and entity) writes and deletes
    */
   @JsonProperty("identity")
   public Optional<Long> getIdentity() {
@@ -297,7 +338,7 @@ public final class CreditBreakdown {
   }
 
   /**
-   * @return Credits consumed by script executions (trigger rules, synchronous <code>POST /v1/scripts/execute</code> calls and agent script tools): the per-execution fee, plus execution time beyond the allowance your billable operations earned. See the <code>execution</code> section for the figures behind this charge.
+   * @return Credits consumed by script executions (trigger rules, synchronous <code>POST /v1/scripts/execute</code> calls, agent script tools and migrations): the per-execution fee, plus execution time beyond the allowance your billable operations earned. See the <code>execution</code> section for the figures behind this charge.
    */
   @JsonProperty("scriptExecution")
   public Optional<Long> getScriptExecution() {
@@ -361,7 +402,23 @@ public final class CreditBreakdown {
   }
 
   /**
-   * @return Credits consumed by data exports: 20 credits per GB of completed export (row bytes uncompressed plus file bytes; each file counted as at least 4 KB, and the text of each document created from text, and each record or document whose payload is stored outside the table, as at least 8,000 bytes). Downloading an export is charged separately on <code>dataOut</code>.
+   * @return Credits consumed by reading pages with OCR (see the <code>ocr</code> section).
+   */
+  @JsonProperty("ocr")
+  public Optional<Long> getOcr() {
+    return ocr;
+  }
+
+  /**
+   * @return ocr in milli-credit precision (exact)
+   */
+  @JsonProperty("ocrMilli")
+  public Optional<Long> getOcrMilli() {
+    return ocrMilli;
+  }
+
+  /**
+   * @return Credits consumed by data exports: 20 credits per GB of completed export (row bytes uncompressed plus file bytes; each file counted as at least 4 KB, and the text of each document created from text, and each record or document whose payload is in secondary storage, as at least 8,000 bytes). Downloading an export is charged separately on <code>dataOut</code>.
    */
   @JsonProperty("dataExport")
   public Optional<Long> getDataExport() {
@@ -374,6 +431,38 @@ public final class CreditBreakdown {
   @JsonProperty("dataExportMilli")
   public Optional<Long> getDataExportMilli() {
     return dataExportMilli;
+  }
+
+  /**
+   * @return Credits consumed by agent runs: the fee per run, run time, and fees for web tools. The data calls and script tools of a run are on the lines for those operations, and its code sandbox is on <code>codeSandbox</code>.
+   */
+  @JsonProperty("agentRuns")
+  public Optional<Long> getAgentRuns() {
+    return agentRuns;
+  }
+
+  /**
+   * @return agentRuns in milli-credit precision (exact)
+   */
+  @JsonProperty("agentRunsMilli")
+  public Optional<Long> getAgentRunsMilli() {
+    return agentRunsMilli;
+  }
+
+  /**
+   * @return Credits consumed by the code sandboxes of agent runs.
+   */
+  @JsonProperty("codeSandbox")
+  public Optional<Long> getCodeSandbox() {
+    return codeSandbox;
+  }
+
+  /**
+   * @return codeSandbox in milli-credit precision (exact)
+   */
+  @JsonProperty("codeSandboxMilli")
+  public Optional<Long> getCodeSandboxMilli() {
+    return codeSandboxMilli;
   }
 
   /**
@@ -393,7 +482,7 @@ public final class CreditBreakdown {
   }
 
   /**
-   * @return Credits consumed by setup operations: 40 milli-credits for each API call that creates or changes a folder, schema, role, scoped or publishable key, sign-in issuer, app context, access profile, trigger rule, agent, script, namespace or hosted MCP connector, or deletes a folder, schema, role, script, namespace or hosted MCP connector, and for each schema backfill (a dry run included) or public view republish that starts. A repeated call that changes nothing is not charged, except a new script version or a new agent version, which is charged each time.
+   * @return Credits consumed by setup operations: 40 milli-credits for each API call that creates or changes a folder, schema, role, scoped or publishable key, sign-in issuer, app context, access profile, trigger rule, agent, script, namespace or hosted MCP connector, or deletes a folder, schema, role, script, namespace or hosted MCP connector, and for each schema backfill or migration (a dry run included) or public view republish that starts. A repeated call that changes nothing is not charged, except a new script version or a new agent version, which is charged each time. Each accepted request to start a failed trigger run again also counts here, at 60 milli-credits.
    */
   @JsonProperty("setupOperations")
   public Optional<Long> getSetupOperations() {
@@ -473,7 +562,7 @@ public final class CreditBreakdown {
   }
 
   /**
-   * @return Credits consumed by schema backfills (<code>POST /v1/schemas/{id}/backfill</code>): each record a backfill changed, charged once.
+   * @return Credits consumed by schema backfills and their dry runs (<code>POST /v1/schemas/{id}/backfill</code>): the records checked, and each record a backfill changed, charged once.
    */
   @JsonProperty("schemaBackfill")
   public Optional<Long> getSchemaBackfill() {
@@ -488,6 +577,54 @@ public final class CreditBreakdown {
     return schemaBackfillMilli;
   }
 
+  /**
+   * @return Credits consumed by the platform fee of chat, RAG and document-ask calls. Model tokens are charged separately and are not in this value.
+   */
+  @JsonProperty("inferenceFees")
+  public Optional<Long> getInferenceFees() {
+    return inferenceFees;
+  }
+
+  /**
+   * @return inferenceFees in milli-credit precision (exact)
+   */
+  @JsonProperty("inferenceFeesMilli")
+  public Optional<Long> getInferenceFeesMilli() {
+    return inferenceFeesMilli;
+  }
+
+  /**
+   * @return Credits consumed by the opt-in per-principal burst limit (<code>principalBurstLimit</code> on an app context): 1 credit for every 2,500 requests it counts, totalled for each context each month. Charged weekly.
+   */
+  @JsonProperty("principalBurst")
+  public Optional<Long> getPrincipalBurst() {
+    return principalBurst;
+  }
+
+  /**
+   * @return principalBurst in milli-credit precision (exact)
+   */
+  @JsonProperty("principalBurstMilli")
+  public Optional<Long> getPrincipalBurstMilli() {
+    return principalBurstMilli;
+  }
+
+  /**
+   * @return Credits consumed by the opt-in per-principal usage tracking (<code>meteringAxis</code> on an app context): 1 credit for every 5,000 writes and deletes it counts, totalled for each context each month. Charged weekly.
+   */
+  @JsonProperty("principalUsage")
+  public Optional<Long> getPrincipalUsage() {
+    return principalUsage;
+  }
+
+  /**
+   * @return principalUsage in milli-credit precision (exact)
+   */
+  @JsonProperty("principalUsageMilli")
+  public Optional<Long> getPrincipalUsageMilli() {
+    return principalUsageMilli;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -500,12 +637,12 @@ public final class CreditBreakdown {
   }
 
   private boolean equalTo(CreditBreakdown other) {
-    return searchQueries.equals(other.searchQueries) && searchQueriesMilli.equals(other.searchQueriesMilli) && searchIngest.equals(other.searchIngest) && searchIngestMilli.equals(other.searchIngestMilli) && documents.equals(other.documents) && documentsMilli.equals(other.documentsMilli) && records.equals(other.records) && recordsMilli.equals(other.recordsMilli) && identity.equals(other.identity) && identityMilli.equals(other.identityMilli) && storageEstimate.equals(other.storageEstimate) && storageEstimateMilli.equals(other.storageEstimateMilli) && reads.equals(other.reads) && readsMilli.equals(other.readsMilli) && dataOut.equals(other.dataOut) && dataOutMilli.equals(other.dataOutMilli) && scriptExecution.equals(other.scriptExecution) && scriptExecutionMilli.equals(other.scriptExecutionMilli) && publicAccess.equals(other.publicAccess) && publicAccessMilli.equals(other.publicAccessMilli) && publicSearch.equals(other.publicSearch) && publicSearchMilli.equals(other.publicSearchMilli) && geocodeStored.equals(other.geocodeStored) && geocodeStoredMilli.equals(other.geocodeStoredMilli) && dataExport.equals(other.dataExport) && dataExportMilli.equals(other.dataExportMilli) && readAccessLog.equals(other.readAccessLog) && readAccessLogMilli.equals(other.readAccessLogMilli) && setupOperations.equals(other.setupOperations) && setupOperationsMilli.equals(other.setupOperationsMilli) && tokenMints.equals(other.tokenMints) && tokenMintsMilli.equals(other.tokenMintsMilli) && webhookAttempts.equals(other.webhookAttempts) && webhookAttemptsMilli.equals(other.webhookAttemptsMilli) && publicSearchReindex.equals(other.publicSearchReindex) && publicSearchReindexMilli.equals(other.publicSearchReindexMilli) && recoveryCopies.equals(other.recoveryCopies) && recoveryCopiesMilli.equals(other.recoveryCopiesMilli) && schemaBackfill.equals(other.schemaBackfill) && schemaBackfillMilli.equals(other.schemaBackfillMilli);
+    return searchQueries.equals(other.searchQueries) && searchQueriesMilli.equals(other.searchQueriesMilli) && searchIngest.equals(other.searchIngest) && searchIngestMilli.equals(other.searchIngestMilli) && documents.equals(other.documents) && documentsMilli.equals(other.documentsMilli) && records.equals(other.records) && recordsMilli.equals(other.recordsMilli) && identity.equals(other.identity) && identityMilli.equals(other.identityMilli) && storageEstimate.equals(other.storageEstimate) && storageEstimateMilli.equals(other.storageEstimateMilli) && reads.equals(other.reads) && readsMilli.equals(other.readsMilli) && dataOut.equals(other.dataOut) && dataOutMilli.equals(other.dataOutMilli) && scriptExecution.equals(other.scriptExecution) && scriptExecutionMilli.equals(other.scriptExecutionMilli) && publicAccess.equals(other.publicAccess) && publicAccessMilli.equals(other.publicAccessMilli) && publicSearch.equals(other.publicSearch) && publicSearchMilli.equals(other.publicSearchMilli) && geocodeStored.equals(other.geocodeStored) && geocodeStoredMilli.equals(other.geocodeStoredMilli) && ocr.equals(other.ocr) && ocrMilli.equals(other.ocrMilli) && dataExport.equals(other.dataExport) && dataExportMilli.equals(other.dataExportMilli) && agentRuns.equals(other.agentRuns) && agentRunsMilli.equals(other.agentRunsMilli) && codeSandbox.equals(other.codeSandbox) && codeSandboxMilli.equals(other.codeSandboxMilli) && readAccessLog.equals(other.readAccessLog) && readAccessLogMilli.equals(other.readAccessLogMilli) && setupOperations.equals(other.setupOperations) && setupOperationsMilli.equals(other.setupOperationsMilli) && tokenMints.equals(other.tokenMints) && tokenMintsMilli.equals(other.tokenMintsMilli) && webhookAttempts.equals(other.webhookAttempts) && webhookAttemptsMilli.equals(other.webhookAttemptsMilli) && publicSearchReindex.equals(other.publicSearchReindex) && publicSearchReindexMilli.equals(other.publicSearchReindexMilli) && recoveryCopies.equals(other.recoveryCopies) && recoveryCopiesMilli.equals(other.recoveryCopiesMilli) && schemaBackfill.equals(other.schemaBackfill) && schemaBackfillMilli.equals(other.schemaBackfillMilli) && inferenceFees.equals(other.inferenceFees) && inferenceFeesMilli.equals(other.inferenceFeesMilli) && principalBurst.equals(other.principalBurst) && principalBurstMilli.equals(other.principalBurstMilli) && principalUsage.equals(other.principalUsage) && principalUsageMilli.equals(other.principalUsageMilli);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.searchQueries, this.searchQueriesMilli, this.searchIngest, this.searchIngestMilli, this.documents, this.documentsMilli, this.records, this.recordsMilli, this.identity, this.identityMilli, this.storageEstimate, this.storageEstimateMilli, this.reads, this.readsMilli, this.dataOut, this.dataOutMilli, this.scriptExecution, this.scriptExecutionMilli, this.publicAccess, this.publicAccessMilli, this.publicSearch, this.publicSearchMilli, this.geocodeStored, this.geocodeStoredMilli, this.dataExport, this.dataExportMilli, this.readAccessLog, this.readAccessLogMilli, this.setupOperations, this.setupOperationsMilli, this.tokenMints, this.tokenMintsMilli, this.webhookAttempts, this.webhookAttemptsMilli, this.publicSearchReindex, this.publicSearchReindexMilli, this.recoveryCopies, this.recoveryCopiesMilli, this.schemaBackfill, this.schemaBackfillMilli);
+    return Objects.hash(this.searchQueries, this.searchQueriesMilli, this.searchIngest, this.searchIngestMilli, this.documents, this.documentsMilli, this.records, this.recordsMilli, this.identity, this.identityMilli, this.storageEstimate, this.storageEstimateMilli, this.reads, this.readsMilli, this.dataOut, this.dataOutMilli, this.scriptExecution, this.scriptExecutionMilli, this.publicAccess, this.publicAccessMilli, this.publicSearch, this.publicSearchMilli, this.geocodeStored, this.geocodeStoredMilli, this.ocr, this.ocrMilli, this.dataExport, this.dataExportMilli, this.agentRuns, this.agentRunsMilli, this.codeSandbox, this.codeSandboxMilli, this.readAccessLog, this.readAccessLogMilli, this.setupOperations, this.setupOperationsMilli, this.tokenMints, this.tokenMintsMilli, this.webhookAttempts, this.webhookAttemptsMilli, this.publicSearchReindex, this.publicSearchReindexMilli, this.recoveryCopies, this.recoveryCopiesMilli, this.schemaBackfill, this.schemaBackfillMilli, this.inferenceFees, this.inferenceFeesMilli, this.principalBurst, this.principalBurstMilli, this.principalUsage, this.principalUsageMilli);
   }
 
   @java.lang.Override
@@ -569,9 +706,21 @@ public final class CreditBreakdown {
 
     private Optional<Long> geocodeStoredMilli = Optional.empty();
 
+    private Optional<Long> ocr = Optional.empty();
+
+    private Optional<Long> ocrMilli = Optional.empty();
+
     private Optional<Long> dataExport = Optional.empty();
 
     private Optional<Long> dataExportMilli = Optional.empty();
+
+    private Optional<Long> agentRuns = Optional.empty();
+
+    private Optional<Long> agentRunsMilli = Optional.empty();
+
+    private Optional<Long> codeSandbox = Optional.empty();
+
+    private Optional<Long> codeSandboxMilli = Optional.empty();
 
     private Optional<Long> readAccessLog = Optional.empty();
 
@@ -600,6 +749,18 @@ public final class CreditBreakdown {
     private Optional<Long> schemaBackfill = Optional.empty();
 
     private Optional<Long> schemaBackfillMilli = Optional.empty();
+
+    private Optional<Long> inferenceFees = Optional.empty();
+
+    private Optional<Long> inferenceFeesMilli = Optional.empty();
+
+    private Optional<Long> principalBurst = Optional.empty();
+
+    private Optional<Long> principalBurstMilli = Optional.empty();
+
+    private Optional<Long> principalUsage = Optional.empty();
+
+    private Optional<Long> principalUsageMilli = Optional.empty();
 
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -631,8 +792,14 @@ public final class CreditBreakdown {
       publicSearchMilli(other.getPublicSearchMilli());
       geocodeStored(other.getGeocodeStored());
       geocodeStoredMilli(other.getGeocodeStoredMilli());
+      ocr(other.getOcr());
+      ocrMilli(other.getOcrMilli());
       dataExport(other.getDataExport());
       dataExportMilli(other.getDataExportMilli());
+      agentRuns(other.getAgentRuns());
+      agentRunsMilli(other.getAgentRunsMilli());
+      codeSandbox(other.getCodeSandbox());
+      codeSandboxMilli(other.getCodeSandboxMilli());
       readAccessLog(other.getReadAccessLog());
       readAccessLogMilli(other.getReadAccessLogMilli());
       setupOperations(other.getSetupOperations());
@@ -647,6 +814,12 @@ public final class CreditBreakdown {
       recoveryCopiesMilli(other.getRecoveryCopiesMilli());
       schemaBackfill(other.getSchemaBackfill());
       schemaBackfillMilli(other.getSchemaBackfillMilli());
+      inferenceFees(other.getInferenceFees());
+      inferenceFeesMilli(other.getInferenceFeesMilli());
+      principalBurst(other.getPrincipalBurst());
+      principalBurstMilli(other.getPrincipalBurstMilli());
+      principalUsage(other.getPrincipalUsage());
+      principalUsageMilli(other.getPrincipalUsageMilli());
       return this;
     }
 
@@ -753,7 +926,7 @@ public final class CreditBreakdown {
     }
 
     /**
-     * <p>Credits consumed by record writes and deletes</p>
+     * <p>Credits consumed by record writes and deletes, and by <code>vectros.records.check</code> in scripts</p>
      */
     @JsonSetter(
         value = "records",
@@ -787,7 +960,7 @@ public final class CreditBreakdown {
     }
 
     /**
-     * <p>Credits consumed by identity (user and entity) writes</p>
+     * <p>Credits consumed by identity (user and entity) writes and deletes</p>
      */
     @JsonSetter(
         value = "identity",
@@ -923,7 +1096,7 @@ public final class CreditBreakdown {
     }
 
     /**
-     * <p>Credits consumed by script executions (trigger rules, synchronous <code>POST /v1/scripts/execute</code> calls and agent script tools): the per-execution fee, plus execution time beyond the allowance your billable operations earned. See the <code>execution</code> section for the figures behind this charge.</p>
+     * <p>Credits consumed by script executions (trigger rules, synchronous <code>POST /v1/scripts/execute</code> calls, agent script tools and migrations): the per-execution fee, plus execution time beyond the allowance your billable operations earned. See the <code>execution</code> section for the figures behind this charge.</p>
      */
     @JsonSetter(
         value = "scriptExecution",
@@ -1059,7 +1232,41 @@ public final class CreditBreakdown {
     }
 
     /**
-     * <p>Credits consumed by data exports: 20 credits per GB of completed export (row bytes uncompressed plus file bytes; each file counted as at least 4 KB, and the text of each document created from text, and each record or document whose payload is stored outside the table, as at least 8,000 bytes). Downloading an export is charged separately on <code>dataOut</code>.</p>
+     * <p>Credits consumed by reading pages with OCR (see the <code>ocr</code> section).</p>
+     */
+    @JsonSetter(
+        value = "ocr",
+        nulls = Nulls.SKIP
+    )
+    public Builder ocr(Optional<Long> ocr) {
+      this.ocr = ocr;
+      return this;
+    }
+
+    public Builder ocr(Long ocr) {
+      this.ocr = Optional.ofNullable(ocr);
+      return this;
+    }
+
+    /**
+     * <p>ocr in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "ocrMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder ocrMilli(Optional<Long> ocrMilli) {
+      this.ocrMilli = ocrMilli;
+      return this;
+    }
+
+    public Builder ocrMilli(Long ocrMilli) {
+      this.ocrMilli = Optional.ofNullable(ocrMilli);
+      return this;
+    }
+
+    /**
+     * <p>Credits consumed by data exports: 20 credits per GB of completed export (row bytes uncompressed plus file bytes; each file counted as at least 4 KB, and the text of each document created from text, and each record or document whose payload is in secondary storage, as at least 8,000 bytes). Downloading an export is charged separately on <code>dataOut</code>.</p>
      */
     @JsonSetter(
         value = "dataExport",
@@ -1089,6 +1296,74 @@ public final class CreditBreakdown {
 
     public Builder dataExportMilli(Long dataExportMilli) {
       this.dataExportMilli = Optional.ofNullable(dataExportMilli);
+      return this;
+    }
+
+    /**
+     * <p>Credits consumed by agent runs: the fee per run, run time, and fees for web tools. The data calls and script tools of a run are on the lines for those operations, and its code sandbox is on <code>codeSandbox</code>.</p>
+     */
+    @JsonSetter(
+        value = "agentRuns",
+        nulls = Nulls.SKIP
+    )
+    public Builder agentRuns(Optional<Long> agentRuns) {
+      this.agentRuns = agentRuns;
+      return this;
+    }
+
+    public Builder agentRuns(Long agentRuns) {
+      this.agentRuns = Optional.ofNullable(agentRuns);
+      return this;
+    }
+
+    /**
+     * <p>agentRuns in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "agentRunsMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder agentRunsMilli(Optional<Long> agentRunsMilli) {
+      this.agentRunsMilli = agentRunsMilli;
+      return this;
+    }
+
+    public Builder agentRunsMilli(Long agentRunsMilli) {
+      this.agentRunsMilli = Optional.ofNullable(agentRunsMilli);
+      return this;
+    }
+
+    /**
+     * <p>Credits consumed by the code sandboxes of agent runs.</p>
+     */
+    @JsonSetter(
+        value = "codeSandbox",
+        nulls = Nulls.SKIP
+    )
+    public Builder codeSandbox(Optional<Long> codeSandbox) {
+      this.codeSandbox = codeSandbox;
+      return this;
+    }
+
+    public Builder codeSandbox(Long codeSandbox) {
+      this.codeSandbox = Optional.ofNullable(codeSandbox);
+      return this;
+    }
+
+    /**
+     * <p>codeSandbox in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "codeSandboxMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder codeSandboxMilli(Optional<Long> codeSandboxMilli) {
+      this.codeSandboxMilli = codeSandboxMilli;
+      return this;
+    }
+
+    public Builder codeSandboxMilli(Long codeSandboxMilli) {
+      this.codeSandboxMilli = Optional.ofNullable(codeSandboxMilli);
       return this;
     }
 
@@ -1127,7 +1402,7 @@ public final class CreditBreakdown {
     }
 
     /**
-     * <p>Credits consumed by setup operations: 40 milli-credits for each API call that creates or changes a folder, schema, role, scoped or publishable key, sign-in issuer, app context, access profile, trigger rule, agent, script, namespace or hosted MCP connector, or deletes a folder, schema, role, script, namespace or hosted MCP connector, and for each schema backfill (a dry run included) or public view republish that starts. A repeated call that changes nothing is not charged, except a new script version or a new agent version, which is charged each time.</p>
+     * <p>Credits consumed by setup operations: 40 milli-credits for each API call that creates or changes a folder, schema, role, scoped or publishable key, sign-in issuer, app context, access profile, trigger rule, agent, script, namespace or hosted MCP connector, or deletes a folder, schema, role, script, namespace or hosted MCP connector, and for each schema backfill or migration (a dry run included) or public view republish that starts. A repeated call that changes nothing is not charged, except a new script version or a new agent version, which is charged each time. Each accepted request to start a failed trigger run again also counts here, at 60 milli-credits.</p>
      */
     @JsonSetter(
         value = "setupOperations",
@@ -1297,7 +1572,7 @@ public final class CreditBreakdown {
     }
 
     /**
-     * <p>Credits consumed by schema backfills (<code>POST /v1/schemas/{id}/backfill</code>): each record a backfill changed, charged once.</p>
+     * <p>Credits consumed by schema backfills and their dry runs (<code>POST /v1/schemas/{id}/backfill</code>): the records checked, and each record a backfill changed, charged once.</p>
      */
     @JsonSetter(
         value = "schemaBackfill",
@@ -1330,13 +1605,115 @@ public final class CreditBreakdown {
       return this;
     }
 
+    /**
+     * <p>Credits consumed by the platform fee of chat, RAG and document-ask calls. Model tokens are charged separately and are not in this value.</p>
+     */
+    @JsonSetter(
+        value = "inferenceFees",
+        nulls = Nulls.SKIP
+    )
+    public Builder inferenceFees(Optional<Long> inferenceFees) {
+      this.inferenceFees = inferenceFees;
+      return this;
+    }
+
+    public Builder inferenceFees(Long inferenceFees) {
+      this.inferenceFees = Optional.ofNullable(inferenceFees);
+      return this;
+    }
+
+    /**
+     * <p>inferenceFees in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "inferenceFeesMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder inferenceFeesMilli(Optional<Long> inferenceFeesMilli) {
+      this.inferenceFeesMilli = inferenceFeesMilli;
+      return this;
+    }
+
+    public Builder inferenceFeesMilli(Long inferenceFeesMilli) {
+      this.inferenceFeesMilli = Optional.ofNullable(inferenceFeesMilli);
+      return this;
+    }
+
+    /**
+     * <p>Credits consumed by the opt-in per-principal burst limit (<code>principalBurstLimit</code> on an app context): 1 credit for every 2,500 requests it counts, totalled for each context each month. Charged weekly.</p>
+     */
+    @JsonSetter(
+        value = "principalBurst",
+        nulls = Nulls.SKIP
+    )
+    public Builder principalBurst(Optional<Long> principalBurst) {
+      this.principalBurst = principalBurst;
+      return this;
+    }
+
+    public Builder principalBurst(Long principalBurst) {
+      this.principalBurst = Optional.ofNullable(principalBurst);
+      return this;
+    }
+
+    /**
+     * <p>principalBurst in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "principalBurstMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder principalBurstMilli(Optional<Long> principalBurstMilli) {
+      this.principalBurstMilli = principalBurstMilli;
+      return this;
+    }
+
+    public Builder principalBurstMilli(Long principalBurstMilli) {
+      this.principalBurstMilli = Optional.ofNullable(principalBurstMilli);
+      return this;
+    }
+
+    /**
+     * <p>Credits consumed by the opt-in per-principal usage tracking (<code>meteringAxis</code> on an app context): 1 credit for every 5,000 writes and deletes it counts, totalled for each context each month. Charged weekly.</p>
+     */
+    @JsonSetter(
+        value = "principalUsage",
+        nulls = Nulls.SKIP
+    )
+    public Builder principalUsage(Optional<Long> principalUsage) {
+      this.principalUsage = principalUsage;
+      return this;
+    }
+
+    public Builder principalUsage(Long principalUsage) {
+      this.principalUsage = Optional.ofNullable(principalUsage);
+      return this;
+    }
+
+    /**
+     * <p>principalUsage in milli-credit precision (exact)</p>
+     */
+    @JsonSetter(
+        value = "principalUsageMilli",
+        nulls = Nulls.SKIP
+    )
+    public Builder principalUsageMilli(Optional<Long> principalUsageMilli) {
+      this.principalUsageMilli = principalUsageMilli;
+      return this;
+    }
+
+    public Builder principalUsageMilli(Long principalUsageMilli) {
+      this.principalUsageMilli = Optional.ofNullable(principalUsageMilli);
+      return this;
+    }
+
     public CreditBreakdown build() {
-      return new CreditBreakdown(searchQueries, searchQueriesMilli, searchIngest, searchIngestMilli, documents, documentsMilli, records, recordsMilli, identity, identityMilli, storageEstimate, storageEstimateMilli, reads, readsMilli, dataOut, dataOutMilli, scriptExecution, scriptExecutionMilli, publicAccess, publicAccessMilli, publicSearch, publicSearchMilli, geocodeStored, geocodeStoredMilli, dataExport, dataExportMilli, readAccessLog, readAccessLogMilli, setupOperations, setupOperationsMilli, tokenMints, tokenMintsMilli, webhookAttempts, webhookAttemptsMilli, publicSearchReindex, publicSearchReindexMilli, recoveryCopies, recoveryCopiesMilli, schemaBackfill, schemaBackfillMilli, additionalProperties);
+      return new CreditBreakdown(searchQueries, searchQueriesMilli, searchIngest, searchIngestMilli, documents, documentsMilli, records, recordsMilli, identity, identityMilli, storageEstimate, storageEstimateMilli, reads, readsMilli, dataOut, dataOutMilli, scriptExecution, scriptExecutionMilli, publicAccess, publicAccessMilli, publicSearch, publicSearchMilli, geocodeStored, geocodeStoredMilli, ocr, ocrMilli, dataExport, dataExportMilli, agentRuns, agentRunsMilli, codeSandbox, codeSandboxMilli, readAccessLog, readAccessLogMilli, setupOperations, setupOperationsMilli, tokenMints, tokenMintsMilli, webhookAttempts, webhookAttemptsMilli, publicSearchReindex, publicSearchReindexMilli, recoveryCopies, recoveryCopiesMilli, schemaBackfill, schemaBackfillMilli, inferenceFees, inferenceFeesMilli, principalBurst, principalBurstMilli, principalUsage, principalUsageMilli, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("searchQueries") || key.equalsIgnoreCase("searchQueriesMilli") || key.equalsIgnoreCase("searchIngest") || key.equalsIgnoreCase("searchIngestMilli") || key.equalsIgnoreCase("documents") || key.equalsIgnoreCase("documentsMilli") || key.equalsIgnoreCase("records") || key.equalsIgnoreCase("recordsMilli") || key.equalsIgnoreCase("identity") || key.equalsIgnoreCase("identityMilli") || key.equalsIgnoreCase("storageEstimate") || key.equalsIgnoreCase("storageEstimateMilli") || key.equalsIgnoreCase("reads") || key.equalsIgnoreCase("readsMilli") || key.equalsIgnoreCase("dataOut") || key.equalsIgnoreCase("dataOutMilli") || key.equalsIgnoreCase("scriptExecution") || key.equalsIgnoreCase("scriptExecutionMilli") || key.equalsIgnoreCase("publicAccess") || key.equalsIgnoreCase("publicAccessMilli") || key.equalsIgnoreCase("publicSearch") || key.equalsIgnoreCase("publicSearchMilli") || key.equalsIgnoreCase("geocodeStored") || key.equalsIgnoreCase("geocodeStoredMilli") || key.equalsIgnoreCase("dataExport") || key.equalsIgnoreCase("dataExportMilli") || key.equalsIgnoreCase("readAccessLog") || key.equalsIgnoreCase("readAccessLogMilli") || key.equalsIgnoreCase("setupOperations") || key.equalsIgnoreCase("setupOperationsMilli") || key.equalsIgnoreCase("tokenMints") || key.equalsIgnoreCase("tokenMintsMilli") || key.equalsIgnoreCase("webhookAttempts") || key.equalsIgnoreCase("webhookAttemptsMilli") || key.equalsIgnoreCase("publicSearchReindex") || key.equalsIgnoreCase("publicSearchReindexMilli") || key.equalsIgnoreCase("recoveryCopies") || key.equalsIgnoreCase("recoveryCopiesMilli") || key.equalsIgnoreCase("schemaBackfill") || key.equalsIgnoreCase("schemaBackfillMilli")) {
+      if (key.equalsIgnoreCase("searchQueries") || key.equalsIgnoreCase("searchQueriesMilli") || key.equalsIgnoreCase("searchIngest") || key.equalsIgnoreCase("searchIngestMilli") || key.equalsIgnoreCase("documents") || key.equalsIgnoreCase("documentsMilli") || key.equalsIgnoreCase("records") || key.equalsIgnoreCase("recordsMilli") || key.equalsIgnoreCase("identity") || key.equalsIgnoreCase("identityMilli") || key.equalsIgnoreCase("storageEstimate") || key.equalsIgnoreCase("storageEstimateMilli") || key.equalsIgnoreCase("reads") || key.equalsIgnoreCase("readsMilli") || key.equalsIgnoreCase("dataOut") || key.equalsIgnoreCase("dataOutMilli") || key.equalsIgnoreCase("scriptExecution") || key.equalsIgnoreCase("scriptExecutionMilli") || key.equalsIgnoreCase("publicAccess") || key.equalsIgnoreCase("publicAccessMilli") || key.equalsIgnoreCase("publicSearch") || key.equalsIgnoreCase("publicSearchMilli") || key.equalsIgnoreCase("geocodeStored") || key.equalsIgnoreCase("geocodeStoredMilli") || key.equalsIgnoreCase("ocr") || key.equalsIgnoreCase("ocrMilli") || key.equalsIgnoreCase("dataExport") || key.equalsIgnoreCase("dataExportMilli") || key.equalsIgnoreCase("agentRuns") || key.equalsIgnoreCase("agentRunsMilli") || key.equalsIgnoreCase("codeSandbox") || key.equalsIgnoreCase("codeSandboxMilli") || key.equalsIgnoreCase("readAccessLog") || key.equalsIgnoreCase("readAccessLogMilli") || key.equalsIgnoreCase("setupOperations") || key.equalsIgnoreCase("setupOperationsMilli") || key.equalsIgnoreCase("tokenMints") || key.equalsIgnoreCase("tokenMintsMilli") || key.equalsIgnoreCase("webhookAttempts") || key.equalsIgnoreCase("webhookAttemptsMilli") || key.equalsIgnoreCase("publicSearchReindex") || key.equalsIgnoreCase("publicSearchReindexMilli") || key.equalsIgnoreCase("recoveryCopies") || key.equalsIgnoreCase("recoveryCopiesMilli") || key.equalsIgnoreCase("schemaBackfill") || key.equalsIgnoreCase("schemaBackfillMilli") || key.equalsIgnoreCase("inferenceFees") || key.equalsIgnoreCase("inferenceFeesMilli") || key.equalsIgnoreCase("principalBurst") || key.equalsIgnoreCase("principalBurstMilli") || key.equalsIgnoreCase("principalUsage") || key.equalsIgnoreCase("principalUsageMilli")) {
         return;
       }
       this.additionalProperties.put(key, value);

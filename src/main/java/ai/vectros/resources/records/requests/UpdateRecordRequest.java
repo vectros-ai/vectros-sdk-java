@@ -42,7 +42,7 @@ public final class UpdateRecordRequest {
   }
 
   /**
-   * @return A <code>PUT</code> is a full replacement: if the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the update is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. Defaults to <code>false</code>.
+   * @return A <code>PUT</code> is a full replacement: if the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the update is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. The same applies to a field that a republish of public copies added to the record's list results, until the next <code>PUT</code> or <code>PATCH</code> of the record. Defaults to <code>false</code>.
    */
   @JsonProperty("allowClear")
   public Optional<Boolean> getAllowClear() {
@@ -97,7 +97,7 @@ public final class UpdateRecordRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>A <code>PUT</code> is a full replacement: if the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the update is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. Defaults to <code>false</code>.</p>
+     * <p>A <code>PUT</code> is a full replacement: if the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the update is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. The same applies to a field that a republish of public copies added to the record's list results, until the next <code>PUT</code> or <code>PATCH</code> of the record. Defaults to <code>false</code>.</p>
      */
     _FinalStage allowClear(Optional<Boolean> allowClear);
 
@@ -132,7 +132,7 @@ public final class UpdateRecordRequest {
     }
 
     /**
-     * <p>A <code>PUT</code> is a full replacement: if the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the update is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. Defaults to <code>false</code>.</p>
+     * <p>A <code>PUT</code> is a full replacement: if the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the update is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. The same applies to a field that a republish of public copies added to the record's list results, until the next <code>PUT</code> or <code>PATCH</code> of the record. Defaults to <code>false</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -142,7 +142,7 @@ public final class UpdateRecordRequest {
     }
 
     /**
-     * <p>A <code>PUT</code> is a full replacement: if the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the update is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. Defaults to <code>false</code>.</p>
+     * <p>A <code>PUT</code> is a full replacement: if the submitted <code>payload</code> omits (or sends as null) a stored field that a list or lookup response returns only as an indexed projection (a large record whose payload is stored externally), the update is rejected unless you set <code>allowClear=true</code> to confirm that clearing those fields is intended. Use PATCH to update without clearing omitted fields. The same applies to a field that a republish of public copies added to the record's list results, until the next <code>PUT</code> or <code>PATCH</code> of the record. Defaults to <code>false</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(

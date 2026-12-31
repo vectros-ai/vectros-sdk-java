@@ -6,6 +6,7 @@ package ai.vectros.resources.documents.requests;
 
 import ai.vectros.core.ObjectMappers;
 import ai.vectros.resources.documents.types.FileUploadRequestIndexMode;
+import ai.vectros.resources.documents.types.FileUploadRequestOcr;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -44,6 +45,8 @@ public final class FileUploadRequest {
 
   private final Optional<Boolean> storeText;
 
+  private final Optional<FileUploadRequestOcr> ocr;
+
   private final Optional<String> folderId;
 
   private final Optional<Map<String, Object>> payload;
@@ -61,8 +64,9 @@ public final class FileUploadRequest {
   private FileUploadRequest(Optional<Boolean> upsert, Optional<Boolean> confirmUntyped,
       String fileName, Optional<String> fileType, long size,
       Optional<FileUploadRequestIndexMode> indexMode, Optional<Boolean> storeText,
-      Optional<String> folderId, Optional<Map<String, Object>> payload, Optional<String> schemaId,
-      Optional<String> userId, Optional<List<String>> scopes, Optional<String> externalId,
+      Optional<FileUploadRequestOcr> ocr, Optional<String> folderId,
+      Optional<Map<String, Object>> payload, Optional<String> schemaId, Optional<String> userId,
+      Optional<List<String>> scopes, Optional<String> externalId,
       Map<String, Object> additionalProperties) {
     this.upsert = upsert;
     this.confirmUntyped = confirmUntyped;
@@ -71,6 +75,7 @@ public final class FileUploadRequest {
     this.size = size;
     this.indexMode = indexMode;
     this.storeText = storeText;
+    this.ocr = ocr;
     this.folderId = folderId;
     this.payload = payload;
     this.schemaId = schemaId;
@@ -113,7 +118,7 @@ public final class FileUploadRequest {
   }
 
   /**
-   * @return The exact length of the file in bytes, at least 1. Required: without it the request is refused (<code>400</code>, errorCode <code>SIZE_REQUIRED</code>), so an empty file cannot be uploaded. The upload is bound: the file's media type and this length become part of <code>uploadUrl</code>'s signature, so the storage service refuses a PUT whose <code>Content-Type</code> differs from the one in the response's <code>requiredHeaders</code> or whose length differs from <code>size</code> (<code>403 SignatureDoesNotMatch</code>), before anything is stored. Send the exact number of bytes you will upload (in a browser, <code>File.size</code>); your HTTP client sets <code>Content-Length</code> from the body. A file can be at most 104857600 bytes (100 MiB). Text is extracted only from a file of at most 51000000 bytes (51 MB): above that, the file's type must be one text is never extracted from, such as an image, audio, video or an archive, and the file is stored without its text being extracted. The type is <code>fileType</code>, or, when <code>fileType</code> is omitted or <code>application/octet-stream</code>, the type inferred from the extension of <code>fileName</code>. A document format, or a type still unrecognized after that inference, is refused (<code>400</code>). For a document of a public-media type, at most 10485760 bytes (10 MiB), or less if the type sets a lower <code>maxBytes</code> (<code>400</code> <code>MEDIA_TOO_LARGE</code>).
+   * @return The exact length of the file in bytes, at least 1. Required: without it the request is refused (<code>400</code>, errorCode <code>SIZE_REQUIRED</code>), so an empty file cannot be uploaded. The upload is bound: the file's media type and this length become part of <code>uploadUrl</code>'s signature, so the storage service refuses a PUT whose <code>Content-Type</code> differs from the one in the response's <code>requiredHeaders</code> or whose length differs from <code>size</code> (<code>403 SignatureDoesNotMatch</code>), before anything is stored. Send the exact number of bytes you will upload (in a browser, <code>File.size</code>); your HTTP client sets <code>Content-Length</code> from the body. A file can be at most 104857600 bytes (100 MiB). Text is extracted only from a file of at most 51000000 bytes (51 MB): above that, the file's type must be one text is never extracted from, such as an image, audio, video or an archive, and the file is stored without its text being extracted, except a TIFF image, which is read when <code>ocr</code> is <code>on</code>. The type is <code>fileType</code>, or, when <code>fileType</code> is omitted or <code>application/octet-stream</code>, the type inferred from the extension of <code>fileName</code>. A document format, or a type still unrecognized after that inference, is refused (<code>400</code>). For a document of a public-media type, at most 26214400 bytes (25 MiB), or less if the type sets a lower <code>maxBytes</code> (<code>400</code> <code>MEDIA_TOO_LARGE</code>).
    */
   @JsonProperty("size")
   public long getSize() {
@@ -129,11 +134,19 @@ public final class FileUploadRequest {
   }
 
   /**
-   * @return Whether the text extracted from this file is retained after indexing. Defaults to true: the extracted text stays retrievable via <code>GET /v1/documents/{id}/text</code> and usable by <code>POST /v1/documents/{id}/ask</code>. Set false to discard the extracted text once indexing completes — search results and the original file download are unaffected, but <code>/text</code> returns 404 and <code>/ask</code> returns 409 for the document. Fixed at ingest time: it cannot be changed later, and a re-upload to the same document keeps the original choice.
+   * @return Whether the text extracted from this file is retained after indexing. Defaults to true: the extracted text stays retrievable via <code>GET /v1/documents/{id}/text</code> and usable by <code>POST /v1/documents/{id}/ask</code>. Set false to discard the extracted text once indexing completes: the original file download is unaffected, but <code>/text</code> returns 404 and <code>/ask</code> returns 409 for the document. Indexed text stays searchable, but a later re-index, for example after an edit, has to read it from the original file again; if it cannot be read, search stops finding it, unless the edit changed only the title. Keep the default if the text must stay searchable. Reading scanned pages and images with OCR (<code>ocr</code>) needs <code>true</code>. Fixed at ingest time: it cannot be changed later, and a re-upload to the same document keeps the original choice.
    */
   @JsonProperty("storeText")
   public Optional<Boolean> getStoreText() {
     return storeText;
+  }
+
+  /**
+   * @return Whether scanned pages and images in this file are read with OCR: <code>on</code> or <code>off</code>. With <code>on</code>, a scanned PDF or a JPEG, PNG or TIFF image is read as text; in a PDF that has text on some pages, only the scanned pages are read. There, a page counts as scanned when it has almost no text of its own and an image covers at least half of it, so a full-page photo is read too. At most 500 pages are read with OCR for each document, and a JPEG or PNG over 10485760 bytes (10 MiB) is not read. Each page read is charged, blank pages included. Omit to use the document type's <code>ocr</code>. When the type sets none, the default is <code>on</code> for a document that is indexed and <code>off</code> when <code>indexMode</code> is <code>NONE</code>; set <code>on</code> there to get the text without making the document searchable. The default, or the type's <code>on</code>, becomes <code>off</code> when <code>storeText</code> is <code>false</code>, or when the document has too many filterable fields to add the OCR ones; asking for <code>on</code> in those cases is refused (<code>400</code>). Always <code>off</code> for a document of a public-media type. Fixed once the document is created: a re-upload to the same document keeps the original choice.
+   */
+  @JsonProperty("ocr")
+  public Optional<FileUploadRequestOcr> getOcr() {
+    return ocr;
   }
 
   /**
@@ -196,12 +209,12 @@ public final class FileUploadRequest {
   }
 
   private boolean equalTo(FileUploadRequest other) {
-    return upsert.equals(other.upsert) && confirmUntyped.equals(other.confirmUntyped) && fileName.equals(other.fileName) && fileType.equals(other.fileType) && size == other.size && indexMode.equals(other.indexMode) && storeText.equals(other.storeText) && folderId.equals(other.folderId) && payload.equals(other.payload) && schemaId.equals(other.schemaId) && userId.equals(other.userId) && scopes.equals(other.scopes) && externalId.equals(other.externalId);
+    return upsert.equals(other.upsert) && confirmUntyped.equals(other.confirmUntyped) && fileName.equals(other.fileName) && fileType.equals(other.fileType) && size == other.size && indexMode.equals(other.indexMode) && storeText.equals(other.storeText) && ocr.equals(other.ocr) && folderId.equals(other.folderId) && payload.equals(other.payload) && schemaId.equals(other.schemaId) && userId.equals(other.userId) && scopes.equals(other.scopes) && externalId.equals(other.externalId);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.upsert, this.confirmUntyped, this.fileName, this.fileType, this.size, this.indexMode, this.storeText, this.folderId, this.payload, this.schemaId, this.userId, this.scopes, this.externalId);
+    return Objects.hash(this.upsert, this.confirmUntyped, this.fileName, this.fileType, this.size, this.indexMode, this.storeText, this.ocr, this.folderId, this.payload, this.schemaId, this.userId, this.scopes, this.externalId);
   }
 
   @java.lang.Override
@@ -224,7 +237,7 @@ public final class FileUploadRequest {
 
   public interface SizeStage {
     /**
-     * <p>The exact length of the file in bytes, at least 1. Required: without it the request is refused (<code>400</code>, errorCode <code>SIZE_REQUIRED</code>), so an empty file cannot be uploaded. The upload is bound: the file's media type and this length become part of <code>uploadUrl</code>'s signature, so the storage service refuses a PUT whose <code>Content-Type</code> differs from the one in the response's <code>requiredHeaders</code> or whose length differs from <code>size</code> (<code>403 SignatureDoesNotMatch</code>), before anything is stored. Send the exact number of bytes you will upload (in a browser, <code>File.size</code>); your HTTP client sets <code>Content-Length</code> from the body. A file can be at most 104857600 bytes (100 MiB). Text is extracted only from a file of at most 51000000 bytes (51 MB): above that, the file's type must be one text is never extracted from, such as an image, audio, video or an archive, and the file is stored without its text being extracted. The type is <code>fileType</code>, or, when <code>fileType</code> is omitted or <code>application/octet-stream</code>, the type inferred from the extension of <code>fileName</code>. A document format, or a type still unrecognized after that inference, is refused (<code>400</code>). For a document of a public-media type, at most 10485760 bytes (10 MiB), or less if the type sets a lower <code>maxBytes</code> (<code>400</code> <code>MEDIA_TOO_LARGE</code>).</p>
+     * <p>The exact length of the file in bytes, at least 1. Required: without it the request is refused (<code>400</code>, errorCode <code>SIZE_REQUIRED</code>), so an empty file cannot be uploaded. The upload is bound: the file's media type and this length become part of <code>uploadUrl</code>'s signature, so the storage service refuses a PUT whose <code>Content-Type</code> differs from the one in the response's <code>requiredHeaders</code> or whose length differs from <code>size</code> (<code>403 SignatureDoesNotMatch</code>), before anything is stored. Send the exact number of bytes you will upload (in a browser, <code>File.size</code>); your HTTP client sets <code>Content-Length</code> from the body. A file can be at most 104857600 bytes (100 MiB). Text is extracted only from a file of at most 51000000 bytes (51 MB): above that, the file's type must be one text is never extracted from, such as an image, audio, video or an archive, and the file is stored without its text being extracted, except a TIFF image, which is read when <code>ocr</code> is <code>on</code>. The type is <code>fileType</code>, or, when <code>fileType</code> is omitted or <code>application/octet-stream</code>, the type inferred from the extension of <code>fileName</code>. A document format, or a type still unrecognized after that inference, is refused (<code>400</code>). For a document of a public-media type, at most 26214400 bytes (25 MiB), or less if the type sets a lower <code>maxBytes</code> (<code>400</code> <code>MEDIA_TOO_LARGE</code>).</p>
      */
     _FinalStage size(long size);
   }
@@ -265,11 +278,18 @@ public final class FileUploadRequest {
     _FinalStage indexMode(FileUploadRequestIndexMode indexMode);
 
     /**
-     * <p>Whether the text extracted from this file is retained after indexing. Defaults to true: the extracted text stays retrievable via <code>GET /v1/documents/{id}/text</code> and usable by <code>POST /v1/documents/{id}/ask</code>. Set false to discard the extracted text once indexing completes — search results and the original file download are unaffected, but <code>/text</code> returns 404 and <code>/ask</code> returns 409 for the document. Fixed at ingest time: it cannot be changed later, and a re-upload to the same document keeps the original choice.</p>
+     * <p>Whether the text extracted from this file is retained after indexing. Defaults to true: the extracted text stays retrievable via <code>GET /v1/documents/{id}/text</code> and usable by <code>POST /v1/documents/{id}/ask</code>. Set false to discard the extracted text once indexing completes: the original file download is unaffected, but <code>/text</code> returns 404 and <code>/ask</code> returns 409 for the document. Indexed text stays searchable, but a later re-index, for example after an edit, has to read it from the original file again; if it cannot be read, search stops finding it, unless the edit changed only the title. Keep the default if the text must stay searchable. Reading scanned pages and images with OCR (<code>ocr</code>) needs <code>true</code>. Fixed at ingest time: it cannot be changed later, and a re-upload to the same document keeps the original choice.</p>
      */
     _FinalStage storeText(Optional<Boolean> storeText);
 
     _FinalStage storeText(Boolean storeText);
+
+    /**
+     * <p>Whether scanned pages and images in this file are read with OCR: <code>on</code> or <code>off</code>. With <code>on</code>, a scanned PDF or a JPEG, PNG or TIFF image is read as text; in a PDF that has text on some pages, only the scanned pages are read. There, a page counts as scanned when it has almost no text of its own and an image covers at least half of it, so a full-page photo is read too. At most 500 pages are read with OCR for each document, and a JPEG or PNG over 10485760 bytes (10 MiB) is not read. Each page read is charged, blank pages included. Omit to use the document type's <code>ocr</code>. When the type sets none, the default is <code>on</code> for a document that is indexed and <code>off</code> when <code>indexMode</code> is <code>NONE</code>; set <code>on</code> there to get the text without making the document searchable. The default, or the type's <code>on</code>, becomes <code>off</code> when <code>storeText</code> is <code>false</code>, or when the document has too many filterable fields to add the OCR ones; asking for <code>on</code> in those cases is refused (<code>400</code>). Always <code>off</code> for a document of a public-media type. Fixed once the document is created: a re-upload to the same document keeps the original choice.</p>
+     */
+    _FinalStage ocr(Optional<FileUploadRequestOcr> ocr);
+
+    _FinalStage ocr(FileUploadRequestOcr ocr);
 
     /**
      * <p>ID of the folder in which to place this document. Omit to use your context's default root folder.</p>
@@ -334,6 +354,8 @@ public final class FileUploadRequest {
 
     private Optional<String> folderId = Optional.empty();
 
+    private Optional<FileUploadRequestOcr> ocr = Optional.empty();
+
     private Optional<Boolean> storeText = Optional.empty();
 
     private Optional<FileUploadRequestIndexMode> indexMode = Optional.empty();
@@ -358,6 +380,7 @@ public final class FileUploadRequest {
       size(other.getSize());
       indexMode(other.getIndexMode());
       storeText(other.getStoreText());
+      ocr(other.getOcr());
       folderId(other.getFolderId());
       payload(other.getPayload());
       schemaId(other.getSchemaId());
@@ -379,7 +402,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>The exact length of the file in bytes, at least 1. Required: without it the request is refused (<code>400</code>, errorCode <code>SIZE_REQUIRED</code>), so an empty file cannot be uploaded. The upload is bound: the file's media type and this length become part of <code>uploadUrl</code>'s signature, so the storage service refuses a PUT whose <code>Content-Type</code> differs from the one in the response's <code>requiredHeaders</code> or whose length differs from <code>size</code> (<code>403 SignatureDoesNotMatch</code>), before anything is stored. Send the exact number of bytes you will upload (in a browser, <code>File.size</code>); your HTTP client sets <code>Content-Length</code> from the body. A file can be at most 104857600 bytes (100 MiB). Text is extracted only from a file of at most 51000000 bytes (51 MB): above that, the file's type must be one text is never extracted from, such as an image, audio, video or an archive, and the file is stored without its text being extracted. The type is <code>fileType</code>, or, when <code>fileType</code> is omitted or <code>application/octet-stream</code>, the type inferred from the extension of <code>fileName</code>. A document format, or a type still unrecognized after that inference, is refused (<code>400</code>). For a document of a public-media type, at most 10485760 bytes (10 MiB), or less if the type sets a lower <code>maxBytes</code> (<code>400</code> <code>MEDIA_TOO_LARGE</code>).</p>
+     * <p>The exact length of the file in bytes, at least 1. Required: without it the request is refused (<code>400</code>, errorCode <code>SIZE_REQUIRED</code>), so an empty file cannot be uploaded. The upload is bound: the file's media type and this length become part of <code>uploadUrl</code>'s signature, so the storage service refuses a PUT whose <code>Content-Type</code> differs from the one in the response's <code>requiredHeaders</code> or whose length differs from <code>size</code> (<code>403 SignatureDoesNotMatch</code>), before anything is stored. Send the exact number of bytes you will upload (in a browser, <code>File.size</code>); your HTTP client sets <code>Content-Length</code> from the body. A file can be at most 104857600 bytes (100 MiB). Text is extracted only from a file of at most 51000000 bytes (51 MB): above that, the file's type must be one text is never extracted from, such as an image, audio, video or an archive, and the file is stored without its text being extracted, except a TIFF image, which is read when <code>ocr</code> is <code>on</code>. The type is <code>fileType</code>, or, when <code>fileType</code> is omitted or <code>application/octet-stream</code>, the type inferred from the extension of <code>fileName</code>. A document format, or a type still unrecognized after that inference, is refused (<code>400</code>). For a document of a public-media type, at most 26214400 bytes (25 MiB), or less if the type sets a lower <code>maxBytes</code> (<code>400</code> <code>MEDIA_TOO_LARGE</code>).</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -528,7 +551,30 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>Whether the text extracted from this file is retained after indexing. Defaults to true: the extracted text stays retrievable via <code>GET /v1/documents/{id}/text</code> and usable by <code>POST /v1/documents/{id}/ask</code>. Set false to discard the extracted text once indexing completes — search results and the original file download are unaffected, but <code>/text</code> returns 404 and <code>/ask</code> returns 409 for the document. Fixed at ingest time: it cannot be changed later, and a re-upload to the same document keeps the original choice.</p>
+     * <p>Whether scanned pages and images in this file are read with OCR: <code>on</code> or <code>off</code>. With <code>on</code>, a scanned PDF or a JPEG, PNG or TIFF image is read as text; in a PDF that has text on some pages, only the scanned pages are read. There, a page counts as scanned when it has almost no text of its own and an image covers at least half of it, so a full-page photo is read too. At most 500 pages are read with OCR for each document, and a JPEG or PNG over 10485760 bytes (10 MiB) is not read. Each page read is charged, blank pages included. Omit to use the document type's <code>ocr</code>. When the type sets none, the default is <code>on</code> for a document that is indexed and <code>off</code> when <code>indexMode</code> is <code>NONE</code>; set <code>on</code> there to get the text without making the document searchable. The default, or the type's <code>on</code>, becomes <code>off</code> when <code>storeText</code> is <code>false</code>, or when the document has too many filterable fields to add the OCR ones; asking for <code>on</code> in those cases is refused (<code>400</code>). Always <code>off</code> for a document of a public-media type. Fixed once the document is created: a re-upload to the same document keeps the original choice.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage ocr(FileUploadRequestOcr ocr) {
+      this.ocr = Optional.ofNullable(ocr);
+      return this;
+    }
+
+    /**
+     * <p>Whether scanned pages and images in this file are read with OCR: <code>on</code> or <code>off</code>. With <code>on</code>, a scanned PDF or a JPEG, PNG or TIFF image is read as text; in a PDF that has text on some pages, only the scanned pages are read. There, a page counts as scanned when it has almost no text of its own and an image covers at least half of it, so a full-page photo is read too. At most 500 pages are read with OCR for each document, and a JPEG or PNG over 10485760 bytes (10 MiB) is not read. Each page read is charged, blank pages included. Omit to use the document type's <code>ocr</code>. When the type sets none, the default is <code>on</code> for a document that is indexed and <code>off</code> when <code>indexMode</code> is <code>NONE</code>; set <code>on</code> there to get the text without making the document searchable. The default, or the type's <code>on</code>, becomes <code>off</code> when <code>storeText</code> is <code>false</code>, or when the document has too many filterable fields to add the OCR ones; asking for <code>on</code> in those cases is refused (<code>400</code>). Always <code>off</code> for a document of a public-media type. Fixed once the document is created: a re-upload to the same document keeps the original choice.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "ocr",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage ocr(Optional<FileUploadRequestOcr> ocr) {
+      this.ocr = ocr;
+      return this;
+    }
+
+    /**
+     * <p>Whether the text extracted from this file is retained after indexing. Defaults to true: the extracted text stays retrievable via <code>GET /v1/documents/{id}/text</code> and usable by <code>POST /v1/documents/{id}/ask</code>. Set false to discard the extracted text once indexing completes: the original file download is unaffected, but <code>/text</code> returns 404 and <code>/ask</code> returns 409 for the document. Indexed text stays searchable, but a later re-index, for example after an edit, has to read it from the original file again; if it cannot be read, search stops finding it, unless the edit changed only the title. Keep the default if the text must stay searchable. Reading scanned pages and images with OCR (<code>ocr</code>) needs <code>true</code>. Fixed at ingest time: it cannot be changed later, and a re-upload to the same document keeps the original choice.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -538,7 +584,7 @@ public final class FileUploadRequest {
     }
 
     /**
-     * <p>Whether the text extracted from this file is retained after indexing. Defaults to true: the extracted text stays retrievable via <code>GET /v1/documents/{id}/text</code> and usable by <code>POST /v1/documents/{id}/ask</code>. Set false to discard the extracted text once indexing completes — search results and the original file download are unaffected, but <code>/text</code> returns 404 and <code>/ask</code> returns 409 for the document. Fixed at ingest time: it cannot be changed later, and a re-upload to the same document keeps the original choice.</p>
+     * <p>Whether the text extracted from this file is retained after indexing. Defaults to true: the extracted text stays retrievable via <code>GET /v1/documents/{id}/text</code> and usable by <code>POST /v1/documents/{id}/ask</code>. Set false to discard the extracted text once indexing completes: the original file download is unaffected, but <code>/text</code> returns 404 and <code>/ask</code> returns 409 for the document. Indexed text stays searchable, but a later re-index, for example after an edit, has to read it from the original file again; if it cannot be read, search stops finding it, unless the edit changed only the title. Keep the default if the text must stay searchable. Reading scanned pages and images with OCR (<code>ocr</code>) needs <code>true</code>. Fixed at ingest time: it cannot be changed later, and a re-upload to the same document keeps the original choice.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -644,12 +690,12 @@ public final class FileUploadRequest {
 
     @java.lang.Override
     public FileUploadRequest build() {
-      return new FileUploadRequest(upsert, confirmUntyped, fileName, fileType, size, indexMode, storeText, folderId, payload, schemaId, userId, scopes, externalId, additionalProperties);
+      return new FileUploadRequest(upsert, confirmUntyped, fileName, fileType, size, indexMode, storeText, ocr, folderId, payload, schemaId, userId, scopes, externalId, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("fileName") || key.equalsIgnoreCase("fileType") || key.equalsIgnoreCase("size") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("storeText") || key.equalsIgnoreCase("folderId") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("externalId")) {
+      if (key.equalsIgnoreCase("fileName") || key.equalsIgnoreCase("fileType") || key.equalsIgnoreCase("size") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("storeText") || key.equalsIgnoreCase("ocr") || key.equalsIgnoreCase("folderId") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("externalId")) {
         return;
       }
       this.additionalProperties.put(key, value);

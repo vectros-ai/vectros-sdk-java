@@ -39,8 +39,10 @@ import ai.vectros.resources.records.requests.ListRecordsRequest;
 import ai.vectros.resources.records.requests.LookupRecordsRequest;
 import ai.vectros.resources.records.requests.PatchRecordRequest;
 import ai.vectros.resources.records.requests.RecordAggregateRequest;
+import ai.vectros.resources.records.requests.RecordDeleteIfRequest;
 import ai.vectros.resources.records.requests.RecordIncrementRequest;
 import ai.vectros.resources.records.requests.RecordLookupRequest;
+import ai.vectros.resources.records.requests.RecordSetIfRequest;
 import ai.vectros.resources.records.requests.RestoreRecordVersionRequest;
 import ai.vectros.resources.records.requests.UpdateRecordRequest;
 import ai.vectros.types.BatchGetResponse;
@@ -50,12 +52,14 @@ import ai.vectros.types.GeocodeQueuedResponse;
 import ai.vectros.types.ModelDataVersionPage;
 import ai.vectros.types.PublicViewCopyResponse;
 import ai.vectros.types.RecordAggregateResponse;
+import ai.vectros.types.RecordDeleteIfResponse;
 import ai.vectros.types.RecordIncrementResponse;
 import ai.vectros.types.RecordLookupPage;
 import ai.vectros.types.RecordPage;
 import ai.vectros.types.RecordRequest;
 import ai.vectros.types.RecordResponse;
 import ai.vectros.types.RecordRestoreResponse;
+import ai.vectros.types.RecordSetIfResponse;
 import ai.vectros.types.TombstoneResponse;
 import ai.vectros.types.VersionRestoreRequest;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -236,7 +240,7 @@ public class RawRecordsClient {
 
       /**
        * Writes up to 50 records per request in <code>best_effort</code> mode and up to 50 with <code>atomicity: all_or_nothing</code>, in a single request. Each item in <code>items</code> has exactly the same shape, and goes through exactly the same validation, authorization and idempotency rules, as the body of a single <code>POST /v1/records</code> — including schema validation, <code>externalId</code> idempotency, unique-field enforcement, and the <code>records:c:&lt;type&gt;</code> scope check, which is applied per item against that item's own record type. A batch is not a way to write a type your credential could not write one at a time.
-       * <p><code>atomicity</code> selects how the batch commits. <code>best_effort</code> (the default) writes each item independently: some can succeed while others fail, and each item's own outcome is reported. When the request runs out of time, the items it did not start report <code>not_attempted</code>: nothing was written or charged for them, so send them again. <code>all_or_nothing</code> commits every item in one transaction — if any item fails, no record is created or updated at all, and every item that was itself fine reports <code>not_committed</code> while the ones that failed report why. Because the transaction is bounded by the number of underlying storage rows rather than by the number of records, a large <code>all_or_nothing</code> batch can be refused as too large to commit atomically even when it is within the item limit; the error says so, and nothing is written when it happens. Each <code>externalId</code> and each value of a <code>unique</code> lookup field counts as one more row per record: up to 49 records that each carry an <code>externalId</code> fit in one <code>all_or_nothing</code> batch, and about 32 when each also carries one <code>unique</code> value.</p>
+       * <p><code>atomicity</code> selects how the batch commits. <code>best_effort</code> (the default) writes each item independently: some can succeed while others fail, and each item's own outcome is reported. When the request runs out of time, the items it did not start report <code>not_attempted</code>: nothing was written or charged for them, so send them again. <code>all_or_nothing</code> commits every item in one transaction — if any item fails, no record is created or updated at all, and every item that was itself fine reports <code>not_committed</code> while the ones that failed report why. Because the transaction is bounded by the number of stored entries rather than by the number of records, a large <code>all_or_nothing</code> batch can be refused as too large to commit atomically even when it is within the item limit; the error says so, and nothing is written when it happens. Each <code>externalId</code> and each value of a <code>unique</code> lookup field counts as one more entry per record: up to 48 records that each carry an <code>externalId</code> fit in one <code>all_or_nothing</code> batch, and about 32 when each also carries one <code>unique</code> value.</p>
        * <p>Within one <code>all_or_nothing</code> batch a unique value cannot move from one record to another: an item that takes an <code>externalId</code> or <code>unique</code> value another item in the same batch releases is refused with the whole batch. Send the two writes in separate requests.</p>
        * <p>The response is HTTP 200 whenever the batch was processed at all — including when every item failed — so always inspect <code>results</code> rather than relying on the status code. Match each result to the item you sent using its <code>index</code>. Give every item an <code>externalId</code>: after a <code>504</code>, or when no answer arrives, some or all of the items may have been written. Send the same batch again: an item whose <code>externalId</code> was already written is not created a second time (it reports <code>conflict</code> when your credential cannot read the record), and an item without one is created again, unless a unique field refuses it. Requires the <code>records:c</code> scope.</p>
        */
@@ -247,7 +251,7 @@ public class RawRecordsClient {
 
       /**
        * Writes up to 50 records per request in <code>best_effort</code> mode and up to 50 with <code>atomicity: all_or_nothing</code>, in a single request. Each item in <code>items</code> has exactly the same shape, and goes through exactly the same validation, authorization and idempotency rules, as the body of a single <code>POST /v1/records</code> — including schema validation, <code>externalId</code> idempotency, unique-field enforcement, and the <code>records:c:&lt;type&gt;</code> scope check, which is applied per item against that item's own record type. A batch is not a way to write a type your credential could not write one at a time.
-       * <p><code>atomicity</code> selects how the batch commits. <code>best_effort</code> (the default) writes each item independently: some can succeed while others fail, and each item's own outcome is reported. When the request runs out of time, the items it did not start report <code>not_attempted</code>: nothing was written or charged for them, so send them again. <code>all_or_nothing</code> commits every item in one transaction — if any item fails, no record is created or updated at all, and every item that was itself fine reports <code>not_committed</code> while the ones that failed report why. Because the transaction is bounded by the number of underlying storage rows rather than by the number of records, a large <code>all_or_nothing</code> batch can be refused as too large to commit atomically even when it is within the item limit; the error says so, and nothing is written when it happens. Each <code>externalId</code> and each value of a <code>unique</code> lookup field counts as one more row per record: up to 49 records that each carry an <code>externalId</code> fit in one <code>all_or_nothing</code> batch, and about 32 when each also carries one <code>unique</code> value.</p>
+       * <p><code>atomicity</code> selects how the batch commits. <code>best_effort</code> (the default) writes each item independently: some can succeed while others fail, and each item's own outcome is reported. When the request runs out of time, the items it did not start report <code>not_attempted</code>: nothing was written or charged for them, so send them again. <code>all_or_nothing</code> commits every item in one transaction — if any item fails, no record is created or updated at all, and every item that was itself fine reports <code>not_committed</code> while the ones that failed report why. Because the transaction is bounded by the number of stored entries rather than by the number of records, a large <code>all_or_nothing</code> batch can be refused as too large to commit atomically even when it is within the item limit; the error says so, and nothing is written when it happens. Each <code>externalId</code> and each value of a <code>unique</code> lookup field counts as one more entry per record: up to 48 records that each carry an <code>externalId</code> fit in one <code>all_or_nothing</code> batch, and about 32 when each also carries one <code>unique</code> value.</p>
        * <p>Within one <code>all_or_nothing</code> batch a unique value cannot move from one record to another: an item that takes an <code>externalId</code> or <code>unique</code> value another item in the same batch releases is refused with the whole batch. Send the two writes in separate requests.</p>
        * <p>The response is HTTP 200 whenever the batch was processed at all — including when every item failed — so always inspect <code>results</code> rather than relying on the status code. Match each result to the item you sent using its <code>index</code>. Give every item an <code>externalId</code>: after a <code>504</code>, or when no answer arrives, some or all of the items may have been written. Send the same batch again: an item whose <code>externalId</code> was already written is not created a second time (it reports <code>conflict</code> when your credential cannot read the record), and an item without one is created again, unless a unique field refuses it. Requires the <code>records:c</code> scope.</p>
        */
@@ -827,25 +831,23 @@ public class RawRecordsClient {
                     }
 
                     /**
-                     * Counts the records of a type, optionally narrowed by a lookup match (the same fields and rules as <code>POST /v1/records/lookup</code>) or by owner (<code>userId</code>, <code>scope</code>, as on <code>GET /v1/records</code>), and can compute <code>sum</code>, <code>min</code>, <code>max</code> and <code>avg</code> of a field and a count grouped by a field in the same call. Only records you can read are counted, exactly the records paging the equivalent lookup or list would return.
-                     * <p>One call examines at most 10,000 records, 20 MB of data or 10 seconds, whichever comes first. When it stops before the end, <code>complete</code> is false, <code>count</code> is a lower bound, and <code>nextCursor</code> continues the aggregate: pass it back as <code>startFrom</code> with the rest of the request unchanged, and combine the results (counts and sums add, take the smallest <code>min</code> and the largest <code>max</code>, recompute <code>avg</code> from <code>sum</code> and <code>valueCount</code>; group counts add exactly while every call's <code>groups.complete</code> is true). The result is exact or a stated lower bound, never an estimate. It is not a snapshot: a record written while an aggregate is being continued can be counted twice or not at all, since each call counts the records as it reads them.</p>
-                     * <p>A field you aggregate or group by must be kept inline by the type's schema (a lookup field, a <code>sortBy</code> target, or a field marked <code>filterable</code> or <code>inline</code>), and must not be sensitive. Each call is billed as one read for each started 1,000 records it examines or each started 1 MB of data it processes, whichever is larger, and at least one. With an <code>owner</code> filter, the records examined include the owner's records of other types. Requires the <code>records:r:&lt;type&gt;</code> scope.</p>
+                     * Deletes a record only if every condition in <code>where</code> holds for the values it holds at the moment it is deleted: use it to discard a draft nobody has submitted, or to clean up a claim that has not been renewed, when another request may be changing the record at the same time. If a condition does not hold, nothing is deleted and the request is refused with <code>DELETE_IF_CONDITION_NOT_MET</code>; do not repeat it unchanged, read the record. A change to a field you do not test does not refuse it. Apart from the conditions it deletes as <code>DELETE /v1/records/{id}</code> does, with the same version-history entry and delete triggers, except that a record another request deletes first, while this one runs, is <code>404</code>. A string, number, boolean, date, instant, enum or reference field can be tested unless it is sensitive (otherwise <code>400</code> <code>DELETE_IF_FIELD_NOT_ELIGIBLE</code>). When the record's payload is stored externally (see <code>payloadExternalized</code> on the record), only fields declared <code>inline: true</code> can be tested; any other is <code>400</code> <code>DELETE_IF_PAYLOAD_EXTERNALIZED</code>. Send an <code>Idempotency-Key</code> to make a retry safe. Requires both the <code>records:d:&lt;type&gt;</code> and the <code>records:r:&lt;type&gt;</code> scope, because the answer tells you something about the values you test, with ownership checked as for deleting and reading the record. Charged as a record delete.
                      */
-                    public VectrosApiHttpResponse<RecordAggregateResponse> aggregateRecords(
-                        RecordAggregateRequest request) {
-                      return aggregateRecords(request,null);
+                    public VectrosApiHttpResponse<RecordDeleteIfResponse> deleteRecordIf(String id,
+                        RecordDeleteIfRequest request) {
+                      return deleteRecordIf(id,request,null);
                     }
 
                     /**
-                     * Counts the records of a type, optionally narrowed by a lookup match (the same fields and rules as <code>POST /v1/records/lookup</code>) or by owner (<code>userId</code>, <code>scope</code>, as on <code>GET /v1/records</code>), and can compute <code>sum</code>, <code>min</code>, <code>max</code> and <code>avg</code> of a field and a count grouped by a field in the same call. Only records you can read are counted, exactly the records paging the equivalent lookup or list would return.
-                     * <p>One call examines at most 10,000 records, 20 MB of data or 10 seconds, whichever comes first. When it stops before the end, <code>complete</code> is false, <code>count</code> is a lower bound, and <code>nextCursor</code> continues the aggregate: pass it back as <code>startFrom</code> with the rest of the request unchanged, and combine the results (counts and sums add, take the smallest <code>min</code> and the largest <code>max</code>, recompute <code>avg</code> from <code>sum</code> and <code>valueCount</code>; group counts add exactly while every call's <code>groups.complete</code> is true). The result is exact or a stated lower bound, never an estimate. It is not a snapshot: a record written while an aggregate is being continued can be counted twice or not at all, since each call counts the records as it reads them.</p>
-                     * <p>A field you aggregate or group by must be kept inline by the type's schema (a lookup field, a <code>sortBy</code> target, or a field marked <code>filterable</code> or <code>inline</code>), and must not be sensitive. Each call is billed as one read for each started 1,000 records it examines or each started 1 MB of data it processes, whichever is larger, and at least one. With an <code>owner</code> filter, the records examined include the owner's records of other types. Requires the <code>records:r:&lt;type&gt;</code> scope.</p>
+                     * Deletes a record only if every condition in <code>where</code> holds for the values it holds at the moment it is deleted: use it to discard a draft nobody has submitted, or to clean up a claim that has not been renewed, when another request may be changing the record at the same time. If a condition does not hold, nothing is deleted and the request is refused with <code>DELETE_IF_CONDITION_NOT_MET</code>; do not repeat it unchanged, read the record. A change to a field you do not test does not refuse it. Apart from the conditions it deletes as <code>DELETE /v1/records/{id}</code> does, with the same version-history entry and delete triggers, except that a record another request deletes first, while this one runs, is <code>404</code>. A string, number, boolean, date, instant, enum or reference field can be tested unless it is sensitive (otherwise <code>400</code> <code>DELETE_IF_FIELD_NOT_ELIGIBLE</code>). When the record's payload is stored externally (see <code>payloadExternalized</code> on the record), only fields declared <code>inline: true</code> can be tested; any other is <code>400</code> <code>DELETE_IF_PAYLOAD_EXTERNALIZED</code>. Send an <code>Idempotency-Key</code> to make a retry safe. Requires both the <code>records:d:&lt;type&gt;</code> and the <code>records:r:&lt;type&gt;</code> scope, because the answer tells you something about the values you test, with ownership checked as for deleting and reading the record. Charged as a record delete.
                      */
-                    public VectrosApiHttpResponse<RecordAggregateResponse> aggregateRecords(
-                        RecordAggregateRequest request, RequestOptions requestOptions) {
+                    public VectrosApiHttpResponse<RecordDeleteIfResponse> deleteRecordIf(String id,
+                        RecordDeleteIfRequest request, RequestOptions requestOptions) {
                       HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                        .addPathSegments("v1/records/aggregate");if (requestOptions != null) {
+                        .addPathSegments("v1/records")
+                        .addPathSegment(PathSegments.validate(id))
+                        .addPathSegments("delete-if");if (requestOptions != null) {
                           requestOptions.getQueryParameters().forEach((_key, _value) -> {
                             httpUrl.addQueryParameter(_key, _value);
                           } );
@@ -854,34 +856,40 @@ public class RawRecordsClient {
                         try {
                           body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                         }
-                        catch(JsonProcessingException e) {
-                          throw new VectrosApiException("Failed to serialize request", e);
+                        catch(Exception e) {
+                          throw new RuntimeException(e);
                         }
-                        Request okhttpRequest = new Request.Builder()
+                        Request.Builder _requestBuilder = new Request.Builder()
                           .url(httpUrl.build())
                           .method("POST", body)
                           .headers(Headers.of(clientOptions.headers(requestOptions)))
                           .addHeader("Content-Type", "application/json")
-                          .addHeader("Accept", "application/json")
-                          .build();
+                          .addHeader("Accept", "application/json");
+                        if (request.getIdempotencyKey().isPresent()) {
+                          _requestBuilder.addHeader("Idempotency-Key", request.getIdempotencyKey().get());
+                        }
+                        Request okhttpRequest = _requestBuilder.build();
                         OkHttpClient client = clientOptions.httpClient();
                         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                           client = clientOptions.httpClientWithTimeout(requestOptions);
                         }
-                        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
-                          okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
-                        }
+                        okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
                         try (Response response = client.newCall(okhttpRequest).execute()) {
                           ResponseBody responseBody = response.body();
                           String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                           if (response.isSuccessful()) {
-                            return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RecordAggregateResponse.class), response);
+                            return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RecordDeleteIfResponse.class), response);
                           }
                           try {
                             switch (response.code()) {
                               case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                               case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                              case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                              case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                              case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                              case 422:throw new UnprocessableEntityError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                               case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                              case 500:throw new InternalServerError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                               case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                             }
                           }
@@ -900,74 +908,43 @@ public class RawRecordsClient {
                       }
 
                       /**
-                       * Finds records by the value of a lookup field declared on the type's schema. Provide exactly one lookup mode: <code>value</code> (exact match), <code>from</code>+<code>to</code> (inclusive range) or <code>prefix</code> (string fields only); range and prefix lookups need a field declared with <code>rangeEnabled</code>. Range and prefix results are ordered by the field's value, exact-match results by the lookup's sort key (on a <code>rangeEnabled</code> field, by record key instead), ascending unless <code>order=desc</code>. Range and prefix lookups are not supported on a sensitive field, because its value is stored as a blind index and has no sortable order. An exact-<code>value</code> lookup on a sensitive field is also rejected on this GET endpoint — the value must not appear in the URL — so use the <code>POST /v1/records/lookup</code> body variant for sensitive fields.
-                       * <p>A <code>value</code> lookup can additionally be narrowed to a window of the lookup field's <strong>sort key</strong> using <code>sortFrom</code> and/or <code>sortTo</code> (inclusive) — for example, one session's records created since a timestamp. The sort key is whatever the schema declares as that lookup's <code>sortBy</code> (<code>createdAt</code> by default, <code>lastUpdated</code>, or another field), and bounds are given in that field's own units — epoch milliseconds for the two timestamp options. <strong>Records that have no value for the sorted field are never included in a bounded window</strong> — they are ordered ahead of every record that does have one, and a <code>sortFrom</code>/<code>sortTo</code> window only ever selects from records carrying a value. The sorted field does not have to be <code>required</code>.</p>
-                       * <p>Narrowing is available on any equality lookup your schema declares, including one beyond the fast-lookup budget, and on <code>externalId</code> — which is always ordered by creation time, so its bounds are epoch milliseconds whatever the schema says. It is rejected (<code>400</code>) for a field declared with <code>rangeEnabled</code>, for a lookup whose <code>sortBy</code> names a sensitive field (a sensitive value is stored as a blind index and has no order), and for a window whose start is after its end. Ownership fields are not lookup fields on this endpoint at all — see the <code>field</code> parameter.</p>
-                       * <p>While paging a narrowed lookup, keep every other parameter identical. The cursor is valid only for the exact query that returned it — changing <code>order</code>, <code>sortFrom</code>, <code>sortTo</code>, or dropping them altogether, is rejected rather than silently resumed at a position that means something different in the new query.</p>
-                       * <p>Results are paginated: set <code>limit</code> for the page size and pass the returned <code>nextCursor</code> back as <code>startFrom</code> for the next page. <strong>Keep paging until <code>nextCursor</code> is null</strong> — a page can come back empty or shorter than <code>limit</code> while more results remain, so an empty page is not the end of the results. Requires the <code>records:r:&lt;type&gt;</code> scope.</p>
+                       * Counts the records of a type, optionally narrowed by a lookup match (the same fields and rules as <code>POST /v1/records/lookup</code>) or by owner (<code>userId</code>, <code>scope</code>, as on <code>GET /v1/records</code>), and can compute <code>sum</code>, <code>min</code>, <code>max</code> and <code>avg</code> of a field and a count grouped by a field in the same call. Only records you can read are counted, exactly the records paging the equivalent lookup or list would return.
+                       * <p>One call examines at most 10,000 records, 20 MB of data or 10 seconds, whichever comes first. When it stops before the end, <code>complete</code> is false, <code>count</code> is a lower bound, and <code>nextCursor</code> continues the aggregate: pass it back as <code>startFrom</code> with the rest of the request unchanged, and combine the results (counts and sums add, take the smallest <code>min</code> and the largest <code>max</code>, recompute <code>avg</code> from <code>sum</code> and <code>valueCount</code>; group counts add exactly while every call's <code>groups.complete</code> is true). The result is exact or a stated lower bound, never an estimate. It is not a snapshot: a record written while an aggregate is being continued can be counted twice or not at all, since each call counts the records as it reads them.</p>
+                       * <p>A field you aggregate or group by must be kept inline by the type's schema (a lookup field, a <code>sortBy</code> target, or a field marked <code>filterable</code> or <code>inline</code>), and must not be sensitive. Each call is billed as one read for each started 1,000 records it examines or each started 1 MB of data it processes, whichever is larger, and at least one. With an <code>owner</code> filter, the records examined include the owner's records of other types. Requires the <code>records:r:&lt;type&gt;</code> scope.</p>
                        */
-                      public VectrosApiHttpResponse<RecordLookupPage> lookupRecords(
-                          LookupRecordsRequest request) {
-                        return lookupRecords(request,null);
+                      public VectrosApiHttpResponse<RecordAggregateResponse> aggregateRecords(
+                          RecordAggregateRequest request) {
+                        return aggregateRecords(request,null);
                       }
 
                       /**
-                       * Finds records by the value of a lookup field declared on the type's schema. Provide exactly one lookup mode: <code>value</code> (exact match), <code>from</code>+<code>to</code> (inclusive range) or <code>prefix</code> (string fields only); range and prefix lookups need a field declared with <code>rangeEnabled</code>. Range and prefix results are ordered by the field's value, exact-match results by the lookup's sort key (on a <code>rangeEnabled</code> field, by record key instead), ascending unless <code>order=desc</code>. Range and prefix lookups are not supported on a sensitive field, because its value is stored as a blind index and has no sortable order. An exact-<code>value</code> lookup on a sensitive field is also rejected on this GET endpoint — the value must not appear in the URL — so use the <code>POST /v1/records/lookup</code> body variant for sensitive fields.
-                       * <p>A <code>value</code> lookup can additionally be narrowed to a window of the lookup field's <strong>sort key</strong> using <code>sortFrom</code> and/or <code>sortTo</code> (inclusive) — for example, one session's records created since a timestamp. The sort key is whatever the schema declares as that lookup's <code>sortBy</code> (<code>createdAt</code> by default, <code>lastUpdated</code>, or another field), and bounds are given in that field's own units — epoch milliseconds for the two timestamp options. <strong>Records that have no value for the sorted field are never included in a bounded window</strong> — they are ordered ahead of every record that does have one, and a <code>sortFrom</code>/<code>sortTo</code> window only ever selects from records carrying a value. The sorted field does not have to be <code>required</code>.</p>
-                       * <p>Narrowing is available on any equality lookup your schema declares, including one beyond the fast-lookup budget, and on <code>externalId</code> — which is always ordered by creation time, so its bounds are epoch milliseconds whatever the schema says. It is rejected (<code>400</code>) for a field declared with <code>rangeEnabled</code>, for a lookup whose <code>sortBy</code> names a sensitive field (a sensitive value is stored as a blind index and has no order), and for a window whose start is after its end. Ownership fields are not lookup fields on this endpoint at all — see the <code>field</code> parameter.</p>
-                       * <p>While paging a narrowed lookup, keep every other parameter identical. The cursor is valid only for the exact query that returned it — changing <code>order</code>, <code>sortFrom</code>, <code>sortTo</code>, or dropping them altogether, is rejected rather than silently resumed at a position that means something different in the new query.</p>
-                       * <p>Results are paginated: set <code>limit</code> for the page size and pass the returned <code>nextCursor</code> back as <code>startFrom</code> for the next page. <strong>Keep paging until <code>nextCursor</code> is null</strong> — a page can come back empty or shorter than <code>limit</code> while more results remain, so an empty page is not the end of the results. Requires the <code>records:r:&lt;type&gt;</code> scope.</p>
+                       * Counts the records of a type, optionally narrowed by a lookup match (the same fields and rules as <code>POST /v1/records/lookup</code>) or by owner (<code>userId</code>, <code>scope</code>, as on <code>GET /v1/records</code>), and can compute <code>sum</code>, <code>min</code>, <code>max</code> and <code>avg</code> of a field and a count grouped by a field in the same call. Only records you can read are counted, exactly the records paging the equivalent lookup or list would return.
+                       * <p>One call examines at most 10,000 records, 20 MB of data or 10 seconds, whichever comes first. When it stops before the end, <code>complete</code> is false, <code>count</code> is a lower bound, and <code>nextCursor</code> continues the aggregate: pass it back as <code>startFrom</code> with the rest of the request unchanged, and combine the results (counts and sums add, take the smallest <code>min</code> and the largest <code>max</code>, recompute <code>avg</code> from <code>sum</code> and <code>valueCount</code>; group counts add exactly while every call's <code>groups.complete</code> is true). The result is exact or a stated lower bound, never an estimate. It is not a snapshot: a record written while an aggregate is being continued can be counted twice or not at all, since each call counts the records as it reads them.</p>
+                       * <p>A field you aggregate or group by must be kept inline by the type's schema (a lookup field, a <code>sortBy</code> target, or a field marked <code>filterable</code> or <code>inline</code>), and must not be sensitive. Each call is billed as one read for each started 1,000 records it examines or each started 1 MB of data it processes, whichever is larger, and at least one. With an <code>owner</code> filter, the records examined include the owner's records of other types. Requires the <code>records:r:&lt;type&gt;</code> scope.</p>
                        */
-                      public VectrosApiHttpResponse<RecordLookupPage> lookupRecords(
-                          LookupRecordsRequest request, RequestOptions requestOptions) {
+                      public VectrosApiHttpResponse<RecordAggregateResponse> aggregateRecords(
+                          RecordAggregateRequest request, RequestOptions requestOptions) {
                         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                          .addPathSegments("v1/records/lookup");QueryStringMapper.addQueryParameter(httpUrl, "type", request.getType(), false);
-                          QueryStringMapper.addQueryParameter(httpUrl, "field", request.getField(), false);
-                          if (request.getValue().isPresent()) {
-                            QueryStringMapper.addQueryParameter(httpUrl, "value", request.getValue().get(), false);
-                          }
-                          if (request.getFrom().isPresent()) {
-                            QueryStringMapper.addQueryParameter(httpUrl, "from", request.getFrom().get(), false);
-                          }
-                          if (request.getTo().isPresent()) {
-                            QueryStringMapper.addQueryParameter(httpUrl, "to", request.getTo().get(), false);
-                          }
-                          if (request.getPrefix().isPresent()) {
-                            QueryStringMapper.addQueryParameter(httpUrl, "prefix", request.getPrefix().get(), false);
-                          }
-                          if (request.getSortFrom().isPresent()) {
-                            QueryStringMapper.addQueryParameter(httpUrl, "sortFrom", request.getSortFrom().get(), false);
-                          }
-                          if (request.getSortTo().isPresent()) {
-                            QueryStringMapper.addQueryParameter(httpUrl, "sortTo", request.getSortTo().get(), false);
-                          }
-                          if (request.getStartFrom().isPresent()) {
-                            QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
-                          }
-                          if (request.getLimit().isPresent()) {
-                            QueryStringMapper.addQueryParameter(httpUrl, "limit", request.getLimit().get(), false);
-                          }
-                          if (request.getIncludePayload().isPresent()) {
-                            QueryStringMapper.addQueryParameter(httpUrl, "includePayload", request.getIncludePayload().get(), false);
-                          }
-                          if (request.getOrder().isPresent()) {
-                            QueryStringMapper.addQueryParameter(httpUrl, "order", request.getOrder().get(), false);
-                          }
-                          if (request.getValues().isPresent()) {
-                            QueryStringMapper.addQueryParameter(httpUrl, "values", request.getValues().get(), true);
-                          }
-                          if (requestOptions != null) {
+                          .addPathSegments("v1/records/aggregate");if (requestOptions != null) {
                             requestOptions.getQueryParameters().forEach((_key, _value) -> {
                               httpUrl.addQueryParameter(_key, _value);
                             } );
                           }
-                          Request.Builder _requestBuilder = new Request.Builder()
+                          RequestBody body;
+                          try {
+                            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
+                          }
+                          catch(JsonProcessingException e) {
+                            throw new VectrosApiException("Failed to serialize request", e);
+                          }
+                          Request okhttpRequest = new Request.Builder()
                             .url(httpUrl.build())
-                            .method("GET", null)
+                            .method("POST", body)
                             .headers(Headers.of(clientOptions.headers(requestOptions)))
-                            .addHeader("Accept", "application/json");
-                          Request okhttpRequest = _requestBuilder.build();
+                            .addHeader("Content-Type", "application/json")
+                            .addHeader("Accept", "application/json")
+                            .build();
                           OkHttpClient client = clientOptions.httpClient();
                           if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                             client = clientOptions.httpClientWithTimeout(requestOptions);
@@ -979,12 +956,13 @@ public class RawRecordsClient {
                             ResponseBody responseBody = response.body();
                             String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                             if (response.isSuccessful()) {
-                              return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RecordLookupPage.class), response);
+                              return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RecordAggregateResponse.class), response);
                             }
                             try {
                               switch (response.code()) {
                                 case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                 case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                 case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                               }
                             }
@@ -1003,39 +981,74 @@ public class RawRecordsClient {
                         }
 
                         /**
-                         * Body-based equivalent of <code>GET /v1/records/lookup</code>. Use this when looking up by a sensitive field: the value travels in the request body (and is blind-indexed server-side) instead of in the URL query string, so it never lands in access, CDN, or proxy logs. The GET variant rejects an exact-value lookup on a sensitive field and directs you here. Non-sensitive exact-value, range (<code>from</code>+<code>to</code>), and prefix lookups also work here, as does narrowing a <code>value</code> lookup by the field's sort key with <code>sortFrom</code>/<code>sortTo</code> — see the GET variant for what the sort key is and when narrowing by it is available. Returns the same <code>{data, nextCursor}</code> envelope and uses the same pagination as the GET variant; keep paging until <code>nextCursor</code> is null rather than stopping on an empty page. Requires the <code>records:r:&lt;type&gt;</code> scope.
+                         * Finds records by the value of a lookup field declared on the type's schema. Provide exactly one lookup mode: <code>value</code> (exact match), <code>from</code>+<code>to</code> (inclusive range) or <code>prefix</code> (string fields only); range and prefix lookups need a field declared with <code>rangeEnabled</code>. Range and prefix results are ordered by the field's value, exact-match results by the lookup's sort key (on a <code>rangeEnabled</code> field, by record key instead), ascending unless <code>order=desc</code>. Range and prefix lookups are not supported on a sensitive field, because its value is stored as a blind index and has no sortable order. An exact-<code>value</code> lookup on a sensitive field is also rejected on this GET endpoint — the value must not appear in the URL — so use the <code>POST /v1/records/lookup</code> body variant for sensitive fields.
+                         * <p>A <code>value</code> lookup can additionally be narrowed to a window of the lookup field's <strong>sort key</strong> using <code>sortFrom</code> and/or <code>sortTo</code> (inclusive) — for example, one session's records created since a timestamp. The sort key is whatever the schema declares as that lookup's <code>sortBy</code> (<code>createdAt</code> by default, <code>lastUpdated</code>, or another field), and bounds are given in that field's own units — epoch milliseconds for the two timestamp options. <strong>Records that have no value for the sorted field are never included in a bounded window</strong> — they are ordered ahead of every record that does have one, and a <code>sortFrom</code>/<code>sortTo</code> window only ever selects from records carrying a value. The sorted field does not have to be <code>required</code>.</p>
+                         * <p>Narrowing is available on any equality lookup your schema declares, including one beyond the fast-lookup budget, and on <code>externalId</code> — which is always ordered by creation time, so its bounds are epoch milliseconds whatever the schema says. It is rejected (<code>400</code>) for a field declared with <code>rangeEnabled</code>, for a lookup whose <code>sortBy</code> names a sensitive field (a sensitive value is stored as a blind index and has no order), and for a window whose start is after its end. Ownership fields are not lookup fields on this endpoint at all — see the <code>field</code> parameter.</p>
+                         * <p>While paging a narrowed lookup, keep every other parameter identical. The cursor is valid only for the exact query that returned it — changing <code>order</code>, <code>sortFrom</code>, <code>sortTo</code>, or dropping them altogether, is rejected rather than silently resumed at a position that means something different in the new query.</p>
+                         * <p>Results are paginated: set <code>limit</code> for the page size and pass the returned <code>nextCursor</code> back as <code>startFrom</code> for the next page. <strong>Keep paging until <code>nextCursor</code> is null</strong> — a page can come back empty or shorter than <code>limit</code> while more results remain, so an empty page is not the end of the results. Requires the <code>records:r:&lt;type&gt;</code> scope.</p>
                          */
-                        public VectrosApiHttpResponse<RecordLookupPage> lookupRecordsByBody(
-                            RecordLookupRequest request) {
-                          return lookupRecordsByBody(request,null);
+                        public VectrosApiHttpResponse<RecordLookupPage> lookupRecords(
+                            LookupRecordsRequest request) {
+                          return lookupRecords(request,null);
                         }
 
                         /**
-                         * Body-based equivalent of <code>GET /v1/records/lookup</code>. Use this when looking up by a sensitive field: the value travels in the request body (and is blind-indexed server-side) instead of in the URL query string, so it never lands in access, CDN, or proxy logs. The GET variant rejects an exact-value lookup on a sensitive field and directs you here. Non-sensitive exact-value, range (<code>from</code>+<code>to</code>), and prefix lookups also work here, as does narrowing a <code>value</code> lookup by the field's sort key with <code>sortFrom</code>/<code>sortTo</code> — see the GET variant for what the sort key is and when narrowing by it is available. Returns the same <code>{data, nextCursor}</code> envelope and uses the same pagination as the GET variant; keep paging until <code>nextCursor</code> is null rather than stopping on an empty page. Requires the <code>records:r:&lt;type&gt;</code> scope.
+                         * Finds records by the value of a lookup field declared on the type's schema. Provide exactly one lookup mode: <code>value</code> (exact match), <code>from</code>+<code>to</code> (inclusive range) or <code>prefix</code> (string fields only); range and prefix lookups need a field declared with <code>rangeEnabled</code>. Range and prefix results are ordered by the field's value, exact-match results by the lookup's sort key (on a <code>rangeEnabled</code> field, by record key instead), ascending unless <code>order=desc</code>. Range and prefix lookups are not supported on a sensitive field, because its value is stored as a blind index and has no sortable order. An exact-<code>value</code> lookup on a sensitive field is also rejected on this GET endpoint — the value must not appear in the URL — so use the <code>POST /v1/records/lookup</code> body variant for sensitive fields.
+                         * <p>A <code>value</code> lookup can additionally be narrowed to a window of the lookup field's <strong>sort key</strong> using <code>sortFrom</code> and/or <code>sortTo</code> (inclusive) — for example, one session's records created since a timestamp. The sort key is whatever the schema declares as that lookup's <code>sortBy</code> (<code>createdAt</code> by default, <code>lastUpdated</code>, or another field), and bounds are given in that field's own units — epoch milliseconds for the two timestamp options. <strong>Records that have no value for the sorted field are never included in a bounded window</strong> — they are ordered ahead of every record that does have one, and a <code>sortFrom</code>/<code>sortTo</code> window only ever selects from records carrying a value. The sorted field does not have to be <code>required</code>.</p>
+                         * <p>Narrowing is available on any equality lookup your schema declares, including one beyond the fast-lookup budget, and on <code>externalId</code> — which is always ordered by creation time, so its bounds are epoch milliseconds whatever the schema says. It is rejected (<code>400</code>) for a field declared with <code>rangeEnabled</code>, for a lookup whose <code>sortBy</code> names a sensitive field (a sensitive value is stored as a blind index and has no order), and for a window whose start is after its end. Ownership fields are not lookup fields on this endpoint at all — see the <code>field</code> parameter.</p>
+                         * <p>While paging a narrowed lookup, keep every other parameter identical. The cursor is valid only for the exact query that returned it — changing <code>order</code>, <code>sortFrom</code>, <code>sortTo</code>, or dropping them altogether, is rejected rather than silently resumed at a position that means something different in the new query.</p>
+                         * <p>Results are paginated: set <code>limit</code> for the page size and pass the returned <code>nextCursor</code> back as <code>startFrom</code> for the next page. <strong>Keep paging until <code>nextCursor</code> is null</strong> — a page can come back empty or shorter than <code>limit</code> while more results remain, so an empty page is not the end of the results. Requires the <code>records:r:&lt;type&gt;</code> scope.</p>
                          */
-                        public VectrosApiHttpResponse<RecordLookupPage> lookupRecordsByBody(
-                            RecordLookupRequest request, RequestOptions requestOptions) {
+                        public VectrosApiHttpResponse<RecordLookupPage> lookupRecords(
+                            LookupRecordsRequest request, RequestOptions requestOptions) {
                           HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                            .addPathSegments("v1/records/lookup");if (requestOptions != null) {
+                            .addPathSegments("v1/records/lookup");QueryStringMapper.addQueryParameter(httpUrl, "type", request.getType(), false);
+                            QueryStringMapper.addQueryParameter(httpUrl, "field", request.getField(), false);
+                            if (request.getValue().isPresent()) {
+                              QueryStringMapper.addQueryParameter(httpUrl, "value", request.getValue().get(), false);
+                            }
+                            if (request.getFrom().isPresent()) {
+                              QueryStringMapper.addQueryParameter(httpUrl, "from", request.getFrom().get(), false);
+                            }
+                            if (request.getTo().isPresent()) {
+                              QueryStringMapper.addQueryParameter(httpUrl, "to", request.getTo().get(), false);
+                            }
+                            if (request.getPrefix().isPresent()) {
+                              QueryStringMapper.addQueryParameter(httpUrl, "prefix", request.getPrefix().get(), false);
+                            }
+                            if (request.getSortFrom().isPresent()) {
+                              QueryStringMapper.addQueryParameter(httpUrl, "sortFrom", request.getSortFrom().get(), false);
+                            }
+                            if (request.getSortTo().isPresent()) {
+                              QueryStringMapper.addQueryParameter(httpUrl, "sortTo", request.getSortTo().get(), false);
+                            }
+                            if (request.getStartFrom().isPresent()) {
+                              QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
+                            }
+                            if (request.getLimit().isPresent()) {
+                              QueryStringMapper.addQueryParameter(httpUrl, "limit", request.getLimit().get(), false);
+                            }
+                            if (request.getIncludePayload().isPresent()) {
+                              QueryStringMapper.addQueryParameter(httpUrl, "includePayload", request.getIncludePayload().get(), false);
+                            }
+                            if (request.getOrder().isPresent()) {
+                              QueryStringMapper.addQueryParameter(httpUrl, "order", request.getOrder().get(), false);
+                            }
+                            if (request.getValues().isPresent()) {
+                              QueryStringMapper.addQueryParameter(httpUrl, "values", request.getValues().get(), true);
+                            }
+                            if (requestOptions != null) {
                               requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                 httpUrl.addQueryParameter(_key, _value);
                               } );
                             }
-                            RequestBody body;
-                            try {
-                              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
-                            }
-                            catch(JsonProcessingException e) {
-                              throw new VectrosApiException("Failed to serialize request", e);
-                            }
-                            Request okhttpRequest = new Request.Builder()
+                            Request.Builder _requestBuilder = new Request.Builder()
                               .url(httpUrl.build())
-                              .method("POST", body)
+                              .method("GET", null)
                               .headers(Headers.of(clientOptions.headers(requestOptions)))
-                              .addHeader("Content-Type", "application/json")
-                              .addHeader("Accept", "application/json")
-                              .build();
+                              .addHeader("Accept", "application/json");
+                            Request okhttpRequest = _requestBuilder.build();
                             OkHttpClient client = clientOptions.httpClient();
                             if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                               client = clientOptions.httpClientWithTimeout(requestOptions);
@@ -1053,7 +1066,6 @@ public class RawRecordsClient {
                                 switch (response.code()) {
                                   case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                   case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                  case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                   case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                 }
                               }
@@ -1072,24 +1084,21 @@ public class RawRecordsClient {
                           }
 
                           /**
-                           * Looks up the address of one <code>geo</code> field filled from an address (<code>geocode.from</code>) again, even though the address has not changed. The field becomes PENDING and its coordinates are removed at once, on the record and on any public copy; they are filled again only if the new lookup finds the address (status OK). Follow it with <code>geocodeStatus</code> on a read of the record. Charged 1 credit when the new result is saved on the record, like any address lookup, and counted toward the tenant's daily geocoding limit. If the record has a public view, the re-check also updates its public copy up to twice (when the old location is cleared and when the new result is saved); each of those updates is charged at the normal write rate, in addition to the 1 credit. Note that each request after the field settles starts a new, charged lookup. It is refused for a field whose coordinates you supplied, a field with no address, and a field already <code>PENDING</code>. Requires the <code>records:u:&lt;type&gt;</code> scope, with ownership checked as for updating the record.
+                           * Body-based equivalent of <code>GET /v1/records/lookup</code>. Use this when looking up by a sensitive field: the value travels in the request body (and is blind-indexed server-side) instead of in the URL query string, so it never lands in access, CDN, or proxy logs. The GET variant rejects an exact-value lookup on a sensitive field and directs you here. Non-sensitive exact-value, range (<code>from</code>+<code>to</code>), and prefix lookups also work here, as does narrowing a <code>value</code> lookup by the field's sort key with <code>sortFrom</code>/<code>sortTo</code> — see the GET variant for what the sort key is and when narrowing by it is available. Returns the same <code>{data, nextCursor}</code> envelope and uses the same pagination as the GET variant; keep paging until <code>nextCursor</code> is null rather than stopping on an empty page. Requires the <code>records:r:&lt;type&gt;</code> scope.
                            */
-                          public VectrosApiHttpResponse<GeocodeQueuedResponse> geocodeRecord(
-                              String id, GeocodeRequestBody request) {
-                            return geocodeRecord(id,request,null);
+                          public VectrosApiHttpResponse<RecordLookupPage> lookupRecordsByBody(
+                              RecordLookupRequest request) {
+                            return lookupRecordsByBody(request,null);
                           }
 
                           /**
-                           * Looks up the address of one <code>geo</code> field filled from an address (<code>geocode.from</code>) again, even though the address has not changed. The field becomes PENDING and its coordinates are removed at once, on the record and on any public copy; they are filled again only if the new lookup finds the address (status OK). Follow it with <code>geocodeStatus</code> on a read of the record. Charged 1 credit when the new result is saved on the record, like any address lookup, and counted toward the tenant's daily geocoding limit. If the record has a public view, the re-check also updates its public copy up to twice (when the old location is cleared and when the new result is saved); each of those updates is charged at the normal write rate, in addition to the 1 credit. Note that each request after the field settles starts a new, charged lookup. It is refused for a field whose coordinates you supplied, a field with no address, and a field already <code>PENDING</code>. Requires the <code>records:u:&lt;type&gt;</code> scope, with ownership checked as for updating the record.
+                           * Body-based equivalent of <code>GET /v1/records/lookup</code>. Use this when looking up by a sensitive field: the value travels in the request body (and is blind-indexed server-side) instead of in the URL query string, so it never lands in access, CDN, or proxy logs. The GET variant rejects an exact-value lookup on a sensitive field and directs you here. Non-sensitive exact-value, range (<code>from</code>+<code>to</code>), and prefix lookups also work here, as does narrowing a <code>value</code> lookup by the field's sort key with <code>sortFrom</code>/<code>sortTo</code> — see the GET variant for what the sort key is and when narrowing by it is available. Returns the same <code>{data, nextCursor}</code> envelope and uses the same pagination as the GET variant; keep paging until <code>nextCursor</code> is null rather than stopping on an empty page. Requires the <code>records:r:&lt;type&gt;</code> scope.
                            */
-                          public VectrosApiHttpResponse<GeocodeQueuedResponse> geocodeRecord(
-                              String id, GeocodeRequestBody request,
-                              RequestOptions requestOptions) {
+                          public VectrosApiHttpResponse<RecordLookupPage> lookupRecordsByBody(
+                              RecordLookupRequest request, RequestOptions requestOptions) {
                             HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
-                              .addPathSegments("v1/records")
-                              .addPathSegment(PathSegments.validate(id))
-                              .addPathSegments("geocode");if (requestOptions != null) {
+                              .addPathSegments("v1/records/lookup");if (requestOptions != null) {
                                 requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                   httpUrl.addQueryParameter(_key, _value);
                                 } );
@@ -1119,15 +1128,12 @@ public class RawRecordsClient {
                                 ResponseBody responseBody = response.body();
                                 String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                 if (response.isSuccessful()) {
-                                  return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, GeocodeQueuedResponse.class), response);
+                                  return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RecordLookupPage.class), response);
                                 }
                                 try {
                                   switch (response.code()) {
                                     case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                     case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                    case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                    case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                    case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                     case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                     case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                   }
@@ -1147,50 +1153,42 @@ public class RawRecordsClient {
                             }
 
                             /**
-                             * For a record whose type has a <code>publicView</code> in <code>projection</code> mode: what the public sees of it, which is the fields the type lists, as last copied from the record. <code>published</code> is false when the record is not public now. Requires the <code>records:r:&lt;type&gt;</code> scope, with ownership checked as for reading the record.
+                             * Looks up the address of one <code>geo</code> field filled from an address (<code>geocode.from</code>) again, even though the address has not changed. The field becomes PENDING and its coordinates are removed at once, on the record and on any public copy; they are filled again only if the new lookup finds the address (status OK). Follow it with <code>geocodeStatus</code> on a read of the record. Charged 1 credit when the new result is saved on the record, like any address lookup, and counted toward the tenant's daily geocoding limit. If the record has a public view, the re-check also updates its public copy up to twice (when the old location is cleared and when the new result is saved); each of those updates is charged at the normal write rate, in addition to the 1 credit. Note that each request after the field settles starts a new, charged lookup. It is refused for a field whose coordinates you supplied, a field with no address, and a field already <code>PENDING</code>. Requires the <code>records:u:&lt;type&gt;</code> scope, with ownership checked as for updating the record.
                              */
-                            public VectrosApiHttpResponse<PublicViewCopyResponse> getRecordPublicView(
-                                String id) {
-                              return getRecordPublicView(id,GetRecordPublicViewRequest.builder().build());
+                            public VectrosApiHttpResponse<GeocodeQueuedResponse> geocodeRecord(
+                                String id, GeocodeRequestBody request) {
+                              return geocodeRecord(id,request,null);
                             }
 
                             /**
-                             * For a record whose type has a <code>publicView</code> in <code>projection</code> mode: what the public sees of it, which is the fields the type lists, as last copied from the record. <code>published</code> is false when the record is not public now. Requires the <code>records:r:&lt;type&gt;</code> scope, with ownership checked as for reading the record.
+                             * Looks up the address of one <code>geo</code> field filled from an address (<code>geocode.from</code>) again, even though the address has not changed. The field becomes PENDING and its coordinates are removed at once, on the record and on any public copy; they are filled again only if the new lookup finds the address (status OK). Follow it with <code>geocodeStatus</code> on a read of the record. Charged 1 credit when the new result is saved on the record, like any address lookup, and counted toward the tenant's daily geocoding limit. If the record has a public view, the re-check also updates its public copy up to twice (when the old location is cleared and when the new result is saved); each of those updates is charged at the normal write rate, in addition to the 1 credit. Note that each request after the field settles starts a new, charged lookup. It is refused for a field whose coordinates you supplied, a field with no address, and a field already <code>PENDING</code>. Requires the <code>records:u:&lt;type&gt;</code> scope, with ownership checked as for updating the record.
                              */
-                            public VectrosApiHttpResponse<PublicViewCopyResponse> getRecordPublicView(
-                                String id, RequestOptions requestOptions) {
-                              return getRecordPublicView(id,GetRecordPublicViewRequest.builder().build(),requestOptions);
-                            }
-
-                            /**
-                             * For a record whose type has a <code>publicView</code> in <code>projection</code> mode: what the public sees of it, which is the fields the type lists, as last copied from the record. <code>published</code> is false when the record is not public now. Requires the <code>records:r:&lt;type&gt;</code> scope, with ownership checked as for reading the record.
-                             */
-                            public VectrosApiHttpResponse<PublicViewCopyResponse> getRecordPublicView(
-                                String id, GetRecordPublicViewRequest request) {
-                              return getRecordPublicView(id,request,null);
-                            }
-
-                            /**
-                             * For a record whose type has a <code>publicView</code> in <code>projection</code> mode: what the public sees of it, which is the fields the type lists, as last copied from the record. <code>published</code> is false when the record is not public now. Requires the <code>records:r:&lt;type&gt;</code> scope, with ownership checked as for reading the record.
-                             */
-                            public VectrosApiHttpResponse<PublicViewCopyResponse> getRecordPublicView(
-                                String id, GetRecordPublicViewRequest request,
+                            public VectrosApiHttpResponse<GeocodeQueuedResponse> geocodeRecord(
+                                String id, GeocodeRequestBody request,
                                 RequestOptions requestOptions) {
                               HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                 .addPathSegments("v1/records")
                                 .addPathSegment(PathSegments.validate(id))
-                                .addPathSegments("public-view");if (requestOptions != null) {
+                                .addPathSegments("geocode");if (requestOptions != null) {
                                   requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                     httpUrl.addQueryParameter(_key, _value);
                                   } );
                                 }
-                                Request.Builder _requestBuilder = new Request.Builder()
+                                RequestBody body;
+                                try {
+                                  body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
+                                }
+                                catch(JsonProcessingException e) {
+                                  throw new VectrosApiException("Failed to serialize request", e);
+                                }
+                                Request okhttpRequest = new Request.Builder()
                                   .url(httpUrl.build())
-                                  .method("GET", null)
+                                  .method("POST", body)
                                   .headers(Headers.of(clientOptions.headers(requestOptions)))
-                                  .addHeader("Accept", "application/json");
-                                Request okhttpRequest = _requestBuilder.build();
+                                  .addHeader("Content-Type", "application/json")
+                                  .addHeader("Accept", "application/json")
+                                  .build();
                                 OkHttpClient client = clientOptions.httpClient();
                                 if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                   client = clientOptions.httpClientWithTimeout(requestOptions);
@@ -1202,13 +1200,16 @@ public class RawRecordsClient {
                                   ResponseBody responseBody = response.body();
                                   String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                   if (response.isSuccessful()) {
-                                    return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, PublicViewCopyResponse.class), response);
+                                    return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, GeocodeQueuedResponse.class), response);
                                   }
                                   try {
                                     switch (response.code()) {
                                       case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                       case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                      case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                       case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                      case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                      case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                       case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                     }
                                   }
@@ -1227,40 +1228,40 @@ public class RawRecordsClient {
                               }
 
                               /**
-                               * Returns the tombstone left behind when a record was hard-deleted, confirming the deletion and recording when it happened. Look it up using the deleted record's original ID. Requires the <code>records:r:&lt;type&gt;</code> scope, granted without a <code>data_scope</code> restriction: the owner of a deleted record cannot be checked, so a credential confined to an ownership compartment (e.g. <code>data_scope: {scope:org: [org_A]}</code>) cannot read tombstones, including for records it owned.
+                               * For a record whose type has a <code>publicView</code> in <code>projection</code> mode: what the public sees of it, which is the fields the type lists, as last copied from the record. <code>published</code> is false when the record is not public now. Requires the <code>records:r:&lt;type&gt;</code> scope, with ownership checked as for reading the record.
                                */
-                              public VectrosApiHttpResponse<TombstoneResponse> getRecordTombstone(
+                              public VectrosApiHttpResponse<PublicViewCopyResponse> getRecordPublicView(
                                   String id) {
-                                return getRecordTombstone(id,GetRecordTombstoneRequest.builder().build());
+                                return getRecordPublicView(id,GetRecordPublicViewRequest.builder().build());
                               }
 
                               /**
-                               * Returns the tombstone left behind when a record was hard-deleted, confirming the deletion and recording when it happened. Look it up using the deleted record's original ID. Requires the <code>records:r:&lt;type&gt;</code> scope, granted without a <code>data_scope</code> restriction: the owner of a deleted record cannot be checked, so a credential confined to an ownership compartment (e.g. <code>data_scope: {scope:org: [org_A]}</code>) cannot read tombstones, including for records it owned.
+                               * For a record whose type has a <code>publicView</code> in <code>projection</code> mode: what the public sees of it, which is the fields the type lists, as last copied from the record. <code>published</code> is false when the record is not public now. Requires the <code>records:r:&lt;type&gt;</code> scope, with ownership checked as for reading the record.
                                */
-                              public VectrosApiHttpResponse<TombstoneResponse> getRecordTombstone(
+                              public VectrosApiHttpResponse<PublicViewCopyResponse> getRecordPublicView(
                                   String id, RequestOptions requestOptions) {
-                                return getRecordTombstone(id,GetRecordTombstoneRequest.builder().build(),requestOptions);
+                                return getRecordPublicView(id,GetRecordPublicViewRequest.builder().build(),requestOptions);
                               }
 
                               /**
-                               * Returns the tombstone left behind when a record was hard-deleted, confirming the deletion and recording when it happened. Look it up using the deleted record's original ID. Requires the <code>records:r:&lt;type&gt;</code> scope, granted without a <code>data_scope</code> restriction: the owner of a deleted record cannot be checked, so a credential confined to an ownership compartment (e.g. <code>data_scope: {scope:org: [org_A]}</code>) cannot read tombstones, including for records it owned.
+                               * For a record whose type has a <code>publicView</code> in <code>projection</code> mode: what the public sees of it, which is the fields the type lists, as last copied from the record. <code>published</code> is false when the record is not public now. Requires the <code>records:r:&lt;type&gt;</code> scope, with ownership checked as for reading the record.
                                */
-                              public VectrosApiHttpResponse<TombstoneResponse> getRecordTombstone(
-                                  String id, GetRecordTombstoneRequest request) {
-                                return getRecordTombstone(id,request,null);
+                              public VectrosApiHttpResponse<PublicViewCopyResponse> getRecordPublicView(
+                                  String id, GetRecordPublicViewRequest request) {
+                                return getRecordPublicView(id,request,null);
                               }
 
                               /**
-                               * Returns the tombstone left behind when a record was hard-deleted, confirming the deletion and recording when it happened. Look it up using the deleted record's original ID. Requires the <code>records:r:&lt;type&gt;</code> scope, granted without a <code>data_scope</code> restriction: the owner of a deleted record cannot be checked, so a credential confined to an ownership compartment (e.g. <code>data_scope: {scope:org: [org_A]}</code>) cannot read tombstones, including for records it owned.
+                               * For a record whose type has a <code>publicView</code> in <code>projection</code> mode: what the public sees of it, which is the fields the type lists, as last copied from the record. <code>published</code> is false when the record is not public now. Requires the <code>records:r:&lt;type&gt;</code> scope, with ownership checked as for reading the record.
                                */
-                              public VectrosApiHttpResponse<TombstoneResponse> getRecordTombstone(
-                                  String id, GetRecordTombstoneRequest request,
+                              public VectrosApiHttpResponse<PublicViewCopyResponse> getRecordPublicView(
+                                  String id, GetRecordPublicViewRequest request,
                                   RequestOptions requestOptions) {
                                 HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                   .addPathSegments("v1/records")
                                   .addPathSegment(PathSegments.validate(id))
-                                  .addPathSegments("tombstone");if (requestOptions != null) {
+                                  .addPathSegments("public-view");if (requestOptions != null) {
                                     requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                       httpUrl.addQueryParameter(_key, _value);
                                     } );
@@ -1282,10 +1283,11 @@ public class RawRecordsClient {
                                     ResponseBody responseBody = response.body();
                                     String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                     if (response.isSuccessful()) {
-                                      return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, TombstoneResponse.class), response);
+                                      return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, PublicViewCopyResponse.class), response);
                                     }
                                     try {
                                       switch (response.code()) {
+                                        case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                         case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                         case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                         case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
@@ -1306,43 +1308,40 @@ public class RawRecordsClient {
                                 }
 
                                 /**
-                                 * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
+                                 * Returns the tombstone left behind when a record was hard-deleted, confirming the deletion and recording when it happened. Look it up using the deleted record's original ID. Requires the <code>records:r:&lt;type&gt;</code> scope, granted without a <code>data_scope</code> restriction: the owner of a deleted record cannot be checked, so a credential confined to an ownership compartment (e.g. <code>data_scope: {scope:org: [org_A]}</code>) cannot read tombstones, including for records it owned.
                                  */
-                                public VectrosApiHttpResponse<ModelDataVersionPage> getRecordVersions(
+                                public VectrosApiHttpResponse<TombstoneResponse> getRecordTombstone(
                                     String id) {
-                                  return getRecordVersions(id,GetRecordVersionsRequest.builder().build());
+                                  return getRecordTombstone(id,GetRecordTombstoneRequest.builder().build());
                                 }
 
                                 /**
-                                 * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
+                                 * Returns the tombstone left behind when a record was hard-deleted, confirming the deletion and recording when it happened. Look it up using the deleted record's original ID. Requires the <code>records:r:&lt;type&gt;</code> scope, granted without a <code>data_scope</code> restriction: the owner of a deleted record cannot be checked, so a credential confined to an ownership compartment (e.g. <code>data_scope: {scope:org: [org_A]}</code>) cannot read tombstones, including for records it owned.
                                  */
-                                public VectrosApiHttpResponse<ModelDataVersionPage> getRecordVersions(
+                                public VectrosApiHttpResponse<TombstoneResponse> getRecordTombstone(
                                     String id, RequestOptions requestOptions) {
-                                  return getRecordVersions(id,GetRecordVersionsRequest.builder().build(),requestOptions);
+                                  return getRecordTombstone(id,GetRecordTombstoneRequest.builder().build(),requestOptions);
                                 }
 
                                 /**
-                                 * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
+                                 * Returns the tombstone left behind when a record was hard-deleted, confirming the deletion and recording when it happened. Look it up using the deleted record's original ID. Requires the <code>records:r:&lt;type&gt;</code> scope, granted without a <code>data_scope</code> restriction: the owner of a deleted record cannot be checked, so a credential confined to an ownership compartment (e.g. <code>data_scope: {scope:org: [org_A]}</code>) cannot read tombstones, including for records it owned.
                                  */
-                                public VectrosApiHttpResponse<ModelDataVersionPage> getRecordVersions(
-                                    String id, GetRecordVersionsRequest request) {
-                                  return getRecordVersions(id,request,null);
+                                public VectrosApiHttpResponse<TombstoneResponse> getRecordTombstone(
+                                    String id, GetRecordTombstoneRequest request) {
+                                  return getRecordTombstone(id,request,null);
                                 }
 
                                 /**
-                                 * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
+                                 * Returns the tombstone left behind when a record was hard-deleted, confirming the deletion and recording when it happened. Look it up using the deleted record's original ID. Requires the <code>records:r:&lt;type&gt;</code> scope, granted without a <code>data_scope</code> restriction: the owner of a deleted record cannot be checked, so a credential confined to an ownership compartment (e.g. <code>data_scope: {scope:org: [org_A]}</code>) cannot read tombstones, including for records it owned.
                                  */
-                                public VectrosApiHttpResponse<ModelDataVersionPage> getRecordVersions(
-                                    String id, GetRecordVersionsRequest request,
+                                public VectrosApiHttpResponse<TombstoneResponse> getRecordTombstone(
+                                    String id, GetRecordTombstoneRequest request,
                                     RequestOptions requestOptions) {
                                   HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                     .addPathSegments("v1/records")
                                     .addPathSegment(PathSegments.validate(id))
-                                    .addPathSegments("versions");if (request.getStartFrom().isPresent()) {
-                                      QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
-                                    }
-                                    if (requestOptions != null) {
+                                    .addPathSegments("tombstone");if (requestOptions != null) {
                                       requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                         httpUrl.addQueryParameter(_key, _value);
                                       } );
@@ -1364,13 +1363,12 @@ public class RawRecordsClient {
                                       ResponseBody responseBody = response.body();
                                       String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                       if (response.isSuccessful()) {
-                                        return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ModelDataVersionPage.class), response);
+                                        return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, TombstoneResponse.class), response);
                                       }
                                       try {
                                         switch (response.code()) {
                                           case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                           case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                          case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                           case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                         }
                                       }
@@ -1389,66 +1387,71 @@ public class RawRecordsClient {
                                   }
 
                                   /**
-                                   * Keep a counter on its own lean record type: <code>indexMode</code> <code>NONE</code>, small, the counted field <code>inline: true</code>, no <code>rangeEnabled</code>/<code>allowOverflow</code> lookups. On a searchable type an increment does not re-index the record, because the counted field cannot be searchable or filterable, except once, on the first increment after the type's schema changes. Lookups that copy the record are each updated too; whoever keeps a counter there accepts that cost. Adds <code>by</code> to one <code>number</code> field of a record as a single database operation, so concurrent requests never overwrite each other's change: each one is applied to the value as it is at that moment, with no version to match. Under heavy contention a request can still be answered <code>409</code> without an error code; retry it. Send an <code>Idempotency-Key</code> to make a retry safe: retry a <code>5xx</code> or a lost response with the same key and it is not added again (short of a fault in the platform's own key store right after the increment). The result must stay within plus or minus 9007199254740991. Optional limits in <code>where</code> are checked against the NEW value in the same operation; if one does not hold, nothing changes and the request is refused with <code>INCREMENT_CONDITION_NOT_MET</code>. The field's own schema <code>validation.min</code>/<code>max</code> always apply too. A field with no value counts as 0. The record's <code>version</code> and update time change as for any update, and it records a version-history entry and fires the type's update triggers. On a type whose <code>indexMode</code> is not <code>NONE</code> it re-indexes the record for search (and may embed it again) only on the first increment after the type's schema changes; keep a busy counter on a type with <code>indexMode</code> <code>NONE</code>. Allowed only for a <code>number</code> field that is not sensitive, searchable or filterable, not a lookup field or a lookup's <code>sortBy</code>, not an address source of a <code>geo</code> field and not copied into a public view (otherwise <code>400</code> <code>INCREMENT_FIELD_NOT_ELIGIBLE</code>). A lookup that keeps a copy of the record (<code>rangeEnabled</code>, <code>allowOverflow</code>) is updated in the same operation. When the record's payload is stored externally (under storageProfile STANDARD, at 4096 bytes or more: see <code>payloadExternalized</code> on the record), only a field declared <code>inline: true</code> can be incremented; any other is <code>400</code> <code>INCREMENT_PAYLOAD_EXTERNALIZED</code>. Requires the <code>records:u:&lt;type&gt;</code> scope, with ownership checked as for updating the record. Charged as a record update.
+                                   * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values. A page can hold fewer entries than usual, or none, while <code>nextCursor</code> is set. Keep paging until <code>nextCursor</code> is null.
                                    */
-                                  public VectrosApiHttpResponse<RecordIncrementResponse> incrementRecord(
-                                      String id, RecordIncrementRequest request) {
-                                    return incrementRecord(id,request,null);
+                                  public VectrosApiHttpResponse<ModelDataVersionPage> getRecordVersions(
+                                      String id) {
+                                    return getRecordVersions(id,GetRecordVersionsRequest.builder().build());
                                   }
 
                                   /**
-                                   * Keep a counter on its own lean record type: <code>indexMode</code> <code>NONE</code>, small, the counted field <code>inline: true</code>, no <code>rangeEnabled</code>/<code>allowOverflow</code> lookups. On a searchable type an increment does not re-index the record, because the counted field cannot be searchable or filterable, except once, on the first increment after the type's schema changes. Lookups that copy the record are each updated too; whoever keeps a counter there accepts that cost. Adds <code>by</code> to one <code>number</code> field of a record as a single database operation, so concurrent requests never overwrite each other's change: each one is applied to the value as it is at that moment, with no version to match. Under heavy contention a request can still be answered <code>409</code> without an error code; retry it. Send an <code>Idempotency-Key</code> to make a retry safe: retry a <code>5xx</code> or a lost response with the same key and it is not added again (short of a fault in the platform's own key store right after the increment). The result must stay within plus or minus 9007199254740991. Optional limits in <code>where</code> are checked against the NEW value in the same operation; if one does not hold, nothing changes and the request is refused with <code>INCREMENT_CONDITION_NOT_MET</code>. The field's own schema <code>validation.min</code>/<code>max</code> always apply too. A field with no value counts as 0. The record's <code>version</code> and update time change as for any update, and it records a version-history entry and fires the type's update triggers. On a type whose <code>indexMode</code> is not <code>NONE</code> it re-indexes the record for search (and may embed it again) only on the first increment after the type's schema changes; keep a busy counter on a type with <code>indexMode</code> <code>NONE</code>. Allowed only for a <code>number</code> field that is not sensitive, searchable or filterable, not a lookup field or a lookup's <code>sortBy</code>, not an address source of a <code>geo</code> field and not copied into a public view (otherwise <code>400</code> <code>INCREMENT_FIELD_NOT_ELIGIBLE</code>). A lookup that keeps a copy of the record (<code>rangeEnabled</code>, <code>allowOverflow</code>) is updated in the same operation. When the record's payload is stored externally (under storageProfile STANDARD, at 4096 bytes or more: see <code>payloadExternalized</code> on the record), only a field declared <code>inline: true</code> can be incremented; any other is <code>400</code> <code>INCREMENT_PAYLOAD_EXTERNALIZED</code>. Requires the <code>records:u:&lt;type&gt;</code> scope, with ownership checked as for updating the record. Charged as a record update.
+                                   * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values. A page can hold fewer entries than usual, or none, while <code>nextCursor</code> is set. Keep paging until <code>nextCursor</code> is null.
                                    */
-                                  public VectrosApiHttpResponse<RecordIncrementResponse> incrementRecord(
-                                      String id, RecordIncrementRequest request,
+                                  public VectrosApiHttpResponse<ModelDataVersionPage> getRecordVersions(
+                                      String id, RequestOptions requestOptions) {
+                                    return getRecordVersions(id,GetRecordVersionsRequest.builder().build(),requestOptions);
+                                  }
+
+                                  /**
+                                   * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values. A page can hold fewer entries than usual, or none, while <code>nextCursor</code> is set. Keep paging until <code>nextCursor</code> is null.
+                                   */
+                                  public VectrosApiHttpResponse<ModelDataVersionPage> getRecordVersions(
+                                      String id, GetRecordVersionsRequest request) {
+                                    return getRecordVersions(id,request,null);
+                                  }
+
+                                  /**
+                                   * Returns the audit trail of past versions for a record, as a paginated <code>{data, nextCursor}</code> page. This is available only when the record type's schema has audit history enabled (the default); if it is disabled, the endpoint returns 409. Requires the <code>records:r:&lt;type&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values. A page can hold fewer entries than usual, or none, while <code>nextCursor</code> is set. Keep paging until <code>nextCursor</code> is null.
+                                   */
+                                  public VectrosApiHttpResponse<ModelDataVersionPage> getRecordVersions(
+                                      String id, GetRecordVersionsRequest request,
                                       RequestOptions requestOptions) {
                                     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                       .addPathSegments("v1/records")
                                       .addPathSegment(PathSegments.validate(id))
-                                      .addPathSegments("increment");if (requestOptions != null) {
+                                      .addPathSegments("versions");if (request.getStartFrom().isPresent()) {
+                                        QueryStringMapper.addQueryParameter(httpUrl, "startFrom", request.getStartFrom().get(), false);
+                                      }
+                                      if (requestOptions != null) {
                                         requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                           httpUrl.addQueryParameter(_key, _value);
                                         } );
                                       }
-                                      RequestBody body;
-                                      try {
-                                        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
-                                      }
-                                      catch(Exception e) {
-                                        throw new RuntimeException(e);
-                                      }
                                       Request.Builder _requestBuilder = new Request.Builder()
                                         .url(httpUrl.build())
-                                        .method("POST", body)
+                                        .method("GET", null)
                                         .headers(Headers.of(clientOptions.headers(requestOptions)))
-                                        .addHeader("Content-Type", "application/json")
                                         .addHeader("Accept", "application/json");
-                                      if (request.getIdempotencyKey().isPresent()) {
-                                        _requestBuilder.addHeader("Idempotency-Key", request.getIdempotencyKey().get());
-                                      }
                                       Request okhttpRequest = _requestBuilder.build();
                                       OkHttpClient client = clientOptions.httpClient();
                                       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                                         client = clientOptions.httpClientWithTimeout(requestOptions);
                                       }
-                                      okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
+                                      if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                                        okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                                      }
                                       try (Response response = client.newCall(okhttpRequest).execute()) {
                                         ResponseBody responseBody = response.body();
                                         String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                         if (response.isSuccessful()) {
-                                          return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RecordIncrementResponse.class), response);
+                                          return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ModelDataVersionPage.class), response);
                                         }
                                         try {
                                           switch (response.code()) {
-                                            case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                             case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                            case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                             case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                             case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                            case 422:throw new UnprocessableEntityError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                            case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                                            case 500:throw new InternalServerError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                             case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                           }
                                         }
@@ -1467,56 +1470,31 @@ public class RawRecordsClient {
                                     }
 
                                     /**
-                                     * Puts a record back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/records/{id}/versions</code>). The restore is an ordinary update of the record's <code>payload</code>: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a record's ownership, scopes, folder, type or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
-                                     * <p>A record that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW record, with a new <code>id</code>, created in the same app context through the normal create path (charged as one create), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you, as for any create. Restoring it again from the same version returns the record already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). References to the old <code>id</code> are not updated. Restoring a deleted record requires the <code>records:c:&lt;type&gt;</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough).</p>
-                                     * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>records:r:&lt;type&gt;</code> and <code>records:u:&lt;type&gt;</code> scopes. The record type's schema must have audit history enabled (the default). Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+                                     * Keep a counter on its own lean record type: <code>indexMode</code> <code>NONE</code>, small, the counted field <code>inline: true</code>, no <code>rangeEnabled</code>/<code>allowOverflow</code> lookups. On a searchable type an increment does not re-index the record, because the counted field cannot be searchable or filterable, except once, on the first increment after the type's schema changes. Lookups that copy the record are each updated too; whoever keeps a counter there accepts that cost. Adds <code>by</code> to one <code>number</code> field of a record as a single database operation, so concurrent requests never overwrite each other's change: each one is applied to the value as it is at that moment, with no version to match. Under heavy contention a request can still be answered <code>409</code> without an error code; retry it. Send an <code>Idempotency-Key</code> to make a retry safe: retry a <code>5xx</code> or a lost response with the same key and it is not added again (short of a fault in the platform's own key store right after the increment). The result must stay within plus or minus 9007199254740991. Optional limits in <code>where</code> are checked against the NEW value in the same operation; if one does not hold, nothing changes and the request is refused with <code>INCREMENT_CONDITION_NOT_MET</code>. The field's own schema <code>validation.min</code>/<code>max</code> always apply too. A field with no value counts as 0. The record's <code>version</code> and update time change as for any update, and it records a version-history entry and fires the type's update triggers. On a type whose <code>indexMode</code> is not <code>NONE</code> it re-indexes the record for search (and may embed it again) only on the first increment after the type's schema changes; keep a busy counter on a type with <code>indexMode</code> <code>NONE</code>. Allowed only for a <code>number</code> field that is not sensitive, searchable or filterable, not a lookup field or a lookup's <code>sortBy</code>, not an address source of a <code>geo</code> field and not copied into a public view (otherwise <code>400</code> <code>INCREMENT_FIELD_NOT_ELIGIBLE</code>). A lookup that keeps a copy of the record (<code>rangeEnabled</code>, <code>allowOverflow</code>) is updated in the same operation. When the record's payload is stored externally (under storageProfile STANDARD, at 4096 bytes or more: see <code>payloadExternalized</code> on the record), only a field declared <code>inline: true</code> can be incremented; any other is <code>400</code> <code>INCREMENT_PAYLOAD_EXTERNALIZED</code>. Requires the <code>records:u:&lt;type&gt;</code> scope, with ownership checked as for updating the record. Charged as a record update.
                                      */
-                                    public VectrosApiHttpResponse<RecordRestoreResponse> restoreRecordVersion(
-                                        String id, VersionRestoreRequest body) {
-                                      return restoreRecordVersion(id, RestoreRecordVersionRequest.builder().body(body).build());
+                                    public VectrosApiHttpResponse<RecordIncrementResponse> incrementRecord(
+                                        String id, RecordIncrementRequest request) {
+                                      return incrementRecord(id,request,null);
                                     }
 
                                     /**
-                                     * Puts a record back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/records/{id}/versions</code>). The restore is an ordinary update of the record's <code>payload</code>: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a record's ownership, scopes, folder, type or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
-                                     * <p>A record that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW record, with a new <code>id</code>, created in the same app context through the normal create path (charged as one create), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you, as for any create. Restoring it again from the same version returns the record already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). References to the old <code>id</code> are not updated. Restoring a deleted record requires the <code>records:c:&lt;type&gt;</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough).</p>
-                                     * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>records:r:&lt;type&gt;</code> and <code>records:u:&lt;type&gt;</code> scopes. The record type's schema must have audit history enabled (the default). Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+                                     * Keep a counter on its own lean record type: <code>indexMode</code> <code>NONE</code>, small, the counted field <code>inline: true</code>, no <code>rangeEnabled</code>/<code>allowOverflow</code> lookups. On a searchable type an increment does not re-index the record, because the counted field cannot be searchable or filterable, except once, on the first increment after the type's schema changes. Lookups that copy the record are each updated too; whoever keeps a counter there accepts that cost. Adds <code>by</code> to one <code>number</code> field of a record as a single database operation, so concurrent requests never overwrite each other's change: each one is applied to the value as it is at that moment, with no version to match. Under heavy contention a request can still be answered <code>409</code> without an error code; retry it. Send an <code>Idempotency-Key</code> to make a retry safe: retry a <code>5xx</code> or a lost response with the same key and it is not added again (short of a fault in the platform's own key store right after the increment). The result must stay within plus or minus 9007199254740991. Optional limits in <code>where</code> are checked against the NEW value in the same operation; if one does not hold, nothing changes and the request is refused with <code>INCREMENT_CONDITION_NOT_MET</code>. The field's own schema <code>validation.min</code>/<code>max</code> always apply too. A field with no value counts as 0. The record's <code>version</code> and update time change as for any update, and it records a version-history entry and fires the type's update triggers. On a type whose <code>indexMode</code> is not <code>NONE</code> it re-indexes the record for search (and may embed it again) only on the first increment after the type's schema changes; keep a busy counter on a type with <code>indexMode</code> <code>NONE</code>. Allowed only for a <code>number</code> field that is not sensitive, searchable or filterable, not a lookup field or a lookup's <code>sortBy</code>, not an address source of a <code>geo</code> field and not copied into a public view (otherwise <code>400</code> <code>INCREMENT_FIELD_NOT_ELIGIBLE</code>). A lookup that keeps a copy of the record (<code>rangeEnabled</code>, <code>allowOverflow</code>) is updated in the same operation. When the record's payload is stored externally (under storageProfile STANDARD, at 4096 bytes or more: see <code>payloadExternalized</code> on the record), only a field declared <code>inline: true</code> can be incremented; any other is <code>400</code> <code>INCREMENT_PAYLOAD_EXTERNALIZED</code>. Requires the <code>records:u:&lt;type&gt;</code> scope, with ownership checked as for updating the record. Charged as a record update.
                                      */
-                                    public VectrosApiHttpResponse<RecordRestoreResponse> restoreRecordVersion(
-                                        String id, VersionRestoreRequest body,
-                                        RequestOptions requestOptions) {
-                                      return restoreRecordVersion(id, RestoreRecordVersionRequest.builder().body(body).build(), requestOptions);
-                                    }
-
-                                    /**
-                                     * Puts a record back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/records/{id}/versions</code>). The restore is an ordinary update of the record's <code>payload</code>: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a record's ownership, scopes, folder, type or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
-                                     * <p>A record that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW record, with a new <code>id</code>, created in the same app context through the normal create path (charged as one create), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you, as for any create. Restoring it again from the same version returns the record already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). References to the old <code>id</code> are not updated. Restoring a deleted record requires the <code>records:c:&lt;type&gt;</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough).</p>
-                                     * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>records:r:&lt;type&gt;</code> and <code>records:u:&lt;type&gt;</code> scopes. The record type's schema must have audit history enabled (the default). Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
-                                     */
-                                    public VectrosApiHttpResponse<RecordRestoreResponse> restoreRecordVersion(
-                                        String id, RestoreRecordVersionRequest request) {
-                                      return restoreRecordVersion(id,request,null);
-                                    }
-
-                                    /**
-                                     * Puts a record back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/records/{id}/versions</code>). The restore is an ordinary update of the record's <code>payload</code>: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a record's ownership, scopes, folder, type or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
-                                     * <p>A record that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW record, with a new <code>id</code>, created in the same app context through the normal create path (charged as one create), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you, as for any create. Restoring it again from the same version returns the record already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). References to the old <code>id</code> are not updated. Restoring a deleted record requires the <code>records:c:&lt;type&gt;</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough).</p>
-                                     * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>records:r:&lt;type&gt;</code> and <code>records:u:&lt;type&gt;</code> scopes. The record type's schema must have audit history enabled (the default). Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
-                                     */
-                                    public VectrosApiHttpResponse<RecordRestoreResponse> restoreRecordVersion(
-                                        String id, RestoreRecordVersionRequest request,
+                                    public VectrosApiHttpResponse<RecordIncrementResponse> incrementRecord(
+                                        String id, RecordIncrementRequest request,
                                         RequestOptions requestOptions) {
                                       HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                                         .addPathSegments("v1/records")
                                         .addPathSegment(PathSegments.validate(id))
-                                        .addPathSegments("restore");if (requestOptions != null) {
+                                        .addPathSegments("increment");if (requestOptions != null) {
                                           requestOptions.getQueryParameters().forEach((_key, _value) -> {
                                             httpUrl.addQueryParameter(_key, _value);
                                           } );
                                         }
                                         RequestBody body;
                                         try {
-                                          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
+                                          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
                                         }
                                         catch(Exception e) {
                                           throw new RuntimeException(e);
@@ -1540,12 +1518,13 @@ public class RawRecordsClient {
                                           ResponseBody responseBody = response.body();
                                           String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                                           if (response.isSuccessful()) {
-                                            return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RecordRestoreResponse.class), response);
+                                            return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RecordIncrementResponse.class), response);
                                           }
                                           try {
                                             switch (response.code()) {
                                               case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                               case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                              case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                               case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                               case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                                               case 422:throw new UnprocessableEntityError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
@@ -1567,4 +1546,184 @@ public class RawRecordsClient {
                                           throw new VectrosApiException("Network error executing HTTP request", e);
                                         }
                                       }
-                                    }
+
+                                      /**
+                                       * Puts a record back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/records/{id}/versions</code>). The restore is an ordinary update of the record's <code>payload</code>: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a record's ownership, scopes, folder, type or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+                                       * <p>A record that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW record, with a new <code>id</code>, created in the same app context through the normal create path (charged as one create), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you, as for any create. Restoring it again from the same version returns the record already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). References to the old <code>id</code> are not updated. Restoring a deleted record requires the <code>records:c:&lt;type&gt;</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough).</p>
+                                       * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>records:r:&lt;type&gt;</code> and <code>records:u:&lt;type&gt;</code> scopes. The record type's schema must have audit history enabled (the default). Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+                                       */
+                                      public VectrosApiHttpResponse<RecordRestoreResponse> restoreRecordVersion(
+                                          String id, VersionRestoreRequest body) {
+                                        return restoreRecordVersion(id, RestoreRecordVersionRequest.builder().body(body).build());
+                                      }
+
+                                      /**
+                                       * Puts a record back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/records/{id}/versions</code>). The restore is an ordinary update of the record's <code>payload</code>: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a record's ownership, scopes, folder, type or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+                                       * <p>A record that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW record, with a new <code>id</code>, created in the same app context through the normal create path (charged as one create), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you, as for any create. Restoring it again from the same version returns the record already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). References to the old <code>id</code> are not updated. Restoring a deleted record requires the <code>records:c:&lt;type&gt;</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough).</p>
+                                       * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>records:r:&lt;type&gt;</code> and <code>records:u:&lt;type&gt;</code> scopes. The record type's schema must have audit history enabled (the default). Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+                                       */
+                                      public VectrosApiHttpResponse<RecordRestoreResponse> restoreRecordVersion(
+                                          String id, VersionRestoreRequest body,
+                                          RequestOptions requestOptions) {
+                                        return restoreRecordVersion(id, RestoreRecordVersionRequest.builder().body(body).build(), requestOptions);
+                                      }
+
+                                      /**
+                                       * Puts a record back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/records/{id}/versions</code>). The restore is an ordinary update of the record's <code>payload</code>: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a record's ownership, scopes, folder, type or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+                                       * <p>A record that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW record, with a new <code>id</code>, created in the same app context through the normal create path (charged as one create), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you, as for any create. Restoring it again from the same version returns the record already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). References to the old <code>id</code> are not updated. Restoring a deleted record requires the <code>records:c:&lt;type&gt;</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough).</p>
+                                       * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>records:r:&lt;type&gt;</code> and <code>records:u:&lt;type&gt;</code> scopes. The record type's schema must have audit history enabled (the default). Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+                                       */
+                                      public VectrosApiHttpResponse<RecordRestoreResponse> restoreRecordVersion(
+                                          String id, RestoreRecordVersionRequest request) {
+                                        return restoreRecordVersion(id,request,null);
+                                      }
+
+                                      /**
+                                       * Puts a record back to an earlier state from its version history: the state it had immediately before the change recorded by the version-history entry you name (<code>versionId</code>, from <code>GET /v1/records/{id}/versions</code>). The restore is an ordinary update of the record's <code>payload</code>: it is validated against the schema, checks unique fields, runs triggers and webhooks, writes a normal version-history entry (an update whose change reason names the entry restored from) and is charged as one update. A restore never changes a record's ownership, scopes, folder, type or <code>externalId</code>. Sensitive fields are kept redacted in version history, so they cannot be restored: each keeps its current value and is listed in <code>notRestored</code>.
+                                       * <p>A record that has been deleted can be restored too, while its version history is kept: omit <code>versionId</code> to restore it as it was when it was deleted. It comes back as a NEW record, with a new <code>id</code>, created in the same app context through the normal create path (charged as one create), with the owner, scopes and <code>externalId</code> its version history records, not the folder it was in (an entry written before 0.34.0 records an organization and a client in place of scopes: they come back as its <code>org:</code> and <code>client:</code> scopes); an item that had no owner records none, and that is set as for any create. Creating it for that owner must be allowed to you, as for any create. Restoring it again from the same version returns the record already restored when it has an <code>externalId</code> (<code>200</code>; from another version, <code>409 RESTORED_FROM_ANOTHER_VERSION</code>); without one, each restore creates another copy, so send an <code>Idempotency-Key</code> to make a retry safe (short of a fault on our side right after the restore: a retry can then create a second copy). References to the old <code>id</code> are not updated. Restoring a deleted record requires the <code>records:c:&lt;type&gt;</code> scope as well, and access to all of that type's data (a grant limited to some of it is not enough).</p>
+                                       * <p>Data that was erased (a right-to-erasure request, or a deleted app context or account) cannot be restored. Requires the <code>records:r:&lt;type&gt;</code> and <code>records:u:&lt;type&gt;</code> scopes. The record type's schema must have audit history enabled (the default). Restore follows the item too: any entry of the item's history can be restored by a caller who may write the item now; restoring a deleted item needs what its creation would.</p>
+                                       */
+                                      public VectrosApiHttpResponse<RecordRestoreResponse> restoreRecordVersion(
+                                          String id, RestoreRecordVersionRequest request,
+                                          RequestOptions requestOptions) {
+                                        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
+
+                                          .addPathSegments("v1/records")
+                                          .addPathSegment(PathSegments.validate(id))
+                                          .addPathSegments("restore");if (requestOptions != null) {
+                                            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                                              httpUrl.addQueryParameter(_key, _value);
+                                            } );
+                                          }
+                                          RequestBody body;
+                                          try {
+                                            body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request.getBody(), requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
+                                          }
+                                          catch(Exception e) {
+                                            throw new RuntimeException(e);
+                                          }
+                                          Request.Builder _requestBuilder = new Request.Builder()
+                                            .url(httpUrl.build())
+                                            .method("POST", body)
+                                            .headers(Headers.of(clientOptions.headers(requestOptions)))
+                                            .addHeader("Content-Type", "application/json")
+                                            .addHeader("Accept", "application/json");
+                                          if (request.getIdempotencyKey().isPresent()) {
+                                            _requestBuilder.addHeader("Idempotency-Key", request.getIdempotencyKey().get());
+                                          }
+                                          Request okhttpRequest = _requestBuilder.build();
+                                          OkHttpClient client = clientOptions.httpClient();
+                                          if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+                                            client = clientOptions.httpClientWithTimeout(requestOptions);
+                                          }
+                                          okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
+                                          try (Response response = client.newCall(okhttpRequest).execute()) {
+                                            ResponseBody responseBody = response.body();
+                                            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                                            if (response.isSuccessful()) {
+                                              return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RecordRestoreResponse.class), response);
+                                            }
+                                            try {
+                                              switch (response.code()) {
+                                                case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                case 422:throw new UnprocessableEntityError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                case 500:throw new InternalServerError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                              }
+                                            }
+                                            catch (JsonProcessingException ignored) {
+                                              // unable to map error response, throwing generic error
+                                            }
+                                            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+                                            throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                                          }
+                                          catch (JsonProcessingException e) {
+                                            throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                                          }
+                                          catch (IOException e) {
+                                            throw new VectrosApiException("Network error executing HTTP request", e);
+                                          }
+                                        }
+
+                                        /**
+                                         * Sets one or more fields of a record only if every condition in <code>where</code> holds, as a single database operation. The conditions are checked against the values the record holds at that moment. When the change itself makes a condition false, only one of several racing requests succeeds: use it to claim a job, move a record from one status to the next, or take a lease. Unlike an update with <code>expectedVersion</code>, a change to an unrelated field does not refuse it. If a condition does not hold, nothing changes and the request is refused with <code>SET_IF_CONDITION_NOT_MET</code>; do not repeat it unchanged, read the record. New values are validated as an update validates them. The record's <code>version</code> and update time change as for any update, and it records a version-history entry and fires the type's update triggers. A field can be set when it is a string, number, boolean, date, instant or enum that is not sensitive, not listed in the <code>fields</code> of the type's public view, not that view's <code>publishWhen</code> field, not an address source of a <code>geo</code> field and not the field that names the person of a membership; a searchable or filterable field only on a record whose <code>indexMode</code> is <code>NONE</code>; a lookup field, or a lookup's <code>sortBy</code>, unless the lookup is <code>unique</code>, <code>rangeEnabled</code> or beyond the type's fast-lookup budget (an <code>allowOverflow</code> or composite lookup) (otherwise <code>400</code> <code>SET_IF_FIELD_NOT_ELIGIBLE</code>). Any of those types, and a reference (<code>eq</code>, <code>in</code> and <code>exists</code>), can be tested in <code>where</code> unless it is sensitive. When the record's payload is stored externally (see <code>payloadExternalized</code> on the record), only fields declared <code>inline: true</code> can be set or tested; any other is <code>400</code> <code>SET_IF_PAYLOAD_EXTERNALIZED</code>. Send an <code>Idempotency-Key</code> to make a retry safe. Requires both the <code>records:u:&lt;type&gt;</code> and the <code>records:r:&lt;type&gt;</code> scope, because the answer tells you something about the values you test, with ownership checked as for updating and reading the record. Charged as a record update.
+                                         */
+                                        public VectrosApiHttpResponse<RecordSetIfResponse> setRecordIf(
+                                            String id, RecordSetIfRequest request) {
+                                          return setRecordIf(id,request,null);
+                                        }
+
+                                        /**
+                                         * Sets one or more fields of a record only if every condition in <code>where</code> holds, as a single database operation. The conditions are checked against the values the record holds at that moment. When the change itself makes a condition false, only one of several racing requests succeeds: use it to claim a job, move a record from one status to the next, or take a lease. Unlike an update with <code>expectedVersion</code>, a change to an unrelated field does not refuse it. If a condition does not hold, nothing changes and the request is refused with <code>SET_IF_CONDITION_NOT_MET</code>; do not repeat it unchanged, read the record. New values are validated as an update validates them. The record's <code>version</code> and update time change as for any update, and it records a version-history entry and fires the type's update triggers. A field can be set when it is a string, number, boolean, date, instant or enum that is not sensitive, not listed in the <code>fields</code> of the type's public view, not that view's <code>publishWhen</code> field, not an address source of a <code>geo</code> field and not the field that names the person of a membership; a searchable or filterable field only on a record whose <code>indexMode</code> is <code>NONE</code>; a lookup field, or a lookup's <code>sortBy</code>, unless the lookup is <code>unique</code>, <code>rangeEnabled</code> or beyond the type's fast-lookup budget (an <code>allowOverflow</code> or composite lookup) (otherwise <code>400</code> <code>SET_IF_FIELD_NOT_ELIGIBLE</code>). Any of those types, and a reference (<code>eq</code>, <code>in</code> and <code>exists</code>), can be tested in <code>where</code> unless it is sensitive. When the record's payload is stored externally (see <code>payloadExternalized</code> on the record), only fields declared <code>inline: true</code> can be set or tested; any other is <code>400</code> <code>SET_IF_PAYLOAD_EXTERNALIZED</code>. Send an <code>Idempotency-Key</code> to make a retry safe. Requires both the <code>records:u:&lt;type&gt;</code> and the <code>records:r:&lt;type&gt;</code> scope, because the answer tells you something about the values you test, with ownership checked as for updating and reading the record. Charged as a record update.
+                                         */
+                                        public VectrosApiHttpResponse<RecordSetIfResponse> setRecordIf(
+                                            String id, RecordSetIfRequest request,
+                                            RequestOptions requestOptions) {
+                                          HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
+
+                                            .addPathSegments("v1/records")
+                                            .addPathSegment(PathSegments.validate(id))
+                                            .addPathSegments("set-if");if (requestOptions != null) {
+                                              requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                                                httpUrl.addQueryParameter(_key, _value);
+                                              } );
+                                            }
+                                            RequestBody body;
+                                            try {
+                                              body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
+                                            }
+                                            catch(Exception e) {
+                                              throw new RuntimeException(e);
+                                            }
+                                            Request.Builder _requestBuilder = new Request.Builder()
+                                              .url(httpUrl.build())
+                                              .method("POST", body)
+                                              .headers(Headers.of(clientOptions.headers(requestOptions)))
+                                              .addHeader("Content-Type", "application/json")
+                                              .addHeader("Accept", "application/json");
+                                            if (request.getIdempotencyKey().isPresent()) {
+                                              _requestBuilder.addHeader("Idempotency-Key", request.getIdempotencyKey().get());
+                                            }
+                                            Request okhttpRequest = _requestBuilder.build();
+                                            OkHttpClient client = clientOptions.httpClient();
+                                            if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+                                              client = clientOptions.httpClientWithTimeout(requestOptions);
+                                            }
+                                            okhttpRequest = RetryInterceptor.sendOnce(okhttpRequest);
+                                            try (Response response = client.newCall(okhttpRequest).execute()) {
+                                              ResponseBody responseBody = response.body();
+                                              String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                                              if (response.isSuccessful()) {
+                                                return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, RecordSetIfResponse.class), response);
+                                              }
+                                              try {
+                                                switch (response.code()) {
+                                                  case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                  case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                  case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                  case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                  case 409:throw new ConflictError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                  case 422:throw new UnprocessableEntityError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                  case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                  case 500:throw new InternalServerError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                  case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                                }
+                                              }
+                                              catch (JsonProcessingException ignored) {
+                                                // unable to map error response, throwing generic error
+                                              }
+                                              Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+                                              throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                                            }
+                                            catch (JsonProcessingException e) {
+                                              throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                                            }
+                                            catch (IOException e) {
+                                              throw new VectrosApiException("Network error executing HTTP request", e);
+                                            }
+                                          }
+                                        }

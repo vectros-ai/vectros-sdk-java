@@ -57,6 +57,8 @@ public final class IssuerResponse {
 
   private final Optional<List<String>> acceptedIdTokenClientIds;
 
+  private final Optional<List<String>> authorizedParties;
+
   private final Optional<String> restrictedToDomain;
 
   private final Optional<String> verificationClaim;
@@ -79,10 +81,11 @@ public final class IssuerResponse {
       Optional<String> emailVerifiedCheck, Optional<String> status, Optional<String> createdAt,
       Optional<Boolean> created, Optional<List<SelfSignupPolicy>> selfSignupPolicies,
       Optional<List<String>> capturedClaims, Optional<List<String>> acceptedIdTokenClientIds,
-      Optional<String> restrictedToDomain, Optional<String> verificationClaim,
-      Optional<String> verificationNonce, Optional<String> verificationExpiresAt,
-      Optional<String> approvalStatus, Optional<String> approvalRequestedAt,
-      Optional<String> approvalDenyReason, Map<String, Object> additionalProperties) {
+      Optional<List<String>> authorizedParties, Optional<String> restrictedToDomain,
+      Optional<String> verificationClaim, Optional<String> verificationNonce,
+      Optional<String> verificationExpiresAt, Optional<String> approvalStatus,
+      Optional<String> approvalRequestedAt, Optional<String> approvalDenyReason,
+      Map<String, Object> additionalProperties) {
     this.issuerId = issuerId;
     this.issuer = issuer;
     this.jwksUri = jwksUri;
@@ -98,6 +101,7 @@ public final class IssuerResponse {
     this.selfSignupPolicies = selfSignupPolicies;
     this.capturedClaims = capturedClaims;
     this.acceptedIdTokenClientIds = acceptedIdTokenClientIds;
+    this.authorizedParties = authorizedParties;
     this.restrictedToDomain = restrictedToDomain;
     this.verificationClaim = verificationClaim;
     this.verificationNonce = verificationNonce;
@@ -229,6 +233,14 @@ public final class IssuerResponse {
   }
 
   /**
+   * @return The client ids allowed to request tokens for this registration (a token's <code>azp</code> claim). If your provider sends no <code>azp</code>, this setting cannot tell your apps apart: register a separate audience for each app. Absent when any is accepted.
+   */
+  @JsonProperty("authorizedParties")
+  public Optional<List<String>> getAuthorizedParties() {
+    return authorizedParties;
+  }
+
+  /**
    * @return The verified domain this issuer's (issuer, audience) uniqueness is scoped to, if opted into. Absent when this registration is domain-less (unrestricted).
    */
   @JsonProperty("restrictedToDomain")
@@ -296,12 +308,12 @@ public final class IssuerResponse {
   }
 
   private boolean equalTo(IssuerResponse other) {
-    return issuerId.equals(other.issuerId) && issuer.equals(other.issuer) && jwksUri.equals(other.jwksUri) && audience.equals(other.audience) && contextId.equals(other.contextId) && subClaim.equals(other.subClaim) && emailClaim.equals(other.emailClaim) && userinfoUri.equals(other.userinfoUri) && emailVerifiedCheck.equals(other.emailVerifiedCheck) && status.equals(other.status) && createdAt.equals(other.createdAt) && created.equals(other.created) && selfSignupPolicies.equals(other.selfSignupPolicies) && capturedClaims.equals(other.capturedClaims) && acceptedIdTokenClientIds.equals(other.acceptedIdTokenClientIds) && restrictedToDomain.equals(other.restrictedToDomain) && verificationClaim.equals(other.verificationClaim) && verificationNonce.equals(other.verificationNonce) && verificationExpiresAt.equals(other.verificationExpiresAt) && approvalStatus.equals(other.approvalStatus) && approvalRequestedAt.equals(other.approvalRequestedAt) && approvalDenyReason.equals(other.approvalDenyReason);
+    return issuerId.equals(other.issuerId) && issuer.equals(other.issuer) && jwksUri.equals(other.jwksUri) && audience.equals(other.audience) && contextId.equals(other.contextId) && subClaim.equals(other.subClaim) && emailClaim.equals(other.emailClaim) && userinfoUri.equals(other.userinfoUri) && emailVerifiedCheck.equals(other.emailVerifiedCheck) && status.equals(other.status) && createdAt.equals(other.createdAt) && created.equals(other.created) && selfSignupPolicies.equals(other.selfSignupPolicies) && capturedClaims.equals(other.capturedClaims) && acceptedIdTokenClientIds.equals(other.acceptedIdTokenClientIds) && authorizedParties.equals(other.authorizedParties) && restrictedToDomain.equals(other.restrictedToDomain) && verificationClaim.equals(other.verificationClaim) && verificationNonce.equals(other.verificationNonce) && verificationExpiresAt.equals(other.verificationExpiresAt) && approvalStatus.equals(other.approvalStatus) && approvalRequestedAt.equals(other.approvalRequestedAt) && approvalDenyReason.equals(other.approvalDenyReason);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.issuerId, this.issuer, this.jwksUri, this.audience, this.contextId, this.subClaim, this.emailClaim, this.userinfoUri, this.emailVerifiedCheck, this.status, this.createdAt, this.created, this.selfSignupPolicies, this.capturedClaims, this.acceptedIdTokenClientIds, this.restrictedToDomain, this.verificationClaim, this.verificationNonce, this.verificationExpiresAt, this.approvalStatus, this.approvalRequestedAt, this.approvalDenyReason);
+    return Objects.hash(this.issuerId, this.issuer, this.jwksUri, this.audience, this.contextId, this.subClaim, this.emailClaim, this.userinfoUri, this.emailVerifiedCheck, this.status, this.createdAt, this.created, this.selfSignupPolicies, this.capturedClaims, this.acceptedIdTokenClientIds, this.authorizedParties, this.restrictedToDomain, this.verificationClaim, this.verificationNonce, this.verificationExpiresAt, this.approvalStatus, this.approvalRequestedAt, this.approvalDenyReason);
   }
 
   @java.lang.Override
@@ -347,6 +359,8 @@ public final class IssuerResponse {
 
     private Optional<List<String>> acceptedIdTokenClientIds = Optional.empty();
 
+    private Optional<List<String>> authorizedParties = Optional.empty();
+
     private Optional<String> restrictedToDomain = Optional.empty();
 
     private Optional<String> verificationClaim = Optional.empty();
@@ -382,6 +396,7 @@ public final class IssuerResponse {
       selfSignupPolicies(other.getSelfSignupPolicies());
       capturedClaims(other.getCapturedClaims());
       acceptedIdTokenClientIds(other.getAcceptedIdTokenClientIds());
+      authorizedParties(other.getAuthorizedParties());
       restrictedToDomain(other.getRestrictedToDomain());
       verificationClaim(other.getVerificationClaim());
       verificationNonce(other.getVerificationNonce());
@@ -648,6 +663,23 @@ public final class IssuerResponse {
     }
 
     /**
+     * <p>The client ids allowed to request tokens for this registration (a token's <code>azp</code> claim). If your provider sends no <code>azp</code>, this setting cannot tell your apps apart: register a separate audience for each app. Absent when any is accepted.</p>
+     */
+    @JsonSetter(
+        value = "authorizedParties",
+        nulls = Nulls.SKIP
+    )
+    public Builder authorizedParties(Optional<List<String>> authorizedParties) {
+      this.authorizedParties = authorizedParties;
+      return this;
+    }
+
+    public Builder authorizedParties(List<String> authorizedParties) {
+      this.authorizedParties = Optional.ofNullable(authorizedParties);
+      return this;
+    }
+
+    /**
      * <p>The verified domain this issuer's (issuer, audience) uniqueness is scoped to, if opted into. Absent when this registration is domain-less (unrestricted).</p>
      */
     @JsonSetter(
@@ -767,12 +799,12 @@ public final class IssuerResponse {
     }
 
     public IssuerResponse build() {
-      return new IssuerResponse(issuerId, issuer, jwksUri, audience, contextId, subClaim, emailClaim, userinfoUri, emailVerifiedCheck, status, createdAt, created, selfSignupPolicies, capturedClaims, acceptedIdTokenClientIds, restrictedToDomain, verificationClaim, verificationNonce, verificationExpiresAt, approvalStatus, approvalRequestedAt, approvalDenyReason, additionalProperties);
+      return new IssuerResponse(issuerId, issuer, jwksUri, audience, contextId, subClaim, emailClaim, userinfoUri, emailVerifiedCheck, status, createdAt, created, selfSignupPolicies, capturedClaims, acceptedIdTokenClientIds, authorizedParties, restrictedToDomain, verificationClaim, verificationNonce, verificationExpiresAt, approvalStatus, approvalRequestedAt, approvalDenyReason, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("issuerId") || key.equalsIgnoreCase("issuer") || key.equalsIgnoreCase("jwksUri") || key.equalsIgnoreCase("audience") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("subClaim") || key.equalsIgnoreCase("emailClaim") || key.equalsIgnoreCase("userinfoUri") || key.equalsIgnoreCase("emailVerifiedCheck") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("created") || key.equalsIgnoreCase("selfSignupPolicies") || key.equalsIgnoreCase("capturedClaims") || key.equalsIgnoreCase("acceptedIdTokenClientIds") || key.equalsIgnoreCase("restrictedToDomain") || key.equalsIgnoreCase("verificationClaim") || key.equalsIgnoreCase("verificationNonce") || key.equalsIgnoreCase("verificationExpiresAt") || key.equalsIgnoreCase("approvalStatus") || key.equalsIgnoreCase("approvalRequestedAt") || key.equalsIgnoreCase("approvalDenyReason")) {
+      if (key.equalsIgnoreCase("issuerId") || key.equalsIgnoreCase("issuer") || key.equalsIgnoreCase("jwksUri") || key.equalsIgnoreCase("audience") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("subClaim") || key.equalsIgnoreCase("emailClaim") || key.equalsIgnoreCase("userinfoUri") || key.equalsIgnoreCase("emailVerifiedCheck") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("created") || key.equalsIgnoreCase("selfSignupPolicies") || key.equalsIgnoreCase("capturedClaims") || key.equalsIgnoreCase("acceptedIdTokenClientIds") || key.equalsIgnoreCase("authorizedParties") || key.equalsIgnoreCase("restrictedToDomain") || key.equalsIgnoreCase("verificationClaim") || key.equalsIgnoreCase("verificationNonce") || key.equalsIgnoreCase("verificationExpiresAt") || key.equalsIgnoreCase("approvalStatus") || key.equalsIgnoreCase("approvalRequestedAt") || key.equalsIgnoreCase("approvalDenyReason")) {
         return;
       }
       this.additionalProperties.put(key, value);

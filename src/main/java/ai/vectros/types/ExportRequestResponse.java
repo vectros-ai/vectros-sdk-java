@@ -145,7 +145,7 @@ public final class ExportRequestResponse {
   }
 
   /**
-   * @return Reason the export failed, when <code>status</code> is <code>failed</code>: <code>size_limit_exceeded</code> (past the plan's export size), <code>time_limit_exceeded</code> (still running 2 days after it was accepted), <code>account_not_active</code> (the account was suspended or closed while it ran) or <code>internal_error</code> (a platform failure: not counted toward the daily number of exports). A failed export is never charged. <code>revoked_after_erasure</code>: this export contains data that was erased or deleted after the export started. Start a new export. A <code>completed</code> export with this reason keeps its status but no longer returns download URLs; one still running is <code>failed</code> with it. Null otherwise.
+   * @return Reason the export failed, when <code>status</code> is <code>failed</code>: <code>size_limit_exceeded</code> (past the plan's export size), <code>time_limit_exceeded</code> (still running 2 days after it was accepted), <code>account_not_active</code> (the account was suspended or closed while it ran) or <code>internal_error</code> (a platform failure: not counted toward the daily number of exports). A failed export is never charged. <code>revoked_after_erasure</code>: this is an export of one person's data, and that person was erased after it started. A <code>completed</code> export with this reason keeps its status but no longer returns download URLs; one still running is <code>failed</code> with it. Null otherwise.
    */
   @JsonProperty("failureReason")
   public Optional<String> getFailureReason() {
@@ -397,7 +397,7 @@ public final class ExportRequestResponse {
     }
 
     /**
-     * <p>Reason the export failed, when <code>status</code> is <code>failed</code>: <code>size_limit_exceeded</code> (past the plan's export size), <code>time_limit_exceeded</code> (still running 2 days after it was accepted), <code>account_not_active</code> (the account was suspended or closed while it ran) or <code>internal_error</code> (a platform failure: not counted toward the daily number of exports). A failed export is never charged. <code>revoked_after_erasure</code>: this export contains data that was erased or deleted after the export started. Start a new export. A <code>completed</code> export with this reason keeps its status but no longer returns download URLs; one still running is <code>failed</code> with it. Null otherwise.</p>
+     * <p>Reason the export failed, when <code>status</code> is <code>failed</code>: <code>size_limit_exceeded</code> (past the plan's export size), <code>time_limit_exceeded</code> (still running 2 days after it was accepted), <code>account_not_active</code> (the account was suspended or closed while it ran) or <code>internal_error</code> (a platform failure: not counted toward the daily number of exports). A failed export is never charged. <code>revoked_after_erasure</code>: this is an export of one person's data, and that person was erased after it started. A <code>completed</code> export with this reason keeps its status but no longer returns download URLs; one still running is <code>failed</code> with it. Null otherwise.</p>
      */
     @JsonSetter(
         value = "failureReason",

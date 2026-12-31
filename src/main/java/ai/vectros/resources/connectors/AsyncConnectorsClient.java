@@ -15,11 +15,13 @@ import ai.vectros.resources.connectors.requests.DeleteConnectorRequest;
 import ai.vectros.resources.connectors.requests.DeleteConnectorSessionRequest;
 import ai.vectros.resources.connectors.requests.DeleteConnectorSessionsRequest;
 import ai.vectros.resources.connectors.requests.GetConnectorRequest;
+import ai.vectros.resources.connectors.requests.GetConnectorSignInsRequest;
 import ai.vectros.resources.connectors.requests.ListConnectorSessionsRequest;
 import ai.vectros.resources.connectors.requests.ListConnectorsRequest;
 import ai.vectros.types.ConnectorPage;
 import ai.vectros.types.ConnectorResponse;
 import ai.vectros.types.ConnectorSessionPage;
+import ai.vectros.types.ConnectorSignInsResponse;
 import java.lang.String;
 import java.lang.Void;
 import java.util.concurrent.CompletableFuture;
@@ -473,6 +475,65 @@ public class AsyncConnectorsClient {
       DeleteConnectorSessionRequest request, RequestOptions requestOptions) {
     CompletableFuture<VectrosApiHttpResponse<Void>> rawFuture = this.rawClient.deleteConnectorSession(connectorId, sessionId, request, requestOptions);
     CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Returns when a sign-in through this connector was last sent to the identity provider, came back and completed, and when each kind of problem last happened, over the past 30 days. Use it to find out why members cannot sign in. It names no member. A time is recorded at most once a minute. Requires a root API key or the provisioning capability. A credential confined to one app context sees only that context's connector; any other reads as not found.
+   */
+  public CompletableFuture<ConnectorSignInsResponse> getConnectorSignIns(String connectorId) {
+    CompletableFuture<VectrosApiHttpResponse<ConnectorSignInsResponse>> rawFuture = this.rawClient.getConnectorSignIns(connectorId);
+    CompletableFuture<ConnectorSignInsResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Returns when a sign-in through this connector was last sent to the identity provider, came back and completed, and when each kind of problem last happened, over the past 30 days. Use it to find out why members cannot sign in. It names no member. A time is recorded at most once a minute. Requires a root API key or the provisioning capability. A credential confined to one app context sees only that context's connector; any other reads as not found.
+   */
+  public CompletableFuture<ConnectorSignInsResponse> getConnectorSignIns(String connectorId,
+      RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<ConnectorSignInsResponse>> rawFuture = this.rawClient.getConnectorSignIns(connectorId, requestOptions);
+    CompletableFuture<ConnectorSignInsResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Returns when a sign-in through this connector was last sent to the identity provider, came back and completed, and when each kind of problem last happened, over the past 30 days. Use it to find out why members cannot sign in. It names no member. A time is recorded at most once a minute. Requires a root API key or the provisioning capability. A credential confined to one app context sees only that context's connector; any other reads as not found.
+   */
+  public CompletableFuture<ConnectorSignInsResponse> getConnectorSignIns(String connectorId,
+      GetConnectorSignInsRequest request) {
+    CompletableFuture<VectrosApiHttpResponse<ConnectorSignInsResponse>> rawFuture = this.rawClient.getConnectorSignIns(connectorId, request);
+    CompletableFuture<ConnectorSignInsResponse> future = rawFuture.thenApply(response -> response.body());
+    future.whenComplete((result_, throwable_) -> {
+      if (future.isCancelled()) {
+        rawFuture.cancel(true);
+      }
+    });
+    return future;
+  }
+
+  /**
+   * Returns when a sign-in through this connector was last sent to the identity provider, came back and completed, and when each kind of problem last happened, over the past 30 days. Use it to find out why members cannot sign in. It names no member. A time is recorded at most once a minute. Requires a root API key or the provisioning capability. A credential confined to one app context sees only that context's connector; any other reads as not found.
+   */
+  public CompletableFuture<ConnectorSignInsResponse> getConnectorSignIns(String connectorId,
+      GetConnectorSignInsRequest request, RequestOptions requestOptions) {
+    CompletableFuture<VectrosApiHttpResponse<ConnectorSignInsResponse>> rawFuture = this.rawClient.getConnectorSignIns(connectorId, request, requestOptions);
+    CompletableFuture<ConnectorSignInsResponse> future = rawFuture.thenApply(response -> response.body());
     future.whenComplete((result_, throwable_) -> {
       if (future.isCancelled()) {
         rawFuture.cancel(true);

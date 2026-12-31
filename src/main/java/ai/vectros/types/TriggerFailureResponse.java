@@ -50,6 +50,8 @@ public final class TriggerFailureResponse {
 
   private final Optional<String> recordId;
 
+  private final Optional<String> scheduledTime;
+
   private final Optional<Integer> executionDepth;
 
   private final Optional<Long> durationMs;
@@ -58,14 +60,19 @@ public final class TriggerFailureResponse {
 
   private final Optional<String> updatedAt;
 
+  private final Optional<String> rerunRequestedAt;
+
+  private final Optional<String> cause;
+
   private final Map<String, Object> additionalProperties;
 
   private TriggerFailureResponse(Optional<String> id, Optional<String> ruleId,
       Optional<String> ruleName, Optional<String> category, Optional<Boolean> retryable,
       Optional<String> detail, Optional<String> correlationId, Optional<Integer> attempts,
       Optional<String> schemaId, Optional<String> event, Optional<String> recordId,
-      Optional<Integer> executionDepth, Optional<Long> durationMs, Optional<String> createdAt,
-      Optional<String> updatedAt, Map<String, Object> additionalProperties) {
+      Optional<String> scheduledTime, Optional<Integer> executionDepth, Optional<Long> durationMs,
+      Optional<String> createdAt, Optional<String> updatedAt, Optional<String> rerunRequestedAt,
+      Optional<String> cause, Map<String, Object> additionalProperties) {
     this.id = id;
     this.ruleId = ruleId;
     this.ruleName = ruleName;
@@ -77,10 +84,13 @@ public final class TriggerFailureResponse {
     this.schemaId = schemaId;
     this.event = event;
     this.recordId = recordId;
+    this.scheduledTime = scheduledTime;
     this.executionDepth = executionDepth;
     this.durationMs = durationMs;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
+    this.rerunRequestedAt = rerunRequestedAt;
+    this.cause = cause;
     this.additionalProperties = additionalProperties;
   }
 
@@ -109,7 +119,7 @@ public final class TriggerFailureResponse {
   }
 
   /**
-   * @return Why the execution failed, from a fixed set of categories. <code>RULE_DELETED</code>, <code>RULE_RETARGETED</code> and <code>TRIGGERS_DISABLED</code> never appear here — those are the correct outcome of your own edit, not a failure. The categories you can see are: <code>INPUT_TOO_LARGE</code> (the rule's projected <code>fields</code> exceeded the 224 KB input limit — narrow the declaration), <code>PRINCIPAL_UNRESOLVED</code>, <code>GRANT_UNRESOLVED</code>, <code>SCRIPT_NOT_FOUND</code>, <code>WRITE_FROZEN</code>, <code>RATE_LIMITED</code>, <code>CREDIT_LIMIT_EXCEEDED</code>, <code>PRINCIPAL_QUOTA_EXCEEDED</code>, <code>TENANT_CONCURRENCY_LIMIT</code>, <code>TIMEOUT</code>, <code>RESOURCE_LIMIT_EXCEEDED</code>, <code>WRITE_BUFFER_CAP_EXCEEDED</code>, <code>MANIFEST_VIOLATION</code>, <code>AUTHORIZATION_DENIED</code>, <code>CONCURRENT_MODIFICATION</code>, <code>INCREMENT_CONDITION_NOT_MET</code> (a <code>records.increment</code> limit did not hold when the script's writes were saved; nothing was written), <code>SCRIPT_ERROR</code> and <code>INTERNAL_ERROR</code>. <code>CASCADE_DEPTH_EXCEEDED</code> is not normally seen: a write past the limit on how deep triggers can chain fires no rule and leaves no failure record.
+   * @return Why the execution failed, from a fixed set of categories. <code>RULE_DELETED</code>, <code>RULE_RETARGETED</code> and <code>TRIGGERS_DISABLED</code> never appear here — those are the correct outcome of your own edit, not a failure. The categories you can see are: <code>INPUT_TOO_LARGE</code> (the rule's projected <code>fields</code> exceeded the 224 KB input limit — narrow the declaration), <code>SCHEDULE_MISSED</code> (a scheduled run could not start within 24 hours of its time, so it was skipped), <code>PRINCIPAL_UNRESOLVED</code>, <code>GRANT_UNRESOLVED</code>, <code>SCRIPT_NOT_FOUND</code>, <code>WRITE_FROZEN</code>, <code>RATE_LIMITED</code>, <code>CREDIT_LIMIT_EXCEEDED</code>, <code>PRINCIPAL_QUOTA_EXCEEDED</code>, <code>TENANT_CONCURRENCY_LIMIT</code>, <code>TIMEOUT</code>, <code>RESOURCE_LIMIT_EXCEEDED</code>, <code>WRITE_BUFFER_CAP_EXCEEDED</code>, <code>MANIFEST_VIOLATION</code>, <code>AUTHORIZATION_DENIED</code>, <code>CONCURRENT_MODIFICATION</code>, <code>INCREMENT_CONDITION_NOT_MET</code> (a <code>records.increment</code> limit did not hold when the script's writes were saved; nothing was written), <code>SET_IF_CONDITION_NOT_MET</code> (the same for a condition of <code>records.setIf</code>), <code>DELETE_IF_CONDITION_NOT_MET</code> (the same for <code>records.deleteIf</code>), <code>CHECK_CONDITION_NOT_MET</code> (the same for <code>records.check</code>), <code>SCRIPT_ERROR</code> and <code>INTERNAL_ERROR</code>. <code>CASCADE_DEPTH_EXCEEDED</code> is not normally seen: a write past the limit on how deep triggers can chain fires no rule and leaves no failure record.
    */
   @JsonProperty("category")
   public Optional<String> getCategory() {
@@ -125,7 +135,7 @@ public final class TriggerFailureResponse {
   }
 
   /**
-   * @return A safe, human-readable explanation. Contains only your own content (a script's thrown message) or public API vocabulary (verb names, scope dimensions, and the ids of records, documents or folders) — never platform internals. Absent for <code>INTERNAL_ERROR</code>, which carries a <code>correlationId</code> instead.
+   * @return A safe, human-readable explanation. Contains only your own content (a script's thrown message) or public API vocabulary (verb names, scope dimensions, and the ids of records, documents or folders) — never platform internals. Absent for <code>INTERNAL_ERROR</code>, which carries a <code>correlationId</code> instead, and for a <code>DELETE</code> trigger whose record was deleted while an erasure of its owner was running.
    */
   @JsonProperty("detail")
   public Optional<String> getDetail() {
@@ -141,7 +151,7 @@ public final class TriggerFailureResponse {
   }
 
   /**
-   * @return How many times this firing has been delivered and failed. The platform makes at most 3 attempts on a retryable failure, so 3 means it has given up.
+   * @return How many times this firing has been delivered and failed. The platform makes at most 3 attempts on a retryable failure, so 3 means it has given up. A run you start again counts as one more.
    */
   @JsonProperty("attempts")
   public Optional<Integer> getAttempts() {
@@ -165,7 +175,7 @@ public final class TriggerFailureResponse {
   }
 
   /**
-   * @return The record whose change fired the rule.
+   * @return The record whose change fired the rule. Absent for a <code>DELETE</code> trigger whose record was deleted while an erasure of its owner was running.
    */
   @JsonProperty("recordId")
   public Optional<String> getRecordId() {
@@ -173,7 +183,15 @@ public final class TriggerFailureResponse {
   }
 
   /**
-   * @return How deep in a chain of triggers this execution would have run. 1 means the firing record was written directly rather than by another trigger.
+   * @return The scheduled time of the run that failed, as an ISO-8601 UTC timestamp. Present only when the rule has a <code>schedule</code>; <code>schemaId</code>, <code>event</code> and <code>recordId</code> are then absent.
+   */
+  @JsonProperty("scheduledTime")
+  public Optional<String> getScheduledTime() {
+    return scheduledTime;
+  }
+
+  /**
+   * @return How deep in a chain of triggers this execution would have run. 1 means the firing record was written directly rather than by another trigger, or the rule runs on a schedule.
    */
   @JsonProperty("executionDepth")
   public Optional<Integer> getExecutionDepth() {
@@ -204,6 +222,22 @@ public final class TriggerFailureResponse {
     return updatedAt;
   }
 
+  /**
+   * @return When this run was last asked to be started again, as an ISO-8601 UTC timestamp. Present while that start is waiting or running, or when it gave no result.
+   */
+  @JsonProperty("rerunRequestedAt")
+  public Optional<String> getRerunRequestedAt() {
+    return rerunRequestedAt;
+  }
+
+  /**
+   * @return Why, within the category, when it is known. For <code>CONCURRENT_MODIFICATION</code>: <code>WRITE_CONFLICT</code>, <code>RETRY_REQUESTED</code> or <code>CONDITION_NOT_MET</code>. For a refused <code>http.request</code> (<code>AUTHORIZATION_DENIED</code>): <code>DESTINATION_NOT_AVAILABLE</code>, <code>METHOD_NOT_ALLOWED</code>, <code>SCRIPT_NOT_APPROVED</code>, <code>ACCOUNT_SETUP_INCOMPLETE</code> or <code>DESTINATION_AUTHENTICATION_FAILED</code>. New values can be added.
+   */
+  @JsonProperty("cause")
+  public Optional<String> getCause() {
+    return cause;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -216,12 +250,12 @@ public final class TriggerFailureResponse {
   }
 
   private boolean equalTo(TriggerFailureResponse other) {
-    return id.equals(other.id) && ruleId.equals(other.ruleId) && ruleName.equals(other.ruleName) && category.equals(other.category) && retryable.equals(other.retryable) && detail.equals(other.detail) && correlationId.equals(other.correlationId) && attempts.equals(other.attempts) && schemaId.equals(other.schemaId) && event.equals(other.event) && recordId.equals(other.recordId) && executionDepth.equals(other.executionDepth) && durationMs.equals(other.durationMs) && createdAt.equals(other.createdAt) && updatedAt.equals(other.updatedAt);
+    return id.equals(other.id) && ruleId.equals(other.ruleId) && ruleName.equals(other.ruleName) && category.equals(other.category) && retryable.equals(other.retryable) && detail.equals(other.detail) && correlationId.equals(other.correlationId) && attempts.equals(other.attempts) && schemaId.equals(other.schemaId) && event.equals(other.event) && recordId.equals(other.recordId) && scheduledTime.equals(other.scheduledTime) && executionDepth.equals(other.executionDepth) && durationMs.equals(other.durationMs) && createdAt.equals(other.createdAt) && updatedAt.equals(other.updatedAt) && rerunRequestedAt.equals(other.rerunRequestedAt) && cause.equals(other.cause);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.id, this.ruleId, this.ruleName, this.category, this.retryable, this.detail, this.correlationId, this.attempts, this.schemaId, this.event, this.recordId, this.executionDepth, this.durationMs, this.createdAt, this.updatedAt);
+    return Objects.hash(this.id, this.ruleId, this.ruleName, this.category, this.retryable, this.detail, this.correlationId, this.attempts, this.schemaId, this.event, this.recordId, this.scheduledTime, this.executionDepth, this.durationMs, this.createdAt, this.updatedAt, this.rerunRequestedAt, this.cause);
   }
 
   @java.lang.Override
@@ -259,6 +293,8 @@ public final class TriggerFailureResponse {
 
     private Optional<String> recordId = Optional.empty();
 
+    private Optional<String> scheduledTime = Optional.empty();
+
     private Optional<Integer> executionDepth = Optional.empty();
 
     private Optional<Long> durationMs = Optional.empty();
@@ -266,6 +302,10 @@ public final class TriggerFailureResponse {
     private Optional<String> createdAt = Optional.empty();
 
     private Optional<String> updatedAt = Optional.empty();
+
+    private Optional<String> rerunRequestedAt = Optional.empty();
+
+    private Optional<String> cause = Optional.empty();
 
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -284,10 +324,13 @@ public final class TriggerFailureResponse {
       schemaId(other.getSchemaId());
       event(other.getEvent());
       recordId(other.getRecordId());
+      scheduledTime(other.getScheduledTime());
       executionDepth(other.getExecutionDepth());
       durationMs(other.getDurationMs());
       createdAt(other.getCreatedAt());
       updatedAt(other.getUpdatedAt());
+      rerunRequestedAt(other.getRerunRequestedAt());
+      cause(other.getCause());
       return this;
     }
 
@@ -343,7 +386,7 @@ public final class TriggerFailureResponse {
     }
 
     /**
-     * <p>Why the execution failed, from a fixed set of categories. <code>RULE_DELETED</code>, <code>RULE_RETARGETED</code> and <code>TRIGGERS_DISABLED</code> never appear here — those are the correct outcome of your own edit, not a failure. The categories you can see are: <code>INPUT_TOO_LARGE</code> (the rule's projected <code>fields</code> exceeded the 224 KB input limit — narrow the declaration), <code>PRINCIPAL_UNRESOLVED</code>, <code>GRANT_UNRESOLVED</code>, <code>SCRIPT_NOT_FOUND</code>, <code>WRITE_FROZEN</code>, <code>RATE_LIMITED</code>, <code>CREDIT_LIMIT_EXCEEDED</code>, <code>PRINCIPAL_QUOTA_EXCEEDED</code>, <code>TENANT_CONCURRENCY_LIMIT</code>, <code>TIMEOUT</code>, <code>RESOURCE_LIMIT_EXCEEDED</code>, <code>WRITE_BUFFER_CAP_EXCEEDED</code>, <code>MANIFEST_VIOLATION</code>, <code>AUTHORIZATION_DENIED</code>, <code>CONCURRENT_MODIFICATION</code>, <code>INCREMENT_CONDITION_NOT_MET</code> (a <code>records.increment</code> limit did not hold when the script's writes were saved; nothing was written), <code>SCRIPT_ERROR</code> and <code>INTERNAL_ERROR</code>. <code>CASCADE_DEPTH_EXCEEDED</code> is not normally seen: a write past the limit on how deep triggers can chain fires no rule and leaves no failure record.</p>
+     * <p>Why the execution failed, from a fixed set of categories. <code>RULE_DELETED</code>, <code>RULE_RETARGETED</code> and <code>TRIGGERS_DISABLED</code> never appear here — those are the correct outcome of your own edit, not a failure. The categories you can see are: <code>INPUT_TOO_LARGE</code> (the rule's projected <code>fields</code> exceeded the 224 KB input limit — narrow the declaration), <code>SCHEDULE_MISSED</code> (a scheduled run could not start within 24 hours of its time, so it was skipped), <code>PRINCIPAL_UNRESOLVED</code>, <code>GRANT_UNRESOLVED</code>, <code>SCRIPT_NOT_FOUND</code>, <code>WRITE_FROZEN</code>, <code>RATE_LIMITED</code>, <code>CREDIT_LIMIT_EXCEEDED</code>, <code>PRINCIPAL_QUOTA_EXCEEDED</code>, <code>TENANT_CONCURRENCY_LIMIT</code>, <code>TIMEOUT</code>, <code>RESOURCE_LIMIT_EXCEEDED</code>, <code>WRITE_BUFFER_CAP_EXCEEDED</code>, <code>MANIFEST_VIOLATION</code>, <code>AUTHORIZATION_DENIED</code>, <code>CONCURRENT_MODIFICATION</code>, <code>INCREMENT_CONDITION_NOT_MET</code> (a <code>records.increment</code> limit did not hold when the script's writes were saved; nothing was written), <code>SET_IF_CONDITION_NOT_MET</code> (the same for a condition of <code>records.setIf</code>), <code>DELETE_IF_CONDITION_NOT_MET</code> (the same for <code>records.deleteIf</code>), <code>CHECK_CONDITION_NOT_MET</code> (the same for <code>records.check</code>), <code>SCRIPT_ERROR</code> and <code>INTERNAL_ERROR</code>. <code>CASCADE_DEPTH_EXCEEDED</code> is not normally seen: a write past the limit on how deep triggers can chain fires no rule and leaves no failure record.</p>
      */
     @JsonSetter(
         value = "category",
@@ -377,7 +420,7 @@ public final class TriggerFailureResponse {
     }
 
     /**
-     * <p>A safe, human-readable explanation. Contains only your own content (a script's thrown message) or public API vocabulary (verb names, scope dimensions, and the ids of records, documents or folders) — never platform internals. Absent for <code>INTERNAL_ERROR</code>, which carries a <code>correlationId</code> instead.</p>
+     * <p>A safe, human-readable explanation. Contains only your own content (a script's thrown message) or public API vocabulary (verb names, scope dimensions, and the ids of records, documents or folders) — never platform internals. Absent for <code>INTERNAL_ERROR</code>, which carries a <code>correlationId</code> instead, and for a <code>DELETE</code> trigger whose record was deleted while an erasure of its owner was running.</p>
      */
     @JsonSetter(
         value = "detail",
@@ -411,7 +454,7 @@ public final class TriggerFailureResponse {
     }
 
     /**
-     * <p>How many times this firing has been delivered and failed. The platform makes at most 3 attempts on a retryable failure, so 3 means it has given up.</p>
+     * <p>How many times this firing has been delivered and failed. The platform makes at most 3 attempts on a retryable failure, so 3 means it has given up. A run you start again counts as one more.</p>
      */
     @JsonSetter(
         value = "attempts",
@@ -462,7 +505,7 @@ public final class TriggerFailureResponse {
     }
 
     /**
-     * <p>The record whose change fired the rule.</p>
+     * <p>The record whose change fired the rule. Absent for a <code>DELETE</code> trigger whose record was deleted while an erasure of its owner was running.</p>
      */
     @JsonSetter(
         value = "recordId",
@@ -479,7 +522,24 @@ public final class TriggerFailureResponse {
     }
 
     /**
-     * <p>How deep in a chain of triggers this execution would have run. 1 means the firing record was written directly rather than by another trigger.</p>
+     * <p>The scheduled time of the run that failed, as an ISO-8601 UTC timestamp. Present only when the rule has a <code>schedule</code>; <code>schemaId</code>, <code>event</code> and <code>recordId</code> are then absent.</p>
+     */
+    @JsonSetter(
+        value = "scheduledTime",
+        nulls = Nulls.SKIP
+    )
+    public Builder scheduledTime(Optional<String> scheduledTime) {
+      this.scheduledTime = scheduledTime;
+      return this;
+    }
+
+    public Builder scheduledTime(String scheduledTime) {
+      this.scheduledTime = Optional.ofNullable(scheduledTime);
+      return this;
+    }
+
+    /**
+     * <p>How deep in a chain of triggers this execution would have run. 1 means the firing record was written directly rather than by another trigger, or the rule runs on a schedule.</p>
      */
     @JsonSetter(
         value = "executionDepth",
@@ -546,13 +606,47 @@ public final class TriggerFailureResponse {
       return this;
     }
 
+    /**
+     * <p>When this run was last asked to be started again, as an ISO-8601 UTC timestamp. Present while that start is waiting or running, or when it gave no result.</p>
+     */
+    @JsonSetter(
+        value = "rerunRequestedAt",
+        nulls = Nulls.SKIP
+    )
+    public Builder rerunRequestedAt(Optional<String> rerunRequestedAt) {
+      this.rerunRequestedAt = rerunRequestedAt;
+      return this;
+    }
+
+    public Builder rerunRequestedAt(String rerunRequestedAt) {
+      this.rerunRequestedAt = Optional.ofNullable(rerunRequestedAt);
+      return this;
+    }
+
+    /**
+     * <p>Why, within the category, when it is known. For <code>CONCURRENT_MODIFICATION</code>: <code>WRITE_CONFLICT</code>, <code>RETRY_REQUESTED</code> or <code>CONDITION_NOT_MET</code>. For a refused <code>http.request</code> (<code>AUTHORIZATION_DENIED</code>): <code>DESTINATION_NOT_AVAILABLE</code>, <code>METHOD_NOT_ALLOWED</code>, <code>SCRIPT_NOT_APPROVED</code>, <code>ACCOUNT_SETUP_INCOMPLETE</code> or <code>DESTINATION_AUTHENTICATION_FAILED</code>. New values can be added.</p>
+     */
+    @JsonSetter(
+        value = "cause",
+        nulls = Nulls.SKIP
+    )
+    public Builder cause(Optional<String> cause) {
+      this.cause = cause;
+      return this;
+    }
+
+    public Builder cause(String cause) {
+      this.cause = Optional.ofNullable(cause);
+      return this;
+    }
+
     public TriggerFailureResponse build() {
-      return new TriggerFailureResponse(id, ruleId, ruleName, category, retryable, detail, correlationId, attempts, schemaId, event, recordId, executionDepth, durationMs, createdAt, updatedAt, additionalProperties);
+      return new TriggerFailureResponse(id, ruleId, ruleName, category, retryable, detail, correlationId, attempts, schemaId, event, recordId, scheduledTime, executionDepth, durationMs, createdAt, updatedAt, rerunRequestedAt, cause, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("ruleId") || key.equalsIgnoreCase("ruleName") || key.equalsIgnoreCase("category") || key.equalsIgnoreCase("retryable") || key.equalsIgnoreCase("detail") || key.equalsIgnoreCase("correlationId") || key.equalsIgnoreCase("attempts") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("event") || key.equalsIgnoreCase("recordId") || key.equalsIgnoreCase("executionDepth") || key.equalsIgnoreCase("durationMs") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("updatedAt")) {
+      if (key.equalsIgnoreCase("id") || key.equalsIgnoreCase("ruleId") || key.equalsIgnoreCase("ruleName") || key.equalsIgnoreCase("category") || key.equalsIgnoreCase("retryable") || key.equalsIgnoreCase("detail") || key.equalsIgnoreCase("correlationId") || key.equalsIgnoreCase("attempts") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("event") || key.equalsIgnoreCase("recordId") || key.equalsIgnoreCase("scheduledTime") || key.equalsIgnoreCase("executionDepth") || key.equalsIgnoreCase("durationMs") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("updatedAt") || key.equalsIgnoreCase("rerunRequestedAt") || key.equalsIgnoreCase("cause")) {
         return;
       }
       this.additionalProperties.put(key, value);

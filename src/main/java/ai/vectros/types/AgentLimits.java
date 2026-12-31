@@ -55,7 +55,7 @@ public final class AgentLimits {
   }
 
   /**
-   * @return The most output tokens of one model call's answer, 16-8192. Defaults to 2048. On a model that reasons, the call's limit is this number plus an allowance for reasoning, and reasoning counts against that same limit, so a long reasoning can leave less than this number for the answer. A reply cut off at the limit is continued in a further model call, which counts toward <code>maxSteps</code>, a limited number of times per run; after that the run ends with <code>OUTPUT_LIMIT_REACHED</code>.
+   * @return The most output tokens of one model call's answer, 16-8192. Defaults to 2048. On a platform model that reasons, the call's limit is this number plus an allowance for reasoning, and reasoning counts against that same limit, so a long reasoning can leave less than this number for the answer. A reply cut off at the limit is continued in a further model call, which counts toward <code>maxSteps</code>, a limited number of times per run; after that the run ends with <code>OUTPUT_LIMIT_REACHED</code>. With <code>providerAlias</code>, your provider is sent this number as it is.
    */
   @JsonProperty("maxTokensPerCall")
   public Optional<Integer> getMaxTokensPerCall() {
@@ -150,7 +150,7 @@ public final class AgentLimits {
     }
 
     /**
-     * <p>The most output tokens of one model call's answer, 16-8192. Defaults to 2048. On a model that reasons, the call's limit is this number plus an allowance for reasoning, and reasoning counts against that same limit, so a long reasoning can leave less than this number for the answer. A reply cut off at the limit is continued in a further model call, which counts toward <code>maxSteps</code>, a limited number of times per run; after that the run ends with <code>OUTPUT_LIMIT_REACHED</code>.</p>
+     * <p>The most output tokens of one model call's answer, 16-8192. Defaults to 2048. On a platform model that reasons, the call's limit is this number plus an allowance for reasoning, and reasoning counts against that same limit, so a long reasoning can leave less than this number for the answer. A reply cut off at the limit is continued in a further model call, which counts toward <code>maxSteps</code>, a limited number of times per run; after that the run ends with <code>OUTPUT_LIMIT_REACHED</code>. With <code>providerAlias</code>, your provider is sent this number as it is.</p>
      */
     @JsonSetter(
         value = "maxTokensPerCall",

@@ -36,7 +36,7 @@ public final class GetRecordRequest {
   }
 
   /**
-   * @return When <code>true</code>, the record is read with strong consistency: the response reflects every write to this record that completed before this request started. Use it when a decision depends on the record's latest state. It is metered as one ordinary read, but it is slower and uses more database capacity than the default, so use it only where you need it. <code>false</code> (the default) is the ordinary read; any other value is rejected with 400, as is the parameter on the other data endpoints. It does not replace <code>expectedVersion</code> on an update: a write that lands between this read and your update is still caught only by the version check.
+   * @return When <code>true</code>, the record is read with strong consistency: the response reflects every write to this record that completed before this request started. Use it when a decision depends on the record's latest state. It is metered as one ordinary read, but it is slower than the default, so use it only where you need it. <code>false</code> (the default) is the ordinary read; any other value is rejected with 400, as is the parameter on the other data endpoints. It does not replace <code>expectedVersion</code> on an update: a write that lands between this read and your update is still caught only by the version check.
    */
   @JsonProperty("consistent")
   public Optional<Boolean> getConsistent() {
@@ -89,7 +89,7 @@ public final class GetRecordRequest {
     }
 
     /**
-     * <p>When <code>true</code>, the record is read with strong consistency: the response reflects every write to this record that completed before this request started. Use it when a decision depends on the record's latest state. It is metered as one ordinary read, but it is slower and uses more database capacity than the default, so use it only where you need it. <code>false</code> (the default) is the ordinary read; any other value is rejected with 400, as is the parameter on the other data endpoints. It does not replace <code>expectedVersion</code> on an update: a write that lands between this read and your update is still caught only by the version check.</p>
+     * <p>When <code>true</code>, the record is read with strong consistency: the response reflects every write to this record that completed before this request started. Use it when a decision depends on the record's latest state. It is metered as one ordinary read, but it is slower than the default, so use it only where you need it. <code>false</code> (the default) is the ordinary read; any other value is rejected with 400, as is the parameter on the other data endpoints. It does not replace <code>expectedVersion</code> on an update: a write that lands between this read and your update is still caught only by the version check.</p>
      */
     @JsonSetter(
         value = "consistent",

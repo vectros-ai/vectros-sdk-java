@@ -70,6 +70,8 @@ public final class SchemaRequest {
 
   private final Optional<String> basedOn;
 
+  private final Optional<SchemaRequestOcr> ocr;
+
   private final Optional<Integer> recoveryWindowDays;
 
   private final Optional<Boolean> excludeFromPersonExport;
@@ -93,10 +95,10 @@ public final class SchemaRequest {
       Optional<Long> maxBytes, Optional<List<String>> contentTypes,
       Optional<List<SchemaRequestAllowedSurfacesItem>> allowedSurfaces, Optional<Boolean> active,
       Optional<String> userId, Optional<List<String>> scopes, Optional<String> basedOn,
-      Optional<Integer> recoveryWindowDays, Optional<Boolean> excludeFromPersonExport,
-      Optional<SchemaRequestStemming> stemming, Optional<PublicViewDef> publicView,
-      Optional<List<String>> erasedWith, Optional<WritePolicy> writePolicy,
-      Map<String, Object> additionalProperties) {
+      Optional<SchemaRequestOcr> ocr, Optional<Integer> recoveryWindowDays,
+      Optional<Boolean> excludeFromPersonExport, Optional<SchemaRequestStemming> stemming,
+      Optional<PublicViewDef> publicView, Optional<List<String>> erasedWith,
+      Optional<WritePolicy> writePolicy, Map<String, Object> additionalProperties) {
     this.typeName = typeName;
     this.displayName = displayName;
     this.description = description;
@@ -116,6 +118,7 @@ public final class SchemaRequest {
     this.userId = userId;
     this.scopes = scopes;
     this.basedOn = basedOn;
+    this.ocr = ocr;
     this.recoveryWindowDays = recoveryWindowDays;
     this.excludeFromPersonExport = excludeFromPersonExport;
     this.stemming = stemming;
@@ -174,7 +177,7 @@ public final class SchemaRequest {
   }
 
   /**
-   * @return Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false; opt-in) controls accounting-of-disclosures logging: when true, each governed read of this schema's records writes a retained, subject-enumerable access record. The effective value resolves in order: this schema flag, then your context's default, then the platform default (false). <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type. <code>strict</code> (default false) refuses a payload key the schema does not declare. <code>validateReferences</code> (default true) checks on each write that the target of a <code>reference</code> field exists. Any other key is refused with 400, unless the stored schema already has it.
+   * @return Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record or a document leaves only its tombstone, with no <code>deleteVersionId</code>. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false; opt-in) controls accounting-of-disclosures logging: when true, each governed read of this schema's records writes a retained, subject-enumerable access record. The effective value resolves in order: this schema flag, then your context's default, then the platform default (false). <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type. <code>strict</code> (default false) refuses a payload key the schema does not declare. <code>validateReferences</code> (default true) checks on each write that the target of a <code>reference</code> field exists. Any other key is refused with 400, unless the stored schema already has it.
    */
   @JsonProperty("capabilities")
   public Optional<Map<String, Boolean>> getCapabilities() {
@@ -190,7 +193,7 @@ public final class SchemaRequest {
   }
 
   /**
-   * @return Where this type's payload is stored. STANDARD (default): payloads of 4 KB or larger are externalized to S3, smaller ones are stored inline. LOW_LATENCY: always store inline for the lowest read latency. LARGE_PAYLOAD: always externalize to S3, which lifts the 400 KB item-size ceiling. For externalized types, list and lookup responses return only the indexed projection unless you pass <code>includePayload=true</code>.
+   * @return Where this type's payload is stored. STANDARD (default): payloads of 4 KB or larger are kept in secondary storage, smaller ones are stored inline. LOW_LATENCY: always store inline for the lowest read latency. LARGE_PAYLOAD: the payload is always kept in secondary storage, whatever its size; this lifts the 400 KB limit. For externalized types, list and lookup responses return only the indexed projection unless you pass <code>includePayload=true</code>.
    */
   @JsonProperty("storageProfile")
   public Optional<SchemaRequestStorageProfile> getStorageProfile() {
@@ -222,7 +225,7 @@ public final class SchemaRequest {
   }
 
   /**
-   * @return With <code>fileProfile: PUBLIC_MEDIA</code>: the largest file, in bytes, this type declares. At most 10485760 (10 MiB), which is also the default. An upload of this type whose <code>size</code> is above it is refused at upload start (<code>MEDIA_TOO_LARGE</code>).
+   * @return With <code>fileProfile: PUBLIC_MEDIA</code>: the largest file, in bytes, this type declares. At most 26214400 (25 MiB), which is also the default. An upload of this type whose <code>size</code> is above it is refused at upload start (<code>MEDIA_TOO_LARGE</code>).
    */
   @JsonProperty("maxBytes")
   public Optional<Long> getMaxBytes() {
@@ -278,7 +281,18 @@ public final class SchemaRequest {
   }
 
   /**
-   * @return How many days a replaced or deleted copy of this type's stored objects is kept for recovery: its record and document payloads, document text revisions, uploaded files and their extracted text. One of 0, 35, 90, 180 or 365; 0 keeps no recovery copy (a replaced or deleted object is removed by the next lifecycle run, usually within a day or two; database rows, including small inline bodies, are still covered by the platform's database backups). Omit to inherit the app context's setting, then the account's, then 35 days. The window is fixed when each object is written: changing it never affects objects already stored. Lengthening it needs only <code>schemas:u</code>; shortening it, or setting a shorter value than the one inherited, needs the account owner (a root API key, or the developer portal) and is otherwise refused with errorCode <code>RECOVERY_WINDOW_OWNER_ONLY</code>. On update, omit to keep it; send null to remove the override.
+   * @return The default <code>ocr</code> (<code>on</code> or <code>off</code>) for documents of this type that are uploaded without one. When the type sets none, the default is <code>on</code> for a document that is indexed and <code>off</code> for one whose <code>indexMode</code> is <code>NONE</code>. <code>on</code> applies only when the upload stores its text (<code>storeText</code>) and the document's filterable fields leave room for the OCR ones; otherwise the document gets <code>off</code>. Can be set only on a type whose <code>allowedSurfaces</code> includes <code>document</code>. On update, omit it to keep it; null removes it.
+   */
+  @JsonIgnore
+  public Optional<SchemaRequestOcr> getOcr() {
+    if (ocr == null) {
+      return Optional.empty();
+    }
+    return ocr;
+  }
+
+  /**
+   * @return How many days a replaced or deleted copy of this type's stored objects is kept for recovery: its record and document payloads, document text revisions, uploaded files and their extracted text. One of 0, 35, 90, 180 or 365; 0 keeps no recovery copy (a replaced or deleted object is removed by the next lifecycle run, usually within a day or two; data in primary storage, including small inline bodies, is still covered by the platform's database backups). Omit to inherit the app context's setting, then the account's, then 35 days. The window is fixed when each object is written: changing it never affects objects already stored. Lengthening it needs only <code>schemas:u</code>; shortening it, or setting a shorter value than the one inherited, needs the account owner (a root API key, or the developer portal) and is otherwise refused with errorCode <code>RECOVERY_WINDOW_OWNER_ONLY</code>. On update, omit to keep it; send null to remove the override.
    */
   @JsonIgnore
   public Optional<Integer> getRecoveryWindowDays() {
@@ -332,6 +346,15 @@ public final class SchemaRequest {
       value = JsonInclude.Include.CUSTOM,
       valueFilter = NullableNonemptyFilter.class
   )
+  @JsonProperty("ocr")
+  private Optional<SchemaRequestOcr> _getOcr() {
+    return ocr;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
   @JsonProperty("recoveryWindowDays")
   private Optional<Integer> _getRecoveryWindowDays() {
     return recoveryWindowDays;
@@ -367,12 +390,12 @@ public final class SchemaRequest {
   }
 
   private boolean equalTo(SchemaRequest other) {
-    return typeName.equals(other.typeName) && displayName.equals(other.displayName) && description.equals(other.description) && fields.equals(other.fields) && lookupFields.equals(other.lookupFields) && renderHints.equals(other.renderHints) && capabilities.equals(other.capabilities) && indexMode.equals(other.indexMode) && storageProfile.equals(other.storageProfile) && startBackfill.equals(other.startBackfill) && fileProfile.equals(other.fileProfile) && mediaKinds.equals(other.mediaKinds) && maxBytes.equals(other.maxBytes) && contentTypes.equals(other.contentTypes) && allowedSurfaces.equals(other.allowedSurfaces) && active.equals(other.active) && userId.equals(other.userId) && scopes.equals(other.scopes) && basedOn.equals(other.basedOn) && recoveryWindowDays.equals(other.recoveryWindowDays) && excludeFromPersonExport.equals(other.excludeFromPersonExport) && stemming.equals(other.stemming) && publicView.equals(other.publicView) && erasedWith.equals(other.erasedWith) && writePolicy.equals(other.writePolicy);
+    return typeName.equals(other.typeName) && displayName.equals(other.displayName) && description.equals(other.description) && fields.equals(other.fields) && lookupFields.equals(other.lookupFields) && renderHints.equals(other.renderHints) && capabilities.equals(other.capabilities) && indexMode.equals(other.indexMode) && storageProfile.equals(other.storageProfile) && startBackfill.equals(other.startBackfill) && fileProfile.equals(other.fileProfile) && mediaKinds.equals(other.mediaKinds) && maxBytes.equals(other.maxBytes) && contentTypes.equals(other.contentTypes) && allowedSurfaces.equals(other.allowedSurfaces) && active.equals(other.active) && userId.equals(other.userId) && scopes.equals(other.scopes) && basedOn.equals(other.basedOn) && ocr.equals(other.ocr) && recoveryWindowDays.equals(other.recoveryWindowDays) && excludeFromPersonExport.equals(other.excludeFromPersonExport) && stemming.equals(other.stemming) && publicView.equals(other.publicView) && erasedWith.equals(other.erasedWith) && writePolicy.equals(other.writePolicy);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.typeName, this.displayName, this.description, this.fields, this.lookupFields, this.renderHints, this.capabilities, this.indexMode, this.storageProfile, this.startBackfill, this.fileProfile, this.mediaKinds, this.maxBytes, this.contentTypes, this.allowedSurfaces, this.active, this.userId, this.scopes, this.basedOn, this.recoveryWindowDays, this.excludeFromPersonExport, this.stemming, this.publicView, this.erasedWith, this.writePolicy);
+    return Objects.hash(this.typeName, this.displayName, this.description, this.fields, this.lookupFields, this.renderHints, this.capabilities, this.indexMode, this.storageProfile, this.startBackfill, this.fileProfile, this.mediaKinds, this.maxBytes, this.contentTypes, this.allowedSurfaces, this.active, this.userId, this.scopes, this.basedOn, this.ocr, this.recoveryWindowDays, this.excludeFromPersonExport, this.stemming, this.publicView, this.erasedWith, this.writePolicy);
   }
 
   @java.lang.Override
@@ -426,6 +449,8 @@ public final class SchemaRequest {
 
     private Optional<String> basedOn = Optional.empty();
 
+    private Optional<SchemaRequestOcr> ocr = Optional.empty();
+
     private Optional<Integer> recoveryWindowDays = Optional.empty();
 
     private Optional<Boolean> excludeFromPersonExport = Optional.empty();
@@ -463,6 +488,7 @@ public final class SchemaRequest {
       userId(other.getUserId());
       scopes(other.getScopes());
       basedOn(other.getBasedOn());
+      ocr(other.getOcr());
       recoveryWindowDays(other.getRecoveryWindowDays());
       excludeFromPersonExport(other.getExcludeFromPersonExport());
       stemming(other.getStemming());
@@ -575,7 +601,7 @@ public final class SchemaRequest {
     }
 
     /**
-     * <p>Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false; opt-in) controls accounting-of-disclosures logging: when true, each governed read of this schema's records writes a retained, subject-enumerable access record. The effective value resolves in order: this schema flag, then your context's default, then the platform default (false). <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type. <code>strict</code> (default false) refuses a payload key the schema does not declare. <code>validateReferences</code> (default true) checks on each write that the target of a <code>reference</code> field exists. Any other key is refused with 400, unless the stored schema already has it.</p>
+     * <p>Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record or a document leaves only its tombstone, with no <code>deleteVersionId</code>. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false; opt-in) controls accounting-of-disclosures logging: when true, each governed read of this schema's records writes a retained, subject-enumerable access record. The effective value resolves in order: this schema flag, then your context's default, then the platform default (false). <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type. <code>strict</code> (default false) refuses a payload key the schema does not declare. <code>validateReferences</code> (default true) checks on each write that the target of a <code>reference</code> field exists. Any other key is refused with 400, unless the stored schema already has it.</p>
      */
     @JsonSetter(
         value = "capabilities",
@@ -609,7 +635,7 @@ public final class SchemaRequest {
     }
 
     /**
-     * <p>Where this type's payload is stored. STANDARD (default): payloads of 4 KB or larger are externalized to S3, smaller ones are stored inline. LOW_LATENCY: always store inline for the lowest read latency. LARGE_PAYLOAD: always externalize to S3, which lifts the 400 KB item-size ceiling. For externalized types, list and lookup responses return only the indexed projection unless you pass <code>includePayload=true</code>.</p>
+     * <p>Where this type's payload is stored. STANDARD (default): payloads of 4 KB or larger are kept in secondary storage, smaller ones are stored inline. LOW_LATENCY: always store inline for the lowest read latency. LARGE_PAYLOAD: the payload is always kept in secondary storage, whatever its size; this lifts the 400 KB limit. For externalized types, list and lookup responses return only the indexed projection unless you pass <code>includePayload=true</code>.</p>
      */
     @JsonSetter(
         value = "storageProfile",
@@ -677,7 +703,7 @@ public final class SchemaRequest {
     }
 
     /**
-     * <p>With <code>fileProfile: PUBLIC_MEDIA</code>: the largest file, in bytes, this type declares. At most 10485760 (10 MiB), which is also the default. An upload of this type whose <code>size</code> is above it is refused at upload start (<code>MEDIA_TOO_LARGE</code>).</p>
+     * <p>With <code>fileProfile: PUBLIC_MEDIA</code>: the largest file, in bytes, this type declares. At most 26214400 (25 MiB), which is also the default. An upload of this type whose <code>size</code> is above it is refused at upload start (<code>MEDIA_TOO_LARGE</code>).</p>
      */
     @JsonSetter(
         value = "maxBytes",
@@ -797,7 +823,37 @@ public final class SchemaRequest {
     }
 
     /**
-     * <p>How many days a replaced or deleted copy of this type's stored objects is kept for recovery: its record and document payloads, document text revisions, uploaded files and their extracted text. One of 0, 35, 90, 180 or 365; 0 keeps no recovery copy (a replaced or deleted object is removed by the next lifecycle run, usually within a day or two; database rows, including small inline bodies, are still covered by the platform's database backups). Omit to inherit the app context's setting, then the account's, then 35 days. The window is fixed when each object is written: changing it never affects objects already stored. Lengthening it needs only <code>schemas:u</code>; shortening it, or setting a shorter value than the one inherited, needs the account owner (a root API key, or the developer portal) and is otherwise refused with errorCode <code>RECOVERY_WINDOW_OWNER_ONLY</code>. On update, omit to keep it; send null to remove the override.</p>
+     * <p>The default <code>ocr</code> (<code>on</code> or <code>off</code>) for documents of this type that are uploaded without one. When the type sets none, the default is <code>on</code> for a document that is indexed and <code>off</code> for one whose <code>indexMode</code> is <code>NONE</code>. <code>on</code> applies only when the upload stores its text (<code>storeText</code>) and the document's filterable fields leave room for the OCR ones; otherwise the document gets <code>off</code>. Can be set only on a type whose <code>allowedSurfaces</code> includes <code>document</code>. On update, omit it to keep it; null removes it.</p>
+     */
+    @JsonSetter(
+        value = "ocr",
+        nulls = Nulls.SKIP
+    )
+    public Builder ocr(Optional<SchemaRequestOcr> ocr) {
+      this.ocr = ocr;
+      return this;
+    }
+
+    public Builder ocr(SchemaRequestOcr ocr) {
+      this.ocr = Optional.ofNullable(ocr);
+      return this;
+    }
+
+    public Builder ocr(Nullable<SchemaRequestOcr> ocr) {
+      if (ocr.isNull()) {
+        this.ocr = null;
+      }
+      else if (ocr.isEmpty()) {
+        this.ocr = Optional.empty();
+      }
+      else {
+        this.ocr = Optional.of(ocr.get());
+      }
+      return this;
+    }
+
+    /**
+     * <p>How many days a replaced or deleted copy of this type's stored objects is kept for recovery: its record and document payloads, document text revisions, uploaded files and their extracted text. One of 0, 35, 90, 180 or 365; 0 keeps no recovery copy (a replaced or deleted object is removed by the next lifecycle run, usually within a day or two; data in primary storage, including small inline bodies, is still covered by the platform's database backups). Omit to inherit the app context's setting, then the account's, then 35 days. The window is fixed when each object is written: changing it never affects objects already stored. Lengthening it needs only <code>schemas:u</code>; shortening it, or setting a shorter value than the one inherited, needs the account owner (a root API key, or the developer portal) and is otherwise refused with errorCode <code>RECOVERY_WINDOW_OWNER_ONLY</code>. On update, omit to keep it; send null to remove the override.</p>
      */
     @JsonSetter(
         value = "recoveryWindowDays",
@@ -932,12 +988,12 @@ public final class SchemaRequest {
     }
 
     public SchemaRequest build() {
-      return new SchemaRequest(typeName, displayName, description, fields, lookupFields, renderHints, capabilities, indexMode, storageProfile, startBackfill, fileProfile, mediaKinds, maxBytes, contentTypes, allowedSurfaces, active, userId, scopes, basedOn, recoveryWindowDays, excludeFromPersonExport, stemming, publicView, erasedWith, writePolicy, additionalProperties);
+      return new SchemaRequest(typeName, displayName, description, fields, lookupFields, renderHints, capabilities, indexMode, storageProfile, startBackfill, fileProfile, mediaKinds, maxBytes, contentTypes, allowedSurfaces, active, userId, scopes, basedOn, ocr, recoveryWindowDays, excludeFromPersonExport, stemming, publicView, erasedWith, writePolicy, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("typeName") || key.equalsIgnoreCase("displayName") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("lookupFields") || key.equalsIgnoreCase("renderHints") || key.equalsIgnoreCase("capabilities") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("storageProfile") || key.equalsIgnoreCase("startBackfill") || key.equalsIgnoreCase("fileProfile") || key.equalsIgnoreCase("mediaKinds") || key.equalsIgnoreCase("maxBytes") || key.equalsIgnoreCase("contentTypes") || key.equalsIgnoreCase("allowedSurfaces") || key.equalsIgnoreCase("active") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("basedOn") || key.equalsIgnoreCase("recoveryWindowDays") || key.equalsIgnoreCase("excludeFromPersonExport") || key.equalsIgnoreCase("stemming") || key.equalsIgnoreCase("publicView") || key.equalsIgnoreCase("erasedWith") || key.equalsIgnoreCase("writePolicy")) {
+      if (key.equalsIgnoreCase("typeName") || key.equalsIgnoreCase("displayName") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("lookupFields") || key.equalsIgnoreCase("renderHints") || key.equalsIgnoreCase("capabilities") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("storageProfile") || key.equalsIgnoreCase("startBackfill") || key.equalsIgnoreCase("fileProfile") || key.equalsIgnoreCase("mediaKinds") || key.equalsIgnoreCase("maxBytes") || key.equalsIgnoreCase("contentTypes") || key.equalsIgnoreCase("allowedSurfaces") || key.equalsIgnoreCase("active") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("basedOn") || key.equalsIgnoreCase("ocr") || key.equalsIgnoreCase("recoveryWindowDays") || key.equalsIgnoreCase("excludeFromPersonExport") || key.equalsIgnoreCase("stemming") || key.equalsIgnoreCase("publicView") || key.equalsIgnoreCase("erasedWith") || key.equalsIgnoreCase("writePolicy")) {
         return;
       }
       this.additionalProperties.put(key, value);

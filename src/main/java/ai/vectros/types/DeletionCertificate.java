@@ -58,6 +58,8 @@ public final class DeletionCertificate {
 
   private final Optional<List<DeletionCertificatePending>> pending;
 
+  private final Optional<DeletionCertificateRetained> retained;
+
   private final Optional<String> fingerprintAlgorithm;
 
   private final Optional<String> fingerprint;
@@ -71,7 +73,8 @@ public final class DeletionCertificate {
       Optional<Map<String, Long>> counts, Optional<List<DeletionCertificateTenant>> tenants,
       Optional<Map<String, Long>> accountStores,
       Optional<List<DeletionCertificateResidual>> residuals,
-      Optional<List<DeletionCertificatePending>> pending, Optional<String> fingerprintAlgorithm,
+      Optional<List<DeletionCertificatePending>> pending,
+      Optional<DeletionCertificateRetained> retained, Optional<String> fingerprintAlgorithm,
       Optional<String> fingerprint, Map<String, Object> additionalProperties) {
     this.schemaVersion = schemaVersion;
     this.certificateId = certificateId;
@@ -88,6 +91,7 @@ public final class DeletionCertificate {
     this.accountStores = accountStores;
     this.residuals = residuals;
     this.pending = pending;
+    this.retained = retained;
     this.fingerprintAlgorithm = fingerprintAlgorithm;
     this.fingerprint = fingerprint;
     this.additionalProperties = additionalProperties;
@@ -198,7 +202,7 @@ public final class DeletionCertificate {
   }
 
   /**
-   * @return Where copies can still exist after the deletion, and the latest date each can survive until: the search index storage, earlier versions of stored files, the backup and recovery copies the platform keeps for a limited time and then removes automatically, and, after a context delete or an end-subject erasure, data exports taken before the deletion. None of them is served by the API except a data export, which stays downloadable with your root key until it expires.
+   * @return Where copies can still exist after the deletion, and the latest date each can survive until: the search index storage, earlier versions of stored files and working copies made while a file is being read, the backup and recovery copies the platform keeps for a limited time and then removes automatically, and, after a context delete or an end-subject erasure, data exports taken before the deletion. None of them is served by the API except a data export that was not withdrawn, which stays downloadable until it expires. Not listed here: an answer stored under an <code>Idempotency-Key</code>; a request repeated with the same key and the same credential can get it for up to 24 hours.
    */
   @JsonProperty("residuals")
   public Optional<List<DeletionCertificateResidual>> getResiduals() {
@@ -211,6 +215,14 @@ public final class DeletionCertificate {
   @JsonProperty("pending")
   public Optional<List<DeletionCertificatePending>> getPending() {
     return pending;
+  }
+
+  /**
+   * @return After an end-subject erasure only: how many rows were kept because another owner also owns them, and what was done with them. Absent on certificates issued before this member existed.
+   */
+  @JsonProperty("retained")
+  public Optional<DeletionCertificateRetained> getRetained() {
+    return retained;
   }
 
   /**
@@ -241,12 +253,12 @@ public final class DeletionCertificate {
   }
 
   private boolean equalTo(DeletionCertificate other) {
-    return schemaVersion.equals(other.schemaVersion) && certificateId.equals(other.certificateId) && kind.equals(other.kind) && accountId.equals(other.accountId) && tenantId.equals(other.tenantId) && contextId.equals(other.contextId) && requestId.equals(other.requestId) && requestedAt.equals(other.requestedAt) && completedAt.equals(other.completedAt) && initiator.equals(other.initiator) && counts.equals(other.counts) && tenants.equals(other.tenants) && accountStores.equals(other.accountStores) && residuals.equals(other.residuals) && pending.equals(other.pending) && fingerprintAlgorithm.equals(other.fingerprintAlgorithm) && fingerprint.equals(other.fingerprint);
+    return schemaVersion.equals(other.schemaVersion) && certificateId.equals(other.certificateId) && kind.equals(other.kind) && accountId.equals(other.accountId) && tenantId.equals(other.tenantId) && contextId.equals(other.contextId) && requestId.equals(other.requestId) && requestedAt.equals(other.requestedAt) && completedAt.equals(other.completedAt) && initiator.equals(other.initiator) && counts.equals(other.counts) && tenants.equals(other.tenants) && accountStores.equals(other.accountStores) && residuals.equals(other.residuals) && pending.equals(other.pending) && retained.equals(other.retained) && fingerprintAlgorithm.equals(other.fingerprintAlgorithm) && fingerprint.equals(other.fingerprint);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.schemaVersion, this.certificateId, this.kind, this.accountId, this.tenantId, this.contextId, this.requestId, this.requestedAt, this.completedAt, this.initiator, this.counts, this.tenants, this.accountStores, this.residuals, this.pending, this.fingerprintAlgorithm, this.fingerprint);
+    return Objects.hash(this.schemaVersion, this.certificateId, this.kind, this.accountId, this.tenantId, this.contextId, this.requestId, this.requestedAt, this.completedAt, this.initiator, this.counts, this.tenants, this.accountStores, this.residuals, this.pending, this.retained, this.fingerprintAlgorithm, this.fingerprint);
   }
 
   @java.lang.Override
@@ -292,6 +304,8 @@ public final class DeletionCertificate {
 
     private Optional<List<DeletionCertificatePending>> pending = Optional.empty();
 
+    private Optional<DeletionCertificateRetained> retained = Optional.empty();
+
     private Optional<String> fingerprintAlgorithm = Optional.empty();
 
     private Optional<String> fingerprint = Optional.empty();
@@ -317,6 +331,7 @@ public final class DeletionCertificate {
       accountStores(other.getAccountStores());
       residuals(other.getResiduals());
       pending(other.getPending());
+      retained(other.getRetained());
       fingerprintAlgorithm(other.getFingerprintAlgorithm());
       fingerprint(other.getFingerprint());
       return this;
@@ -544,7 +559,7 @@ public final class DeletionCertificate {
     }
 
     /**
-     * <p>Where copies can still exist after the deletion, and the latest date each can survive until: the search index storage, earlier versions of stored files, the backup and recovery copies the platform keeps for a limited time and then removes automatically, and, after a context delete or an end-subject erasure, data exports taken before the deletion. None of them is served by the API except a data export, which stays downloadable with your root key until it expires.</p>
+     * <p>Where copies can still exist after the deletion, and the latest date each can survive until: the search index storage, earlier versions of stored files and working copies made while a file is being read, the backup and recovery copies the platform keeps for a limited time and then removes automatically, and, after a context delete or an end-subject erasure, data exports taken before the deletion. None of them is served by the API except a data export that was not withdrawn, which stays downloadable until it expires. Not listed here: an answer stored under an <code>Idempotency-Key</code>; a request repeated with the same key and the same credential can get it for up to 24 hours.</p>
      */
     @JsonSetter(
         value = "residuals",
@@ -574,6 +589,23 @@ public final class DeletionCertificate {
 
     public Builder pending(List<DeletionCertificatePending> pending) {
       this.pending = Optional.ofNullable(pending);
+      return this;
+    }
+
+    /**
+     * <p>After an end-subject erasure only: how many rows were kept because another owner also owns them, and what was done with them. Absent on certificates issued before this member existed.</p>
+     */
+    @JsonSetter(
+        value = "retained",
+        nulls = Nulls.SKIP
+    )
+    public Builder retained(Optional<DeletionCertificateRetained> retained) {
+      this.retained = retained;
+      return this;
+    }
+
+    public Builder retained(DeletionCertificateRetained retained) {
+      this.retained = Optional.ofNullable(retained);
       return this;
     }
 
@@ -612,12 +644,12 @@ public final class DeletionCertificate {
     }
 
     public DeletionCertificate build() {
-      return new DeletionCertificate(schemaVersion, certificateId, kind, accountId, tenantId, contextId, requestId, requestedAt, completedAt, initiator, counts, tenants, accountStores, residuals, pending, fingerprintAlgorithm, fingerprint, additionalProperties);
+      return new DeletionCertificate(schemaVersion, certificateId, kind, accountId, tenantId, contextId, requestId, requestedAt, completedAt, initiator, counts, tenants, accountStores, residuals, pending, retained, fingerprintAlgorithm, fingerprint, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("schemaVersion") || key.equalsIgnoreCase("certificateId") || key.equalsIgnoreCase("kind") || key.equalsIgnoreCase("accountId") || key.equalsIgnoreCase("tenantId") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("requestId") || key.equalsIgnoreCase("requestedAt") || key.equalsIgnoreCase("completedAt") || key.equalsIgnoreCase("initiator") || key.equalsIgnoreCase("counts") || key.equalsIgnoreCase("tenants") || key.equalsIgnoreCase("accountStores") || key.equalsIgnoreCase("residuals") || key.equalsIgnoreCase("pending") || key.equalsIgnoreCase("fingerprintAlgorithm") || key.equalsIgnoreCase("fingerprint")) {
+      if (key.equalsIgnoreCase("schemaVersion") || key.equalsIgnoreCase("certificateId") || key.equalsIgnoreCase("kind") || key.equalsIgnoreCase("accountId") || key.equalsIgnoreCase("tenantId") || key.equalsIgnoreCase("contextId") || key.equalsIgnoreCase("requestId") || key.equalsIgnoreCase("requestedAt") || key.equalsIgnoreCase("completedAt") || key.equalsIgnoreCase("initiator") || key.equalsIgnoreCase("counts") || key.equalsIgnoreCase("tenants") || key.equalsIgnoreCase("accountStores") || key.equalsIgnoreCase("residuals") || key.equalsIgnoreCase("pending") || key.equalsIgnoreCase("retained") || key.equalsIgnoreCase("fingerprintAlgorithm") || key.equalsIgnoreCase("fingerprint")) {
         return;
       }
       this.additionalProperties.put(key, value);

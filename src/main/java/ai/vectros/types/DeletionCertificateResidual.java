@@ -43,7 +43,7 @@ public final class DeletionCertificateResidual {
   }
 
   /**
-   * @return <code>searchIndex</code> (the search index storage), <code>storedFileVersions</code> (earlier versions of stored files), <code>backupCopies</code> (the backup and recovery copies the platform keeps for a limited time and then removes automatically) or <code>exports</code> (a data export taken before a context delete or an end-subject erasure: kept for 7 days after it completes, and each of its files is deleted at most 10 days after it was written).
+   * @return <code>searchIndex</code> (the search index storage), <code>storedFileVersions</code> (earlier versions of stored files, and working copies made while a file is being read), <code>backupCopies</code> (the backup and recovery copies the platform keeps for a limited time and then removes automatically) or <code>exports</code> (a data export taken before a context delete or an end-subject erasure: kept for 7 days after it completes, and each of its files is deleted at most 10 days after it was written).
    */
   @JsonProperty("store")
   public Optional<String> getStore() {
@@ -118,7 +118,7 @@ public final class DeletionCertificateResidual {
     }
 
     /**
-     * <p><code>searchIndex</code> (the search index storage), <code>storedFileVersions</code> (earlier versions of stored files), <code>backupCopies</code> (the backup and recovery copies the platform keeps for a limited time and then removes automatically) or <code>exports</code> (a data export taken before a context delete or an end-subject erasure: kept for 7 days after it completes, and each of its files is deleted at most 10 days after it was written).</p>
+     * <p><code>searchIndex</code> (the search index storage), <code>storedFileVersions</code> (earlier versions of stored files, and working copies made while a file is being read), <code>backupCopies</code> (the backup and recovery copies the platform keeps for a limited time and then removes automatically) or <code>exports</code> (a data export taken before a context delete or an end-subject erasure: kept for 7 days after it completes, and each of its files is deleted at most 10 days after it was written).</p>
      */
     @JsonSetter(
         value = "store",

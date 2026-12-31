@@ -41,7 +41,7 @@ public final class ModelsResponse {
   }
 
   /**
-   * @return The models in the platform catalog.
+   * @return Every model that at least one plan includes.
    */
   @JsonProperty("models")
   public List<ModelInfo> getModels() {
@@ -102,7 +102,7 @@ public final class ModelsResponse {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
-     * <p>The models in the platform catalog.</p>
+     * <p>Every model that at least one plan includes.</p>
      */
     _FinalStage models(List<ModelInfo> models);
 
@@ -143,7 +143,7 @@ public final class ModelsResponse {
     }
 
     /**
-     * <p>The models in the platform catalog.</p>
+     * <p>Every model that at least one plan includes.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -155,7 +155,7 @@ public final class ModelsResponse {
     }
 
     /**
-     * <p>The models in the platform catalog.</p>
+     * <p>Every model that at least one plan includes.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -165,7 +165,7 @@ public final class ModelsResponse {
     }
 
     /**
-     * <p>The models in the platform catalog.</p>
+     * <p>Every model that at least one plan includes.</p>
      */
     @java.lang.Override
     @JsonSetter(

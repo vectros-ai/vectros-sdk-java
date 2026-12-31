@@ -6,6 +6,7 @@ package ai.vectros.resources.triggers.requests;
 
 import ai.vectros.core.ObjectMappers;
 import ai.vectros.types.FiringSourceRequest;
+import ai.vectros.types.ScheduleRequest;
 import ai.vectros.types.ScopeClause;
 import ai.vectros.types.ScriptRefRequest;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
@@ -16,6 +17,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import java.lang.Boolean;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
@@ -32,6 +34,10 @@ public final class TriggerRuleUpdateRequest {
   private final Optional<String> name;
 
   private final Optional<FiringSourceRequest> firingSource;
+
+  private final Optional<ScheduleRequest> schedule;
+
+  private final Optional<Boolean> paused;
 
   private final Optional<ScriptRefRequest> scriptRef;
 
@@ -50,12 +56,15 @@ public final class TriggerRuleUpdateRequest {
   private final Map<String, Object> additionalProperties;
 
   private TriggerRuleUpdateRequest(Optional<String> name,
-      Optional<FiringSourceRequest> firingSource, Optional<ScriptRefRequest> scriptRef,
+      Optional<FiringSourceRequest> firingSource, Optional<ScheduleRequest> schedule,
+      Optional<Boolean> paused, Optional<ScriptRefRequest> scriptRef,
       Optional<List<String>> roleIds, Optional<List<ScopeClause>> scopes,
       Optional<List<String>> manifest, Optional<List<String>> fields, Optional<String> principalId,
       Optional<String> provisionedBy, Map<String, Object> additionalProperties) {
     this.name = name;
     this.firingSource = firingSource;
+    this.schedule = schedule;
+    this.paused = paused;
     this.scriptRef = scriptRef;
     this.roleIds = roleIds;
     this.scopes = scopes;
@@ -77,6 +86,19 @@ public final class TriggerRuleUpdateRequest {
   @JsonProperty("firingSource")
   public Optional<FiringSourceRequest> getFiringSource() {
     return firingSource;
+  }
+
+  @JsonProperty("schedule")
+  public Optional<ScheduleRequest> getSchedule() {
+    return schedule;
+  }
+
+  /**
+   * @return Stops a rule that has a <code>schedule</code> without deleting it. A run already in progress finishes; one that has not started, or is waiting to be tried again, is dropped. When you set it back to false the rule continues from its next scheduled time, and does not make up times that passed while it was paused. Omit it to keep the current value, including on <code>POST ?upsert=true</code>; a new rule is not paused. Not supported with <code>firingSource</code>.
+   */
+  @JsonProperty("paused")
+  public Optional<Boolean> getPaused() {
+    return paused;
   }
 
   @JsonProperty("scriptRef")
@@ -101,7 +123,7 @@ public final class TriggerRuleUpdateRequest {
   }
 
   /**
-   * @return Optional operation manifest: the host-object verbs this trigger's script may call (e.g. 'records.update'), narrowing its grant further for this usage only. ENFORCED at execution: a verb outside the manifest is refused even when the grant would allow it. An entry is '&lt;namespace&gt;.&lt;verb&gt;': 'records.' and 'entities.' offer create/get/update/delete/query/lookup, and 'records.' also offers 'increment'; 'documents.' offers the same six plus 'text'; 'folders.' offers create/get/update/delete/query; 'search.' offers 'content'. 'http.request' can also be listed; a script can call it only when its version declares it in <code>optInOperations</code>. An unrecognized entry is rejected with a 400 listing the recognized set. On CREATE, omitting this field (or sending an empty list) means no manifest (the full grant applies). On UPDATE (PUT), omitting this field leaves the trigger's EXISTING manifest unchanged — it does NOT clear it; send an explicit empty list ([]) to remove a manifest restriction and return to the full grant.
+   * @return Optional operation manifest: the host-object verbs this trigger's script may call (e.g. 'records.update'), narrowing its grant further for this usage only. ENFORCED at execution: a verb outside the manifest is refused even when the grant would allow it. An entry is '&lt;namespace&gt;.&lt;verb&gt;': 'records.' and 'entities.' offer create/get/update/delete/query/lookup, and 'records.' also offers 'increment', 'setIf', 'deleteIf' and 'check'; 'documents.' offers the same six plus 'text'; 'folders.' offers create/get/update/delete/query; 'search.' offers 'content'. 'http.request' can also be listed; a script can call it only when its version declares it in <code>optInOperations</code>. An unrecognized entry is rejected with a 400 listing the recognized set. On CREATE, omitting this field (or sending an empty list) means no manifest (the full grant applies). On UPDATE (PUT), omitting this field leaves the trigger's EXISTING manifest unchanged — it does NOT clear it; send an explicit empty list ([]) to remove a manifest restriction and return to the full grant.
    */
   @JsonProperty("manifest")
   public Optional<List<String>> getManifest() {
@@ -117,7 +139,7 @@ public final class TriggerRuleUpdateRequest {
   }
 
   /**
-   * @return The id of the service principal minted for this trigger (set by the CLI loader at blueprint-apply time; not normally authored by hand, but accepted here so the loader can set it explicitly).
+   * @return The service user this rule runs as, as <code>usr_&lt;user id&gt;</code>. It must have an active access profile in this app context. Required for a rule with a <code>schedule</code>; a rule with a <code>firingSource</code> is accepted without it, but every run fails as <code>PRINCIPAL_UNRESOLVED</code>. The CLI sets it for a trigger declared in a blueprint; set it yourself for a rule you create through the API.
    */
   @JsonProperty("principalId")
   public Optional<String> getPrincipalId() {
@@ -144,12 +166,12 @@ public final class TriggerRuleUpdateRequest {
   }
 
   private boolean equalTo(TriggerRuleUpdateRequest other) {
-    return name.equals(other.name) && firingSource.equals(other.firingSource) && scriptRef.equals(other.scriptRef) && roleIds.equals(other.roleIds) && scopes.equals(other.scopes) && manifest.equals(other.manifest) && fields.equals(other.fields) && principalId.equals(other.principalId) && provisionedBy.equals(other.provisionedBy);
+    return name.equals(other.name) && firingSource.equals(other.firingSource) && schedule.equals(other.schedule) && paused.equals(other.paused) && scriptRef.equals(other.scriptRef) && roleIds.equals(other.roleIds) && scopes.equals(other.scopes) && manifest.equals(other.manifest) && fields.equals(other.fields) && principalId.equals(other.principalId) && provisionedBy.equals(other.provisionedBy);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.name, this.firingSource, this.scriptRef, this.roleIds, this.scopes, this.manifest, this.fields, this.principalId, this.provisionedBy);
+    return Objects.hash(this.name, this.firingSource, this.schedule, this.paused, this.scriptRef, this.roleIds, this.scopes, this.manifest, this.fields, this.principalId, this.provisionedBy);
   }
 
   @java.lang.Override
@@ -168,6 +190,10 @@ public final class TriggerRuleUpdateRequest {
     private Optional<String> name = Optional.empty();
 
     private Optional<FiringSourceRequest> firingSource = Optional.empty();
+
+    private Optional<ScheduleRequest> schedule = Optional.empty();
+
+    private Optional<Boolean> paused = Optional.empty();
 
     private Optional<ScriptRefRequest> scriptRef = Optional.empty();
 
@@ -191,6 +217,8 @@ public final class TriggerRuleUpdateRequest {
     public Builder from(TriggerRuleUpdateRequest other) {
       name(other.getName());
       firingSource(other.getFiringSource());
+      schedule(other.getSchedule());
+      paused(other.getPaused());
       scriptRef(other.getScriptRef());
       roleIds(other.getRoleIds());
       scopes(other.getScopes());
@@ -229,6 +257,37 @@ public final class TriggerRuleUpdateRequest {
 
     public Builder firingSource(FiringSourceRequest firingSource) {
       this.firingSource = Optional.ofNullable(firingSource);
+      return this;
+    }
+
+    @JsonSetter(
+        value = "schedule",
+        nulls = Nulls.SKIP
+    )
+    public Builder schedule(Optional<ScheduleRequest> schedule) {
+      this.schedule = schedule;
+      return this;
+    }
+
+    public Builder schedule(ScheduleRequest schedule) {
+      this.schedule = Optional.ofNullable(schedule);
+      return this;
+    }
+
+    /**
+     * <p>Stops a rule that has a <code>schedule</code> without deleting it. A run already in progress finishes; one that has not started, or is waiting to be tried again, is dropped. When you set it back to false the rule continues from its next scheduled time, and does not make up times that passed while it was paused. Omit it to keep the current value, including on <code>POST ?upsert=true</code>; a new rule is not paused. Not supported with <code>firingSource</code>.</p>
+     */
+    @JsonSetter(
+        value = "paused",
+        nulls = Nulls.SKIP
+    )
+    public Builder paused(Optional<Boolean> paused) {
+      this.paused = paused;
+      return this;
+    }
+
+    public Builder paused(Boolean paused) {
+      this.paused = Optional.ofNullable(paused);
       return this;
     }
 
@@ -281,7 +340,7 @@ public final class TriggerRuleUpdateRequest {
     }
 
     /**
-     * <p>Optional operation manifest: the host-object verbs this trigger's script may call (e.g. 'records.update'), narrowing its grant further for this usage only. ENFORCED at execution: a verb outside the manifest is refused even when the grant would allow it. An entry is '&lt;namespace&gt;.&lt;verb&gt;': 'records.' and 'entities.' offer create/get/update/delete/query/lookup, and 'records.' also offers 'increment'; 'documents.' offers the same six plus 'text'; 'folders.' offers create/get/update/delete/query; 'search.' offers 'content'. 'http.request' can also be listed; a script can call it only when its version declares it in <code>optInOperations</code>. An unrecognized entry is rejected with a 400 listing the recognized set. On CREATE, omitting this field (or sending an empty list) means no manifest (the full grant applies). On UPDATE (PUT), omitting this field leaves the trigger's EXISTING manifest unchanged — it does NOT clear it; send an explicit empty list ([]) to remove a manifest restriction and return to the full grant.</p>
+     * <p>Optional operation manifest: the host-object verbs this trigger's script may call (e.g. 'records.update'), narrowing its grant further for this usage only. ENFORCED at execution: a verb outside the manifest is refused even when the grant would allow it. An entry is '&lt;namespace&gt;.&lt;verb&gt;': 'records.' and 'entities.' offer create/get/update/delete/query/lookup, and 'records.' also offers 'increment', 'setIf', 'deleteIf' and 'check'; 'documents.' offers the same six plus 'text'; 'folders.' offers create/get/update/delete/query; 'search.' offers 'content'. 'http.request' can also be listed; a script can call it only when its version declares it in <code>optInOperations</code>. An unrecognized entry is rejected with a 400 listing the recognized set. On CREATE, omitting this field (or sending an empty list) means no manifest (the full grant applies). On UPDATE (PUT), omitting this field leaves the trigger's EXISTING manifest unchanged — it does NOT clear it; send an explicit empty list ([]) to remove a manifest restriction and return to the full grant.</p>
      */
     @JsonSetter(
         value = "manifest",
@@ -315,7 +374,7 @@ public final class TriggerRuleUpdateRequest {
     }
 
     /**
-     * <p>The id of the service principal minted for this trigger (set by the CLI loader at blueprint-apply time; not normally authored by hand, but accepted here so the loader can set it explicitly).</p>
+     * <p>The service user this rule runs as, as <code>usr_&lt;user id&gt;</code>. It must have an active access profile in this app context. Required for a rule with a <code>schedule</code>; a rule with a <code>firingSource</code> is accepted without it, but every run fails as <code>PRINCIPAL_UNRESOLVED</code>. The CLI sets it for a trigger declared in a blueprint; set it yourself for a rule you create through the API.</p>
      */
     @JsonSetter(
         value = "principalId",
@@ -349,12 +408,12 @@ public final class TriggerRuleUpdateRequest {
     }
 
     public TriggerRuleUpdateRequest build() {
-      return new TriggerRuleUpdateRequest(name, firingSource, scriptRef, roleIds, scopes, manifest, fields, principalId, provisionedBy, additionalProperties);
+      return new TriggerRuleUpdateRequest(name, firingSource, schedule, paused, scriptRef, roleIds, scopes, manifest, fields, principalId, provisionedBy, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("name") || key.equalsIgnoreCase("firingSource") || key.equalsIgnoreCase("scriptRef") || key.equalsIgnoreCase("roleIds") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("manifest") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("principalId") || key.equalsIgnoreCase("provisionedBy")) {
+      if (key.equalsIgnoreCase("name") || key.equalsIgnoreCase("firingSource") || key.equalsIgnoreCase("schedule") || key.equalsIgnoreCase("paused") || key.equalsIgnoreCase("scriptRef") || key.equalsIgnoreCase("roleIds") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("manifest") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("principalId") || key.equalsIgnoreCase("provisionedBy")) {
         return;
       }
       this.additionalProperties.put(key, value);

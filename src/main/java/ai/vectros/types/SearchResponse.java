@@ -4,9 +4,12 @@
 
 package ai.vectros.types;
 
+import ai.vectros.core.Nullable;
+import ai.vectros.core.NullableNonemptyFilter;
 import ai.vectros.core.ObjectMappers;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -43,6 +46,8 @@ public final class SearchResponse {
 
   private final Optional<Boolean> incompleteResults;
 
+  private final Optional<List<String>> incompleteReasons;
+
   private final Optional<ResolvedNear> resolvedNear;
 
   private final Map<String, Object> additionalProperties;
@@ -50,7 +55,8 @@ public final class SearchResponse {
   private SearchResponse(Optional<List<SearchResult>> results, Optional<Integer> totalResults,
       Optional<Long> searchTimeMs, Optional<Boolean> degraded, Optional<List<String>> degradedLegs,
       Optional<Boolean> hasMore, Optional<Boolean> incompleteResults,
-      Optional<ResolvedNear> resolvedNear, Map<String, Object> additionalProperties) {
+      Optional<List<String>> incompleteReasons, Optional<ResolvedNear> resolvedNear,
+      Map<String, Object> additionalProperties) {
     this.results = results;
     this.totalResults = totalResults;
     this.searchTimeMs = searchTimeMs;
@@ -58,6 +64,7 @@ public final class SearchResponse {
     this.degradedLegs = degradedLegs;
     this.hasMore = hasMore;
     this.incompleteResults = incompleteResults;
+    this.incompleteReasons = incompleteReasons;
     this.resolvedNear = resolvedNear;
     this.additionalProperties = additionalProperties;
   }
@@ -71,7 +78,7 @@ public final class SearchResponse {
   }
 
   /**
-   * @return The total number of items that matched the query (the size of the matching pool). This may be larger than the number of results returned in this response, which is capped by <code>limit</code>.
+   * @return The approximate number of matches, not a count of every match: the real number can be higher or lower. It says nothing about further pages: use <code>hasMore</code>.
    */
   @JsonProperty("totalResults")
   public Optional<Integer> getTotalResults() {
@@ -87,7 +94,7 @@ public final class SearchResponse {
   }
 
   /**
-   * @return True when one of the two search engines was unavailable and these results came from the surviving engine only (for example, keyword search fell back to semantic-only during an outage). When true, the results may be less complete than a healthy hybrid search. Set <code>requireComplete</code> to true on your request to receive a 503 instead of partial results.
+   * @return True when one of the two search engines was unavailable and these results came from the surviving engine only (for example, keyword search fell back to semantic-only during an outage). When true, the results may be less complete than a healthy hybrid search. Set <code>requireComplete</code> to true on your request to receive a 503 instead of partial results. Also true for a hybrid search with a text bound in a range filter, which only keyword search can apply. A bound on a date or instant field is not a text bound when you send <code>typeName</code>. With <code>requireComplete</code> that search is a <code>400</code>.
    */
   @JsonProperty("degraded")
   public Optional<Boolean> getDegraded() {
@@ -95,7 +102,7 @@ public final class SearchResponse {
   }
 
   /**
-   * @return Which search engines were unavailable for this response: <code>text</code> (keyword) and/or <code>vector</code> (semantic). Empty when the search was not degraded.
+   * @return Which search engines were unavailable or could not apply the filter for this response: <code>text</code> (keyword) and/or <code>vector</code> (semantic). Empty when the search was not degraded.
    */
   @JsonProperty("degradedLegs")
   public Optional<List<String>> getDegradedLegs() {
@@ -103,7 +110,7 @@ public final class SearchResponse {
   }
 
   /**
-   * @return True when more matching results are available past this page. Raise <code>limit</code> or advance <code>offset</code> (up to its max of 200) to fetch them; false also once <code>offset</code> is at its max, since no further page is reachable regardless of how many results exist.
+   * @return True when paging can return more results: add the number of results returned to <code>offset</code> (maximum 200), or raise <code>limit</code> (maximum 100). False when it cannot: no further result can be reached, or the next <code>offset</code> would be over 200. False does not mean that nothing else matches: to find more, narrow the search with <code>filters</code>.
    */
   @JsonProperty("hasMore")
   public Optional<Boolean> getHasMore() {
@@ -111,16 +118,36 @@ public final class SearchResponse {
   }
 
   /**
-   * @return Present and true only on a search ordered by distance (<code>sortBy</code> <code>distance</code>, or a <code>$near</code> with no query), by a field (<code>sortBy</code> naming a field), or a search with filters and no query, that reached its fixed per-request limits before it could confirm the page. The results are still in exact order, but matches that belong earlier may exist that were not returned: add filters (or narrow the radius). For such a search, <code>totalResults</code> is a lower bound.
+   * @return Present and <code>true</code> when results may be missing. One cause is that you have more memberships than one request reads; <code>incompleteReasons</code> then says <code>memberships_limited</code>. Another is that a search ordered by distance (<code>sortBy</code> <code>distance</code>, or a <code>$near</code> with no query), by a field (<code>sortBy</code> naming a field), or a search with filters and no query, reached its fixed per-request limits before it could confirm the page. In that case the results are still in exact order, but matches that belong earlier may exist that were not returned: add filters (or narrow the radius). <code>totalResults</code> is then a lower bound. Any search with filters can also carry it, when some possible results could not be checked against the filters; those are left out.
    */
   @JsonProperty("incompleteResults")
   public Optional<Boolean> getIncompleteResults() {
     return incompleteResults;
   }
 
+  /**
+   * @return Why results may be missing. <code>memberships_limited</code>: you have more memberships than one request reads, so results you can read only through the others are left out. Absent when that is not a cause.
+   */
+  @JsonIgnore
+  public Optional<List<String>> getIncompleteReasons() {
+    if (incompleteReasons == null) {
+      return Optional.empty();
+    }
+    return incompleteReasons;
+  }
+
   @JsonProperty("resolvedNear")
   public Optional<ResolvedNear> getResolvedNear() {
     return resolvedNear;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("incompleteReasons")
+  private Optional<List<String>> _getIncompleteReasons() {
+    return incompleteReasons;
   }
 
   @java.lang.Override
@@ -135,12 +162,12 @@ public final class SearchResponse {
   }
 
   private boolean equalTo(SearchResponse other) {
-    return results.equals(other.results) && totalResults.equals(other.totalResults) && searchTimeMs.equals(other.searchTimeMs) && degraded.equals(other.degraded) && degradedLegs.equals(other.degradedLegs) && hasMore.equals(other.hasMore) && incompleteResults.equals(other.incompleteResults) && resolvedNear.equals(other.resolvedNear);
+    return results.equals(other.results) && totalResults.equals(other.totalResults) && searchTimeMs.equals(other.searchTimeMs) && degraded.equals(other.degraded) && degradedLegs.equals(other.degradedLegs) && hasMore.equals(other.hasMore) && incompleteResults.equals(other.incompleteResults) && incompleteReasons.equals(other.incompleteReasons) && resolvedNear.equals(other.resolvedNear);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.results, this.totalResults, this.searchTimeMs, this.degraded, this.degradedLegs, this.hasMore, this.incompleteResults, this.resolvedNear);
+    return Objects.hash(this.results, this.totalResults, this.searchTimeMs, this.degraded, this.degradedLegs, this.hasMore, this.incompleteResults, this.incompleteReasons, this.resolvedNear);
   }
 
   @java.lang.Override
@@ -170,6 +197,8 @@ public final class SearchResponse {
 
     private Optional<Boolean> incompleteResults = Optional.empty();
 
+    private Optional<List<String>> incompleteReasons = Optional.empty();
+
     private Optional<ResolvedNear> resolvedNear = Optional.empty();
 
     private Map<String, Object> additionalProperties = new HashMap<>();
@@ -185,6 +214,7 @@ public final class SearchResponse {
       degradedLegs(other.getDegradedLegs());
       hasMore(other.getHasMore());
       incompleteResults(other.getIncompleteResults());
+      incompleteReasons(other.getIncompleteReasons());
       resolvedNear(other.getResolvedNear());
       return this;
     }
@@ -207,7 +237,7 @@ public final class SearchResponse {
     }
 
     /**
-     * <p>The total number of items that matched the query (the size of the matching pool). This may be larger than the number of results returned in this response, which is capped by <code>limit</code>.</p>
+     * <p>The approximate number of matches, not a count of every match: the real number can be higher or lower. It says nothing about further pages: use <code>hasMore</code>.</p>
      */
     @JsonSetter(
         value = "totalResults",
@@ -241,7 +271,7 @@ public final class SearchResponse {
     }
 
     /**
-     * <p>True when one of the two search engines was unavailable and these results came from the surviving engine only (for example, keyword search fell back to semantic-only during an outage). When true, the results may be less complete than a healthy hybrid search. Set <code>requireComplete</code> to true on your request to receive a 503 instead of partial results.</p>
+     * <p>True when one of the two search engines was unavailable and these results came from the surviving engine only (for example, keyword search fell back to semantic-only during an outage). When true, the results may be less complete than a healthy hybrid search. Set <code>requireComplete</code> to true on your request to receive a 503 instead of partial results. Also true for a hybrid search with a text bound in a range filter, which only keyword search can apply. A bound on a date or instant field is not a text bound when you send <code>typeName</code>. With <code>requireComplete</code> that search is a <code>400</code>.</p>
      */
     @JsonSetter(
         value = "degraded",
@@ -258,7 +288,7 @@ public final class SearchResponse {
     }
 
     /**
-     * <p>Which search engines were unavailable for this response: <code>text</code> (keyword) and/or <code>vector</code> (semantic). Empty when the search was not degraded.</p>
+     * <p>Which search engines were unavailable or could not apply the filter for this response: <code>text</code> (keyword) and/or <code>vector</code> (semantic). Empty when the search was not degraded.</p>
      */
     @JsonSetter(
         value = "degradedLegs",
@@ -275,7 +305,7 @@ public final class SearchResponse {
     }
 
     /**
-     * <p>True when more matching results are available past this page. Raise <code>limit</code> or advance <code>offset</code> (up to its max of 200) to fetch them; false also once <code>offset</code> is at its max, since no further page is reachable regardless of how many results exist.</p>
+     * <p>True when paging can return more results: add the number of results returned to <code>offset</code> (maximum 200), or raise <code>limit</code> (maximum 100). False when it cannot: no further result can be reached, or the next <code>offset</code> would be over 200. False does not mean that nothing else matches: to find more, narrow the search with <code>filters</code>.</p>
      */
     @JsonSetter(
         value = "hasMore",
@@ -292,7 +322,7 @@ public final class SearchResponse {
     }
 
     /**
-     * <p>Present and true only on a search ordered by distance (<code>sortBy</code> <code>distance</code>, or a <code>$near</code> with no query), by a field (<code>sortBy</code> naming a field), or a search with filters and no query, that reached its fixed per-request limits before it could confirm the page. The results are still in exact order, but matches that belong earlier may exist that were not returned: add filters (or narrow the radius). For such a search, <code>totalResults</code> is a lower bound.</p>
+     * <p>Present and <code>true</code> when results may be missing. One cause is that you have more memberships than one request reads; <code>incompleteReasons</code> then says <code>memberships_limited</code>. Another is that a search ordered by distance (<code>sortBy</code> <code>distance</code>, or a <code>$near</code> with no query), by a field (<code>sortBy</code> naming a field), or a search with filters and no query, reached its fixed per-request limits before it could confirm the page. In that case the results are still in exact order, but matches that belong earlier may exist that were not returned: add filters (or narrow the radius). <code>totalResults</code> is then a lower bound. Any search with filters can also carry it, when some possible results could not be checked against the filters; those are left out.</p>
      */
     @JsonSetter(
         value = "incompleteResults",
@@ -305,6 +335,36 @@ public final class SearchResponse {
 
     public Builder incompleteResults(Boolean incompleteResults) {
       this.incompleteResults = Optional.ofNullable(incompleteResults);
+      return this;
+    }
+
+    /**
+     * <p>Why results may be missing. <code>memberships_limited</code>: you have more memberships than one request reads, so results you can read only through the others are left out. Absent when that is not a cause.</p>
+     */
+    @JsonSetter(
+        value = "incompleteReasons",
+        nulls = Nulls.SKIP
+    )
+    public Builder incompleteReasons(Optional<List<String>> incompleteReasons) {
+      this.incompleteReasons = incompleteReasons;
+      return this;
+    }
+
+    public Builder incompleteReasons(List<String> incompleteReasons) {
+      this.incompleteReasons = Optional.ofNullable(incompleteReasons);
+      return this;
+    }
+
+    public Builder incompleteReasons(Nullable<List<String>> incompleteReasons) {
+      if (incompleteReasons.isNull()) {
+        this.incompleteReasons = null;
+      }
+      else if (incompleteReasons.isEmpty()) {
+        this.incompleteReasons = Optional.empty();
+      }
+      else {
+        this.incompleteReasons = Optional.of(incompleteReasons.get());
+      }
       return this;
     }
 
@@ -323,12 +383,12 @@ public final class SearchResponse {
     }
 
     public SearchResponse build() {
-      return new SearchResponse(results, totalResults, searchTimeMs, degraded, degradedLegs, hasMore, incompleteResults, resolvedNear, additionalProperties);
+      return new SearchResponse(results, totalResults, searchTimeMs, degraded, degradedLegs, hasMore, incompleteResults, incompleteReasons, resolvedNear, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("results") || key.equalsIgnoreCase("totalResults") || key.equalsIgnoreCase("searchTimeMs") || key.equalsIgnoreCase("degraded") || key.equalsIgnoreCase("degradedLegs") || key.equalsIgnoreCase("hasMore") || key.equalsIgnoreCase("incompleteResults") || key.equalsIgnoreCase("resolvedNear")) {
+      if (key.equalsIgnoreCase("results") || key.equalsIgnoreCase("totalResults") || key.equalsIgnoreCase("searchTimeMs") || key.equalsIgnoreCase("degraded") || key.equalsIgnoreCase("degradedLegs") || key.equalsIgnoreCase("hasMore") || key.equalsIgnoreCase("incompleteResults") || key.equalsIgnoreCase("incompleteReasons") || key.equalsIgnoreCase("resolvedNear")) {
         return;
       }
       this.additionalProperties.put(key, value);

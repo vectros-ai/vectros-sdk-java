@@ -77,7 +77,7 @@ public final class AgentPeriodUsage {
   }
 
   /**
-   * @return The cap in force for the period, in US cents: the agent's NEWEST version's, whichever version this response describes. Absent when the period is counted but not capped (the month without a monthly cap).
+   * @return The cap in force for the period, in US cents: that of the agent's newest version that runs on a platform model, whichever version this response describes. Absent when the period is counted but not capped (the month without a monthly cap).
    */
   @JsonProperty("maxInferenceCents")
   public Optional<Long> getMaxInferenceCents() {
@@ -212,7 +212,7 @@ public final class AgentPeriodUsage {
     }
 
     /**
-     * <p>The cap in force for the period, in US cents: the agent's NEWEST version's, whichever version this response describes. Absent when the period is counted but not capped (the month without a monthly cap).</p>
+     * <p>The cap in force for the period, in US cents: that of the agent's newest version that runs on a platform model, whichever version this response describes. Absent when the period is counted but not capped (the month without a monthly cap).</p>
      */
     @JsonSetter(
         value = "maxInferenceCents",

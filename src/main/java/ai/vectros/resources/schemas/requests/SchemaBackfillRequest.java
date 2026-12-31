@@ -46,7 +46,7 @@ public final class SchemaBackfillRequest {
   }
 
   /**
-   * @return <code>true</code> to count the records a backfill would change and price it, without changing anything. It runs in the background like a backfill, and costs one setup operation. The price leaves out the charge for text over 2 KB. Checking records is free today; a later release may charge for it. Default <code>false</code>.
+   * @return <code>true</code> to count the records a backfill would change and price it, without changing anything. It runs in the background like a backfill, and costs one setup operation and the price of the records it checks. The price leaves out the charge for text over 2 KB. Default <code>false</code>.
    */
   @JsonProperty("dryRun")
   public Optional<Boolean> getDryRun() {
@@ -54,7 +54,7 @@ public final class SchemaBackfillRequest {
   }
 
   /**
-   * @return Which work to do: <code>lookups</code> writes the entries of the lookups the records lack; <code>index</code> brings the records into line with the type's search mode and searchable fields. Default: every kind the schema owes.
+   * @return Which work to do: <code>lookups</code> writes the entries of the lookups the records lack; <code>index</code> brings the records into line with the type's search mode and searchable fields. Default: every kind the schema owes. A kind you name runs even when the schema does not owe it: every record is checked again, and only one that does not match is changed.
    */
   @JsonProperty("kinds")
   public Optional<List<SchemaBackfillRequestKindsItem>> getKinds() {
@@ -121,7 +121,7 @@ public final class SchemaBackfillRequest {
     }
 
     /**
-     * <p><code>true</code> to count the records a backfill would change and price it, without changing anything. It runs in the background like a backfill, and costs one setup operation. The price leaves out the charge for text over 2 KB. Checking records is free today; a later release may charge for it. Default <code>false</code>.</p>
+     * <p><code>true</code> to count the records a backfill would change and price it, without changing anything. It runs in the background like a backfill, and costs one setup operation and the price of the records it checks. The price leaves out the charge for text over 2 KB. Default <code>false</code>.</p>
      */
     @JsonSetter(
         value = "dryRun",
@@ -138,7 +138,7 @@ public final class SchemaBackfillRequest {
     }
 
     /**
-     * <p>Which work to do: <code>lookups</code> writes the entries of the lookups the records lack; <code>index</code> brings the records into line with the type's search mode and searchable fields. Default: every kind the schema owes.</p>
+     * <p>Which work to do: <code>lookups</code> writes the entries of the lookups the records lack; <code>index</code> brings the records into line with the type's search mode and searchable fields. Default: every kind the schema owes. A kind you name runs even when the schema does not owe it: every record is checked again, and only one that does not match is changed.</p>
      */
     @JsonSetter(
         value = "kinds",

@@ -30,11 +30,13 @@ import ai.vectros.resources.connectors.requests.DeleteConnectorRequest;
 import ai.vectros.resources.connectors.requests.DeleteConnectorSessionRequest;
 import ai.vectros.resources.connectors.requests.DeleteConnectorSessionsRequest;
 import ai.vectros.resources.connectors.requests.GetConnectorRequest;
+import ai.vectros.resources.connectors.requests.GetConnectorSignInsRequest;
 import ai.vectros.resources.connectors.requests.ListConnectorSessionsRequest;
 import ai.vectros.resources.connectors.requests.ListConnectorsRequest;
 import ai.vectros.types.ConnectorPage;
 import ai.vectros.types.ConnectorResponse;
 import ai.vectros.types.ConnectorSessionPage;
+import ai.vectros.types.ConnectorSignInsResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import java.io.IOException;
 import java.lang.Object;
@@ -707,42 +709,50 @@ public class RawConnectorsClient {
                   }
 
                   /**
-                   * Sets the client secret of the connector's OAuth client at your identity provider, for a connector whose <code>idp.clientType</code> is <code>confidential</code>. Vectros stores it encrypted, uses it when it calls your identity provider to sign your users in and to keep or end their sessions, and never returns it through the API. Setting it again replaces it. Requires a root API key or the provisioning capability; on a connector that exposes tools that write data, a root API key.
+                   * Returns when a sign-in through this connector was last sent to the identity provider, came back and completed, and when each kind of problem last happened, over the past 30 days. Use it to find out why members cannot sign in. It names no member. A time is recorded at most once a minute. Requires a root API key or the provisioning capability. A credential confined to one app context sees only that context's connector; any other reads as not found.
                    */
-                  public VectrosApiHttpResponse<Void> setConnectorIdpClientSecret(
-                      String connectorId, ConnectorIdpClientSecretRequest request) {
-                    return setConnectorIdpClientSecret(connectorId,request,null);
+                  public VectrosApiHttpResponse<ConnectorSignInsResponse> getConnectorSignIns(
+                      String connectorId) {
+                    return getConnectorSignIns(connectorId,GetConnectorSignInsRequest.builder().build());
                   }
 
                   /**
-                   * Sets the client secret of the connector's OAuth client at your identity provider, for a connector whose <code>idp.clientType</code> is <code>confidential</code>. Vectros stores it encrypted, uses it when it calls your identity provider to sign your users in and to keep or end their sessions, and never returns it through the API. Setting it again replaces it. Requires a root API key or the provisioning capability; on a connector that exposes tools that write data, a root API key.
+                   * Returns when a sign-in through this connector was last sent to the identity provider, came back and completed, and when each kind of problem last happened, over the past 30 days. Use it to find out why members cannot sign in. It names no member. A time is recorded at most once a minute. Requires a root API key or the provisioning capability. A credential confined to one app context sees only that context's connector; any other reads as not found.
                    */
-                  public VectrosApiHttpResponse<Void> setConnectorIdpClientSecret(
-                      String connectorId, ConnectorIdpClientSecretRequest request,
+                  public VectrosApiHttpResponse<ConnectorSignInsResponse> getConnectorSignIns(
+                      String connectorId, RequestOptions requestOptions) {
+                    return getConnectorSignIns(connectorId,GetConnectorSignInsRequest.builder().build(),requestOptions);
+                  }
+
+                  /**
+                   * Returns when a sign-in through this connector was last sent to the identity provider, came back and completed, and when each kind of problem last happened, over the past 30 days. Use it to find out why members cannot sign in. It names no member. A time is recorded at most once a minute. Requires a root API key or the provisioning capability. A credential confined to one app context sees only that context's connector; any other reads as not found.
+                   */
+                  public VectrosApiHttpResponse<ConnectorSignInsResponse> getConnectorSignIns(
+                      String connectorId, GetConnectorSignInsRequest request) {
+                    return getConnectorSignIns(connectorId,request,null);
+                  }
+
+                  /**
+                   * Returns when a sign-in through this connector was last sent to the identity provider, came back and completed, and when each kind of problem last happened, over the past 30 days. Use it to find out why members cannot sign in. It names no member. A time is recorded at most once a minute. Requires a root API key or the provisioning capability. A credential confined to one app context sees only that context's connector; any other reads as not found.
+                   */
+                  public VectrosApiHttpResponse<ConnectorSignInsResponse> getConnectorSignIns(
+                      String connectorId, GetConnectorSignInsRequest request,
                       RequestOptions requestOptions) {
                     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
                       .addPathSegments("v1/connectors")
                       .addPathSegment(PathSegments.validate(connectorId))
-                      .addPathSegments("idp-client-secret");if (requestOptions != null) {
+                      .addPathSegments("sign-ins");if (requestOptions != null) {
                         requestOptions.getQueryParameters().forEach((_key, _value) -> {
                           httpUrl.addQueryParameter(_key, _value);
                         } );
                       }
-                      RequestBody body;
-                      try {
-                        body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
-                      }
-                      catch(JsonProcessingException e) {
-                        throw new VectrosApiException("Failed to serialize request", e);
-                      }
-                      Request okhttpRequest = new Request.Builder()
+                      Request.Builder _requestBuilder = new Request.Builder()
                         .url(httpUrl.build())
-                        .method("PUT", body)
+                        .method("GET", null)
                         .headers(Headers.of(clientOptions.headers(requestOptions)))
-                        .addHeader("Content-Type", "application/json")
-                        .addHeader("Accept", "application/json")
-                        .build();
+                        .addHeader("Accept", "application/json");
+                      Request okhttpRequest = _requestBuilder.build();
                       OkHttpClient client = clientOptions.httpClient();
                       if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                         client = clientOptions.httpClientWithTimeout(requestOptions);
@@ -752,17 +762,15 @@ public class RawConnectorsClient {
                       }
                       try (Response response = client.newCall(okhttpRequest).execute()) {
                         ResponseBody responseBody = response.body();
-                        if (response.isSuccessful()) {
-                          return new VectrosApiHttpResponse<>(null, response);
-                        }
                         String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                        if (response.isSuccessful()) {
+                          return new VectrosApiHttpResponse<>(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ConnectorSignInsResponse.class), response);
+                        }
                         try {
                           switch (response.code()) {
-                            case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                             case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                             case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                             case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
-                            case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                             case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                           }
                         }
@@ -781,34 +789,18 @@ public class RawConnectorsClient {
                     }
 
                     /**
-                     * Removes the connector's client secret at once. Until a new one is set, its users cannot sign in. Removing a secret that is not set succeeds. Requires a root API key or the provisioning capability; on a connector that exposes tools that write data, a root API key.
+                     * Sets the client secret of the connector's OAuth client at your identity provider, for a connector whose <code>idp.clientType</code> is <code>confidential</code>. Vectros stores it encrypted, uses it when it calls your identity provider to sign your users in and to keep or end their sessions, and never returns it through the API. Setting it again replaces it. Requires a root API key or the provisioning capability; on a connector that exposes tools that write data, a root API key.
                      */
-                    public VectrosApiHttpResponse<Void> deleteConnectorIdpClientSecret(
-                        String connectorId) {
-                      return deleteConnectorIdpClientSecret(connectorId,DeleteConnectorIdpClientSecretRequest.builder().build());
+                    public VectrosApiHttpResponse<Void> setConnectorIdpClientSecret(
+                        String connectorId, ConnectorIdpClientSecretRequest request) {
+                      return setConnectorIdpClientSecret(connectorId,request,null);
                     }
 
                     /**
-                     * Removes the connector's client secret at once. Until a new one is set, its users cannot sign in. Removing a secret that is not set succeeds. Requires a root API key or the provisioning capability; on a connector that exposes tools that write data, a root API key.
+                     * Sets the client secret of the connector's OAuth client at your identity provider, for a connector whose <code>idp.clientType</code> is <code>confidential</code>. Vectros stores it encrypted, uses it when it calls your identity provider to sign your users in and to keep or end their sessions, and never returns it through the API. Setting it again replaces it. Requires a root API key or the provisioning capability; on a connector that exposes tools that write data, a root API key.
                      */
-                    public VectrosApiHttpResponse<Void> deleteConnectorIdpClientSecret(
-                        String connectorId, RequestOptions requestOptions) {
-                      return deleteConnectorIdpClientSecret(connectorId,DeleteConnectorIdpClientSecretRequest.builder().build(),requestOptions);
-                    }
-
-                    /**
-                     * Removes the connector's client secret at once. Until a new one is set, its users cannot sign in. Removing a secret that is not set succeeds. Requires a root API key or the provisioning capability; on a connector that exposes tools that write data, a root API key.
-                     */
-                    public VectrosApiHttpResponse<Void> deleteConnectorIdpClientSecret(
-                        String connectorId, DeleteConnectorIdpClientSecretRequest request) {
-                      return deleteConnectorIdpClientSecret(connectorId,request,null);
-                    }
-
-                    /**
-                     * Removes the connector's client secret at once. Until a new one is set, its users cannot sign in. Removing a secret that is not set succeeds. Requires a root API key or the provisioning capability; on a connector that exposes tools that write data, a root API key.
-                     */
-                    public VectrosApiHttpResponse<Void> deleteConnectorIdpClientSecret(
-                        String connectorId, DeleteConnectorIdpClientSecretRequest request,
+                    public VectrosApiHttpResponse<Void> setConnectorIdpClientSecret(
+                        String connectorId, ConnectorIdpClientSecretRequest request,
                         RequestOptions requestOptions) {
                       HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
 
@@ -819,12 +811,20 @@ public class RawConnectorsClient {
                             httpUrl.addQueryParameter(_key, _value);
                           } );
                         }
-                        Request.Builder _requestBuilder = new Request.Builder()
+                        RequestBody body;
+                        try {
+                          body = RequestBody.create(ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(request, requestOptions != null ? requestOptions.getBodyProperties() : null)), MediaTypes.APPLICATION_JSON);
+                        }
+                        catch(JsonProcessingException e) {
+                          throw new VectrosApiException("Failed to serialize request", e);
+                        }
+                        Request okhttpRequest = new Request.Builder()
                           .url(httpUrl.build())
-                          .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
+                          .method("PUT", body)
                           .headers(Headers.of(clientOptions.headers(requestOptions)))
-                          .addHeader("Accept", "application/json");
-                        Request okhttpRequest = _requestBuilder.build();
+                          .addHeader("Content-Type", "application/json")
+                          .addHeader("Accept", "application/json")
+                          .build();
                         OkHttpClient client = clientOptions.httpClient();
                         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
                           client = clientOptions.httpClientWithTimeout(requestOptions);
@@ -840,6 +840,7 @@ public class RawConnectorsClient {
                           String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                           try {
                             switch (response.code()) {
+                              case 400:throw new BadRequestError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                               case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                               case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
                               case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
@@ -860,4 +861,85 @@ public class RawConnectorsClient {
                           throw new VectrosApiException("Network error executing HTTP request", e);
                         }
                       }
-                    }
+
+                      /**
+                       * Removes the connector's client secret at once. Until a new one is set, its users cannot sign in. Removing a secret that is not set succeeds. Requires a root API key or the provisioning capability; on a connector that exposes tools that write data, a root API key.
+                       */
+                      public VectrosApiHttpResponse<Void> deleteConnectorIdpClientSecret(
+                          String connectorId) {
+                        return deleteConnectorIdpClientSecret(connectorId,DeleteConnectorIdpClientSecretRequest.builder().build());
+                      }
+
+                      /**
+                       * Removes the connector's client secret at once. Until a new one is set, its users cannot sign in. Removing a secret that is not set succeeds. Requires a root API key or the provisioning capability; on a connector that exposes tools that write data, a root API key.
+                       */
+                      public VectrosApiHttpResponse<Void> deleteConnectorIdpClientSecret(
+                          String connectorId, RequestOptions requestOptions) {
+                        return deleteConnectorIdpClientSecret(connectorId,DeleteConnectorIdpClientSecretRequest.builder().build(),requestOptions);
+                      }
+
+                      /**
+                       * Removes the connector's client secret at once. Until a new one is set, its users cannot sign in. Removing a secret that is not set succeeds. Requires a root API key or the provisioning capability; on a connector that exposes tools that write data, a root API key.
+                       */
+                      public VectrosApiHttpResponse<Void> deleteConnectorIdpClientSecret(
+                          String connectorId, DeleteConnectorIdpClientSecretRequest request) {
+                        return deleteConnectorIdpClientSecret(connectorId,request,null);
+                      }
+
+                      /**
+                       * Removes the connector's client secret at once. Until a new one is set, its users cannot sign in. Removing a secret that is not set succeeds. Requires a root API key or the provisioning capability; on a connector that exposes tools that write data, a root API key.
+                       */
+                      public VectrosApiHttpResponse<Void> deleteConnectorIdpClientSecret(
+                          String connectorId, DeleteConnectorIdpClientSecretRequest request,
+                          RequestOptions requestOptions) {
+                        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()
+
+                          .addPathSegments("v1/connectors")
+                          .addPathSegment(PathSegments.validate(connectorId))
+                          .addPathSegments("idp-client-secret");if (requestOptions != null) {
+                            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                              httpUrl.addQueryParameter(_key, _value);
+                            } );
+                          }
+                          Request.Builder _requestBuilder = new Request.Builder()
+                            .url(httpUrl.build())
+                            .method("DELETE", BodyProperties.toRequestBody(requestOptions != null ? requestOptions.getBodyProperties() : null, null))
+                            .headers(Headers.of(clientOptions.headers(requestOptions)))
+                            .addHeader("Accept", "application/json");
+                          Request okhttpRequest = _requestBuilder.build();
+                          OkHttpClient client = clientOptions.httpClient();
+                          if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+                            client = clientOptions.httpClientWithTimeout(requestOptions);
+                          }
+                          if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+                            okhttpRequest = okhttpRequest.newBuilder().tag(RetryInterceptor.MaxRetriesOverride.class, new RetryInterceptor.MaxRetriesOverride(requestOptions.getMaxRetries().get())).build();
+                          }
+                          try (Response response = client.newCall(okhttpRequest).execute()) {
+                            ResponseBody responseBody = response.body();
+                            if (response.isSuccessful()) {
+                              return new VectrosApiHttpResponse<>(null, response);
+                            }
+                            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                            try {
+                              switch (response.code()) {
+                                case 402:throw new PaymentRequiredError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                case 403:throw new ForbiddenError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                case 404:throw new NotFoundError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                case 429:throw new TooManyRequestsError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                                case 503:throw new ServiceUnavailableError(ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                              }
+                            }
+                            catch (JsonProcessingException ignored) {
+                              // unable to map error response, throwing generic error
+                            }
+                            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+                            throw new VectrosApiApiException("Error with status code " + response.code(), response.code(), errorBody, response);
+                          }
+                          catch (JsonProcessingException e) {
+                            throw new VectrosApiException("Failed to deserialize response: " + e.getMessage(), e);
+                          }
+                          catch (IOException e) {
+                            throw new VectrosApiException("Network error executing HTTP request", e);
+                          }
+                        }
+                      }

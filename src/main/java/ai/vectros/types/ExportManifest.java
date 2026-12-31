@@ -203,7 +203,7 @@ public final class ExportManifest {
   }
 
   /**
-   * @return Why the export is not complete, when it is not: <code>rows_withheld</code> (a row whose schema, or an agent version whose agent, is unavailable), <code>payloads_not_hydrated</code>, <code>files_unreadable</code>, <code>walk_probe_found_missed_rows</code>, <code>walk_probe_found_unclassified_model</code> or, for a subject export, <code>subject_removed</code> (the person was erased or deleted before the export finished). <code>manifest.json</code> has the details.
+   * @return Why the export is not complete, when it is not: <code>rows_withheld</code> (a row that could not be read, a row whose schema is unavailable, or an agent version whose agent is unavailable), <code>payloads_not_hydrated</code>, <code>files_unreadable</code>, <code>walk_probe_found_missed_rows</code>, <code>walk_probe_found_unclassified_model</code> or, for a subject export, <code>subject_removed</code> (the person was erased or deleted before the export finished). <code>manifest.json</code> has the details.
    */
   @JsonProperty("incompleteReasons")
   public Optional<List<String>> getIncompleteReasons() {
@@ -243,7 +243,7 @@ public final class ExportManifest {
   }
 
   /**
-   * @return How many exported records and documents have a payload stored outside the table (storage profile <code>LARGE_PAYLOAD</code>, or a <code>STANDARD</code> payload of 4 KB or more). Each counts as at least 8,000 bytes in the export's charge.
+   * @return How many exported records and documents have a payload in secondary storage (storage profile <code>LARGE_PAYLOAD</code>, or a <code>STANDARD</code> payload of 4 KB or more). Each counts as at least 8,000 bytes in the export's charge.
    */
   @JsonProperty("externalizedPayloads")
   public Optional<Long> getExternalizedPayloads() {
@@ -584,7 +584,7 @@ public final class ExportManifest {
     }
 
     /**
-     * <p>Why the export is not complete, when it is not: <code>rows_withheld</code> (a row whose schema, or an agent version whose agent, is unavailable), <code>payloads_not_hydrated</code>, <code>files_unreadable</code>, <code>walk_probe_found_missed_rows</code>, <code>walk_probe_found_unclassified_model</code> or, for a subject export, <code>subject_removed</code> (the person was erased or deleted before the export finished). <code>manifest.json</code> has the details.</p>
+     * <p>Why the export is not complete, when it is not: <code>rows_withheld</code> (a row that could not be read, a row whose schema is unavailable, or an agent version whose agent is unavailable), <code>payloads_not_hydrated</code>, <code>files_unreadable</code>, <code>walk_probe_found_missed_rows</code>, <code>walk_probe_found_unclassified_model</code> or, for a subject export, <code>subject_removed</code> (the person was erased or deleted before the export finished). <code>manifest.json</code> has the details.</p>
      */
     @JsonSetter(
         value = "incompleteReasons",
@@ -669,7 +669,7 @@ public final class ExportManifest {
     }
 
     /**
-     * <p>How many exported records and documents have a payload stored outside the table (storage profile <code>LARGE_PAYLOAD</code>, or a <code>STANDARD</code> payload of 4 KB or more). Each counts as at least 8,000 bytes in the export's charge.</p>
+     * <p>How many exported records and documents have a payload in secondary storage (storage profile <code>LARGE_PAYLOAD</code>, or a <code>STANDARD</code> payload of 4 KB or more). Each counts as at least 8,000 bytes in the export's charge.</p>
      */
     @JsonSetter(
         value = "externalizedPayloads",

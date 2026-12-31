@@ -70,6 +70,8 @@ public final class SchemaResponse {
 
   private final Optional<String> indexMode;
 
+  private final Optional<String> ocr;
+
   private final Optional<List<String>> allowedSurfaces;
 
   private final Optional<Boolean> active;
@@ -97,7 +99,7 @@ public final class SchemaResponse {
       Optional<String> stemming, Optional<Integer> recoveryWindowDays,
       Optional<Boolean> excludeFromPersonExport, Optional<SchemaBackfillOwed> backfill,
       Optional<String> fileProfile, Optional<List<String>> mediaKinds, Optional<Long> maxBytes,
-      Optional<List<String>> contentTypes, Optional<String> indexMode,
+      Optional<List<String>> contentTypes, Optional<String> indexMode, Optional<String> ocr,
       Optional<List<String>> allowedSurfaces, Optional<Boolean> active, Optional<String> basedOn,
       Optional<PublicViewDef> publicView, Optional<List<String>> erasedWith,
       Optional<WritePolicy> writePolicy, Optional<Integer> schemaVersion,
@@ -122,6 +124,7 @@ public final class SchemaResponse {
     this.maxBytes = maxBytes;
     this.contentTypes = contentTypes;
     this.indexMode = indexMode;
+    this.ocr = ocr;
     this.allowedSurfaces = allowedSurfaces;
     this.active = active;
     this.basedOn = basedOn;
@@ -199,7 +202,7 @@ public final class SchemaResponse {
   }
 
   /**
-   * @return Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false) controls accounting-of-disclosures logging for reads of this type's records. <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type. <code>strict</code> (default false) refuses a payload key the schema does not declare. <code>validateReferences</code> (default true) checks on each write that the target of a <code>reference</code> field exists.
+   * @return Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record or a document leaves only its tombstone, with no <code>deleteVersionId</code>. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false) controls accounting-of-disclosures logging for reads of this type's records. <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type. <code>strict</code> (default false) refuses a payload key the schema does not declare. <code>validateReferences</code> (default true) checks on each write that the target of a <code>reference</code> field exists.
    */
   @JsonProperty("capabilities")
   public Optional<Map<String, Boolean>> getCapabilities() {
@@ -207,7 +210,7 @@ public final class SchemaResponse {
   }
 
   /**
-   * @return Payload storage profile: STANDARD (externalize large payloads to S3), LOW_LATENCY (always store inline), or LARGE_PAYLOAD (always externalize). Defaults to STANDARD.
+   * @return Payload storage profile: STANDARD (large payloads are kept in secondary storage), LOW_LATENCY (always stored inline), or LARGE_PAYLOAD (always kept in secondary storage, whatever the size). Defaults to STANDARD.
    */
   @JsonProperty("storageProfile")
   public Optional<String> getStorageProfile() {
@@ -269,7 +272,7 @@ public final class SchemaResponse {
   }
 
   /**
-   * @return For a public-media type: the largest file, in bytes, as declared (absent means 10485760, 10 MiB).
+   * @return For a public-media type: the largest file, in bytes, as declared (absent means 26214400, 25 MiB).
    */
   @JsonProperty("maxBytes")
   public Optional<Long> getMaxBytes() {
@@ -290,6 +293,14 @@ public final class SchemaResponse {
   @JsonProperty("indexMode")
   public Optional<String> getIndexMode() {
     return indexMode;
+  }
+
+  /**
+   * @return The default <code>ocr</code> for documents of this type that are uploaded without one. Absent when the type sets none.
+   */
+  @JsonProperty("ocr")
+  public Optional<String> getOcr() {
+    return ocr;
   }
 
   /**
@@ -397,12 +408,12 @@ public final class SchemaResponse {
   }
 
   private boolean equalTo(SchemaResponse other) {
-    return created.equals(other.created) && id.equals(other.id) && typeName.equals(other.typeName) && displayName.equals(other.displayName) && description.equals(other.description) && fields.equals(other.fields) && lookupFields.equals(other.lookupFields) && renderHints.equals(other.renderHints) && capabilities.equals(other.capabilities) && storageProfile.equals(other.storageProfile) && stemming.equals(other.stemming) && recoveryWindowDays.equals(other.recoveryWindowDays) && excludeFromPersonExport.equals(other.excludeFromPersonExport) && backfill.equals(other.backfill) && fileProfile.equals(other.fileProfile) && mediaKinds.equals(other.mediaKinds) && maxBytes.equals(other.maxBytes) && contentTypes.equals(other.contentTypes) && indexMode.equals(other.indexMode) && allowedSurfaces.equals(other.allowedSurfaces) && active.equals(other.active) && basedOn.equals(other.basedOn) && publicView.equals(other.publicView) && erasedWith.equals(other.erasedWith) && writePolicy.equals(other.writePolicy) && schemaVersion.equals(other.schemaVersion) && createdAt.equals(other.createdAt) && updatedAt.equals(other.updatedAt);
+    return created.equals(other.created) && id.equals(other.id) && typeName.equals(other.typeName) && displayName.equals(other.displayName) && description.equals(other.description) && fields.equals(other.fields) && lookupFields.equals(other.lookupFields) && renderHints.equals(other.renderHints) && capabilities.equals(other.capabilities) && storageProfile.equals(other.storageProfile) && stemming.equals(other.stemming) && recoveryWindowDays.equals(other.recoveryWindowDays) && excludeFromPersonExport.equals(other.excludeFromPersonExport) && backfill.equals(other.backfill) && fileProfile.equals(other.fileProfile) && mediaKinds.equals(other.mediaKinds) && maxBytes.equals(other.maxBytes) && contentTypes.equals(other.contentTypes) && indexMode.equals(other.indexMode) && ocr.equals(other.ocr) && allowedSurfaces.equals(other.allowedSurfaces) && active.equals(other.active) && basedOn.equals(other.basedOn) && publicView.equals(other.publicView) && erasedWith.equals(other.erasedWith) && writePolicy.equals(other.writePolicy) && schemaVersion.equals(other.schemaVersion) && createdAt.equals(other.createdAt) && updatedAt.equals(other.updatedAt);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.created, this.id, this.typeName, this.displayName, this.description, this.fields, this.lookupFields, this.renderHints, this.capabilities, this.storageProfile, this.stemming, this.recoveryWindowDays, this.excludeFromPersonExport, this.backfill, this.fileProfile, this.mediaKinds, this.maxBytes, this.contentTypes, this.indexMode, this.allowedSurfaces, this.active, this.basedOn, this.publicView, this.erasedWith, this.writePolicy, this.schemaVersion, this.createdAt, this.updatedAt);
+    return Objects.hash(this.created, this.id, this.typeName, this.displayName, this.description, this.fields, this.lookupFields, this.renderHints, this.capabilities, this.storageProfile, this.stemming, this.recoveryWindowDays, this.excludeFromPersonExport, this.backfill, this.fileProfile, this.mediaKinds, this.maxBytes, this.contentTypes, this.indexMode, this.ocr, this.allowedSurfaces, this.active, this.basedOn, this.publicView, this.erasedWith, this.writePolicy, this.schemaVersion, this.createdAt, this.updatedAt);
   }
 
   @java.lang.Override
@@ -456,6 +467,8 @@ public final class SchemaResponse {
 
     private Optional<String> indexMode = Optional.empty();
 
+    private Optional<String> ocr = Optional.empty();
+
     private Optional<List<String>> allowedSurfaces = Optional.empty();
 
     private Optional<Boolean> active = Optional.empty();
@@ -499,6 +512,7 @@ public final class SchemaResponse {
       maxBytes(other.getMaxBytes());
       contentTypes(other.getContentTypes());
       indexMode(other.getIndexMode());
+      ocr(other.getOcr());
       allowedSurfaces(other.getAllowedSurfaces());
       active(other.getActive());
       basedOn(other.getBasedOn());
@@ -648,7 +662,7 @@ public final class SchemaResponse {
     }
 
     /**
-     * <p>Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record leaves only its tombstone, with no <code>deleteVersionId</code>, and deleting a document leaves neither. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false) controls accounting-of-disclosures logging for reads of this type's records. <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type. <code>strict</code> (default false) refuses a payload key the schema does not declare. <code>validateReferences</code> (default true) checks on each write that the target of a <code>reference</code> field exists.</p>
+     * <p>Feature flags for this schema. <code>auditHistory</code> (default true) controls whether a version entry is written for each change to this type's records and documents. When it is false, none is written: deleting or expiring a record or a document leaves only its tombstone, with no <code>deleteVersionId</code>. History written while it was true is kept. A record's history is no longer served (<code>GET /v1/records/{id}/versions</code> answers 409); a document's still is (<code>GET /v1/documents/{id}/versions</code>). It never changes the record or document data itself. <code>readAccessLog</code> (default false) controls accounting-of-disclosures logging for reads of this type's records. <code>ttlEligible</code> (default false) lets records of this type carry <code>expiresAt</code>. <code>triggersEnabled</code> (default false) lets trigger rules fire on this type. <code>strict</code> (default false) refuses a payload key the schema does not declare. <code>validateReferences</code> (default true) checks on each write that the target of a <code>reference</code> field exists.</p>
      */
     @JsonSetter(
         value = "capabilities",
@@ -665,7 +679,7 @@ public final class SchemaResponse {
     }
 
     /**
-     * <p>Payload storage profile: STANDARD (externalize large payloads to S3), LOW_LATENCY (always store inline), or LARGE_PAYLOAD (always externalize). Defaults to STANDARD.</p>
+     * <p>Payload storage profile: STANDARD (large payloads are kept in secondary storage), LOW_LATENCY (always stored inline), or LARGE_PAYLOAD (always kept in secondary storage, whatever the size). Defaults to STANDARD.</p>
      */
     @JsonSetter(
         value = "storageProfile",
@@ -820,7 +834,7 @@ public final class SchemaResponse {
     }
 
     /**
-     * <p>For a public-media type: the largest file, in bytes, as declared (absent means 10485760, 10 MiB).</p>
+     * <p>For a public-media type: the largest file, in bytes, as declared (absent means 26214400, 25 MiB).</p>
      */
     @JsonSetter(
         value = "maxBytes",
@@ -867,6 +881,23 @@ public final class SchemaResponse {
 
     public Builder indexMode(String indexMode) {
       this.indexMode = Optional.ofNullable(indexMode);
+      return this;
+    }
+
+    /**
+     * <p>The default <code>ocr</code> for documents of this type that are uploaded without one. Absent when the type sets none.</p>
+     */
+    @JsonSetter(
+        value = "ocr",
+        nulls = Nulls.SKIP
+    )
+    public Builder ocr(Optional<String> ocr) {
+      this.ocr = ocr;
+      return this;
+    }
+
+    public Builder ocr(String ocr) {
+      this.ocr = Optional.ofNullable(ocr);
       return this;
     }
 
@@ -1018,12 +1049,12 @@ public final class SchemaResponse {
     }
 
     public SchemaResponse build() {
-      return new SchemaResponse(created, id, typeName, displayName, description, fields, lookupFields, renderHints, capabilities, storageProfile, stemming, recoveryWindowDays, excludeFromPersonExport, backfill, fileProfile, mediaKinds, maxBytes, contentTypes, indexMode, allowedSurfaces, active, basedOn, publicView, erasedWith, writePolicy, schemaVersion, createdAt, updatedAt, additionalProperties);
+      return new SchemaResponse(created, id, typeName, displayName, description, fields, lookupFields, renderHints, capabilities, storageProfile, stemming, recoveryWindowDays, excludeFromPersonExport, backfill, fileProfile, mediaKinds, maxBytes, contentTypes, indexMode, ocr, allowedSurfaces, active, basedOn, publicView, erasedWith, writePolicy, schemaVersion, createdAt, updatedAt, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("typeName") || key.equalsIgnoreCase("displayName") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("lookupFields") || key.equalsIgnoreCase("renderHints") || key.equalsIgnoreCase("capabilities") || key.equalsIgnoreCase("storageProfile") || key.equalsIgnoreCase("stemming") || key.equalsIgnoreCase("recoveryWindowDays") || key.equalsIgnoreCase("excludeFromPersonExport") || key.equalsIgnoreCase("backfill") || key.equalsIgnoreCase("fileProfile") || key.equalsIgnoreCase("mediaKinds") || key.equalsIgnoreCase("maxBytes") || key.equalsIgnoreCase("contentTypes") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("allowedSurfaces") || key.equalsIgnoreCase("active") || key.equalsIgnoreCase("basedOn") || key.equalsIgnoreCase("publicView") || key.equalsIgnoreCase("erasedWith") || key.equalsIgnoreCase("writePolicy") || key.equalsIgnoreCase("schemaVersion") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("updatedAt")) {
+      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("typeName") || key.equalsIgnoreCase("displayName") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("fields") || key.equalsIgnoreCase("lookupFields") || key.equalsIgnoreCase("renderHints") || key.equalsIgnoreCase("capabilities") || key.equalsIgnoreCase("storageProfile") || key.equalsIgnoreCase("stemming") || key.equalsIgnoreCase("recoveryWindowDays") || key.equalsIgnoreCase("excludeFromPersonExport") || key.equalsIgnoreCase("backfill") || key.equalsIgnoreCase("fileProfile") || key.equalsIgnoreCase("mediaKinds") || key.equalsIgnoreCase("maxBytes") || key.equalsIgnoreCase("contentTypes") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("ocr") || key.equalsIgnoreCase("allowedSurfaces") || key.equalsIgnoreCase("active") || key.equalsIgnoreCase("basedOn") || key.equalsIgnoreCase("publicView") || key.equalsIgnoreCase("erasedWith") || key.equalsIgnoreCase("writePolicy") || key.equalsIgnoreCase("schemaVersion") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("updatedAt")) {
         return;
       }
       this.additionalProperties.put(key, value);

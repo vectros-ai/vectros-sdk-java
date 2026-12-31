@@ -50,13 +50,15 @@ public final class SearchResult {
 
   private final Optional<Double> distanceMeters;
 
+  private final Optional<String> indexCoverage;
+
   private final Map<String, Object> additionalProperties;
 
   private SearchResult(Optional<String> documentId, Optional<String> externalId,
       Optional<Double> score, Optional<Double> textScore, Optional<Double> semanticScore,
       Optional<String> chunkText, Optional<String> contextText, Optional<String> snippet,
       Optional<String> sourceType, Optional<Map<String, Object>> metadata,
-      Optional<String> createdAt, Optional<Double> distanceMeters,
+      Optional<String> createdAt, Optional<Double> distanceMeters, Optional<String> indexCoverage,
       Map<String, Object> additionalProperties) {
     this.documentId = documentId;
     this.externalId = externalId;
@@ -70,6 +72,7 @@ public final class SearchResult {
     this.metadata = metadata;
     this.createdAt = createdAt;
     this.distanceMeters = distanceMeters;
+    this.indexCoverage = indexCoverage;
     this.additionalProperties = additionalProperties;
   }
 
@@ -82,7 +85,7 @@ public final class SearchResult {
   }
 
   /**
-   * @return The <code>externalId</code> you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when its search entry does not hold it yet; updating or reindexing the item adds it.
+   * @return The <code>externalId</code> you supplied for the source item, if any. Null when the item has none.
    */
   @JsonProperty("externalId")
   public Optional<String> getExternalId() {
@@ -114,7 +117,7 @@ public final class SearchResult {
   }
 
   /**
-   * @return The exact text chunk that matched the query. Pass this to your model as the retrieved context.
+   * @return The exact text chunk that matched the query. Pass this to your model as the retrieved context. It, <code>contextText</code> and <code>snippet</code> can be null when the text of the record or document has changed since it was indexed, until the new text is indexed.
    */
   @JsonProperty("chunkText")
   public Optional<String> getChunkText() {
@@ -146,7 +149,7 @@ public final class SearchResult {
   }
 
   /**
-   * @return The metadata you supplied for this item when you ingested it, such as its title, folder ID, and any custom fields you included.
+   * @return The metadata this item has now, such as its title, folder ID, and any custom fields you included.
    */
   @JsonProperty("metadata")
   public Optional<Map<String, Object>> getMetadata() {
@@ -169,6 +172,14 @@ public final class SearchResult {
     return distanceMeters;
   }
 
+  /**
+   * @return How much of this item's text search covers. <code>FULL</code>: all the text that was read from the file. A file that yielded no text is also <code>FULL</code>, and so is a PDF whose scanned pages were not read: see the document's <code>ocr</code> and <code>extraction</code>. <code>PARTIAL</code>: not all of it; the rest is not found by search (<code>indexCoverageReason</code> on the document, when present, says why). Values may be added; treat a value you do not know as <code>PARTIAL</code>.
+   */
+  @JsonProperty("indexCoverage")
+  public Optional<String> getIndexCoverage() {
+    return indexCoverage;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -181,12 +192,12 @@ public final class SearchResult {
   }
 
   private boolean equalTo(SearchResult other) {
-    return documentId.equals(other.documentId) && externalId.equals(other.externalId) && score.equals(other.score) && textScore.equals(other.textScore) && semanticScore.equals(other.semanticScore) && chunkText.equals(other.chunkText) && contextText.equals(other.contextText) && snippet.equals(other.snippet) && sourceType.equals(other.sourceType) && metadata.equals(other.metadata) && createdAt.equals(other.createdAt) && distanceMeters.equals(other.distanceMeters);
+    return documentId.equals(other.documentId) && externalId.equals(other.externalId) && score.equals(other.score) && textScore.equals(other.textScore) && semanticScore.equals(other.semanticScore) && chunkText.equals(other.chunkText) && contextText.equals(other.contextText) && snippet.equals(other.snippet) && sourceType.equals(other.sourceType) && metadata.equals(other.metadata) && createdAt.equals(other.createdAt) && distanceMeters.equals(other.distanceMeters) && indexCoverage.equals(other.indexCoverage);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.documentId, this.externalId, this.score, this.textScore, this.semanticScore, this.chunkText, this.contextText, this.snippet, this.sourceType, this.metadata, this.createdAt, this.distanceMeters);
+    return Objects.hash(this.documentId, this.externalId, this.score, this.textScore, this.semanticScore, this.chunkText, this.contextText, this.snippet, this.sourceType, this.metadata, this.createdAt, this.distanceMeters, this.indexCoverage);
   }
 
   @java.lang.Override
@@ -226,6 +237,8 @@ public final class SearchResult {
 
     private Optional<Double> distanceMeters = Optional.empty();
 
+    private Optional<String> indexCoverage = Optional.empty();
+
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -244,6 +257,7 @@ public final class SearchResult {
       metadata(other.getMetadata());
       createdAt(other.getCreatedAt());
       distanceMeters(other.getDistanceMeters());
+      indexCoverage(other.getIndexCoverage());
       return this;
     }
 
@@ -265,7 +279,7 @@ public final class SearchResult {
     }
 
     /**
-     * <p>The <code>externalId</code> you supplied for the source item at ingestion, if any. Null when the item was ingested without one, or when its search entry does not hold it yet; updating or reindexing the item adds it.</p>
+     * <p>The <code>externalId</code> you supplied for the source item, if any. Null when the item has none.</p>
      */
     @JsonSetter(
         value = "externalId",
@@ -333,7 +347,7 @@ public final class SearchResult {
     }
 
     /**
-     * <p>The exact text chunk that matched the query. Pass this to your model as the retrieved context.</p>
+     * <p>The exact text chunk that matched the query. Pass this to your model as the retrieved context. It, <code>contextText</code> and <code>snippet</code> can be null when the text of the record or document has changed since it was indexed, until the new text is indexed.</p>
      */
     @JsonSetter(
         value = "chunkText",
@@ -401,7 +415,7 @@ public final class SearchResult {
     }
 
     /**
-     * <p>The metadata you supplied for this item when you ingested it, such as its title, folder ID, and any custom fields you included.</p>
+     * <p>The metadata this item has now, such as its title, folder ID, and any custom fields you included.</p>
      */
     @JsonSetter(
         value = "metadata",
@@ -451,13 +465,30 @@ public final class SearchResult {
       return this;
     }
 
+    /**
+     * <p>How much of this item's text search covers. <code>FULL</code>: all the text that was read from the file. A file that yielded no text is also <code>FULL</code>, and so is a PDF whose scanned pages were not read: see the document's <code>ocr</code> and <code>extraction</code>. <code>PARTIAL</code>: not all of it; the rest is not found by search (<code>indexCoverageReason</code> on the document, when present, says why). Values may be added; treat a value you do not know as <code>PARTIAL</code>.</p>
+     */
+    @JsonSetter(
+        value = "indexCoverage",
+        nulls = Nulls.SKIP
+    )
+    public Builder indexCoverage(Optional<String> indexCoverage) {
+      this.indexCoverage = indexCoverage;
+      return this;
+    }
+
+    public Builder indexCoverage(String indexCoverage) {
+      this.indexCoverage = Optional.ofNullable(indexCoverage);
+      return this;
+    }
+
     public SearchResult build() {
-      return new SearchResult(documentId, externalId, score, textScore, semanticScore, chunkText, contextText, snippet, sourceType, metadata, createdAt, distanceMeters, additionalProperties);
+      return new SearchResult(documentId, externalId, score, textScore, semanticScore, chunkText, contextText, snippet, sourceType, metadata, createdAt, distanceMeters, indexCoverage, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("documentId") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("score") || key.equalsIgnoreCase("textScore") || key.equalsIgnoreCase("semanticScore") || key.equalsIgnoreCase("chunkText") || key.equalsIgnoreCase("contextText") || key.equalsIgnoreCase("snippet") || key.equalsIgnoreCase("sourceType") || key.equalsIgnoreCase("metadata") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("distanceMeters")) {
+      if (key.equalsIgnoreCase("documentId") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("score") || key.equalsIgnoreCase("textScore") || key.equalsIgnoreCase("semanticScore") || key.equalsIgnoreCase("chunkText") || key.equalsIgnoreCase("contextText") || key.equalsIgnoreCase("snippet") || key.equalsIgnoreCase("sourceType") || key.equalsIgnoreCase("metadata") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("distanceMeters") || key.equalsIgnoreCase("indexCoverage")) {
         return;
       }
       this.additionalProperties.put(key, value);

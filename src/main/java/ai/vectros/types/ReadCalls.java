@@ -73,7 +73,7 @@ public final class ReadCalls {
   }
 
   /**
-   * @return Read (GET) calls this period
+   * @return Read calls this period, including the extra reads of searches over large inline payloads
    */
   @JsonProperty("used")
   public Optional<Long> getUsed() {
@@ -272,7 +272,7 @@ public final class ReadCalls {
     }
 
     /**
-     * <p>Read (GET) calls this period</p>
+     * <p>Read calls this period, including the extra reads of searches over large inline payloads</p>
      */
     @JsonSetter(
         value = "used",

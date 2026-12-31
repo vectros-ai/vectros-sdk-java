@@ -14,6 +14,7 @@ import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.lang.Boolean;
+import java.lang.Double;
 import java.lang.Integer;
 import java.lang.Long;
 import java.lang.Object;
@@ -45,6 +46,10 @@ public final class DocumentResponse {
 
   private final Optional<DocumentExtraction> extraction;
 
+  private final Optional<String> indexCoverage;
+
+  private final Optional<String> indexCoverageReason;
+
   private final Optional<DocumentMedia> media;
 
   private final Optional<String> indexMode;
@@ -73,6 +78,14 @@ public final class DocumentResponse {
 
   private final Optional<String> detectedType;
 
+  private final Optional<String> ocr;
+
+  private final Optional<String> textSource;
+
+  private final Optional<Double> ocrConfidence;
+
+  private final Optional<Double> ocrLowConfidenceWordRatio;
+
   private final Optional<Long> fileSize;
 
   private final Optional<String> createdAt;
@@ -86,14 +99,16 @@ public final class DocumentResponse {
   private DocumentResponse(Optional<Boolean> created, Optional<String> id, Optional<String> title,
       Optional<String> externalId, Optional<String> status, Optional<String> indexStatus,
       Optional<IndexFailure> indexFailure, Optional<DocumentExtraction> extraction,
+      Optional<String> indexCoverage, Optional<String> indexCoverageReason,
       Optional<DocumentMedia> media, Optional<String> indexMode, Optional<Boolean> storeText,
       Optional<String> folderId, Optional<Map<String, Object>> payload,
       Optional<Boolean> payloadExternalized, Optional<Boolean> payloadPartial,
       Optional<String> schemaId, Optional<Integer> schemaVersion, Optional<Long> textBytes,
       Optional<String> userId, Optional<List<String>> scopes, Optional<String> fileType,
-      Optional<String> detectedType, Optional<Long> fileSize, Optional<String> createdAt,
-      Optional<String> lastModified, Optional<Long> version,
-      Map<String, Object> additionalProperties) {
+      Optional<String> detectedType, Optional<String> ocr, Optional<String> textSource,
+      Optional<Double> ocrConfidence, Optional<Double> ocrLowConfidenceWordRatio,
+      Optional<Long> fileSize, Optional<String> createdAt, Optional<String> lastModified,
+      Optional<Long> version, Map<String, Object> additionalProperties) {
     this.created = created;
     this.id = id;
     this.title = title;
@@ -102,6 +117,8 @@ public final class DocumentResponse {
     this.indexStatus = indexStatus;
     this.indexFailure = indexFailure;
     this.extraction = extraction;
+    this.indexCoverage = indexCoverage;
+    this.indexCoverageReason = indexCoverageReason;
     this.media = media;
     this.indexMode = indexMode;
     this.storeText = storeText;
@@ -116,6 +133,10 @@ public final class DocumentResponse {
     this.scopes = scopes;
     this.fileType = fileType;
     this.detectedType = detectedType;
+    this.ocr = ocr;
+    this.textSource = textSource;
+    this.ocrConfidence = ocrConfidence;
+    this.ocrLowConfidenceWordRatio = ocrLowConfidenceWordRatio;
     this.fileSize = fileSize;
     this.createdAt = createdAt;
     this.lastModified = lastModified;
@@ -164,7 +185,7 @@ public final class DocumentResponse {
   }
 
   /**
-   * @return Processing status of the document (system-managed, read-only). PENDING_UPLOAD, UPLOADED, EXTRACTING, and PENDING_INDEX are in-flight states; INDEXED means indexing is complete and the document is searchable. Keyword (TEXT) matching is immediate the moment a document is INDEXED. In practice the semantic (vector) index is normally immediately queryable too — if a search still misses a document you just wrote, suspect your account's rate limit before indexing lag: a rate-limited request (including a retry the SDK made on your behalf) can silently take some time to actually run, which looks identical to &quot;my data isn't there yet.&quot; A freshly indexed document that matches a HYBRID or RAG query's keywords can surface without waiting on the vector index, on a best-effort basis that is not guaranteed. A query that can only match a document semantically (a <code>mode: SEMANTIC</code> search, or a HYBRID/RAG query sharing no words with the document) has no such fallback. SKIPPED means there was no indexable text, so there was nothing to index — the document is stored and retrievable, just not searchable (not an error). A schema-typed document with no indexable text but a readable <code>geo</code> location is indexed by its location and ends INDEXED; a <code>$near</code> search finds it. This does not apply when its <code>indexMode</code> is SEMANTIC: such a document ends SKIPPED and no search finds it. For a file document, <code>extraction</code> says why its file yielded no text, including a file whose type text is not extracted from (<code>NOT_EXTRACTED</code>); STORED means it is store-only (indexMode=NONE) — persisted and retrievable but by design not searchable; FAILED means processing failed.
+   * @return Processing status of the document (system-managed, read-only). PENDING_UPLOAD, UPLOADED, EXTRACTING, and PENDING_INDEX are in-flight states; INDEXED means indexing is complete and the document is searchable; <code>indexCoverage</code> says whether search covers all of its text. Keyword (TEXT) matching is immediate the moment a document is INDEXED. In practice the semantic (vector) index is normally immediately queryable too — if a search still misses a document you just wrote, suspect your account's rate limit before indexing lag: a rate-limited request (including a retry the SDK made on your behalf) can silently take some time to actually run, which looks identical to &quot;my data isn't there yet.&quot; A freshly indexed document that matches a HYBRID or RAG query's keywords can surface without waiting on the vector index, on a best-effort basis that is not guaranteed. A query that can only match a document semantically (a <code>mode: SEMANTIC</code> search, or a HYBRID/RAG query sharing no words with the document) has no such fallback. SKIPPED means there was no indexable text, so there was nothing to index — the document is stored and retrievable, just not searchable (not an error). A schema-typed document with no indexable text but a readable <code>geo</code> location is indexed by its location and ends INDEXED; a <code>$near</code> search finds it. This does not apply when its <code>indexMode</code> is SEMANTIC: such a document ends SKIPPED and no search finds it. A file uploaded with <code>storeText=false</code> can also end SKIPPED after a later re-index, when its text could not be read again. A document that is edited while a newly uploaded file is still being processed can also show SKIPPED for a time: <code>extraction</code> is absent until the new file has been read, and the document is then indexed again. For a file document, <code>extraction</code> says why its file yielded no text, including a file whose type text is not extracted from (<code>NOT_EXTRACTED</code>); STORED means it is store-only (indexMode=NONE) — persisted and retrievable but by design not searchable; FAILED means processing failed.
    */
   @JsonProperty("indexStatus")
   public Optional<String> getIndexStatus() {
@@ -181,6 +202,22 @@ public final class DocumentResponse {
     return extraction;
   }
 
+  /**
+   * @return How much of this document's text search covers. Present only when <code>indexStatus</code> is INDEXED. <code>FULL</code>: all the text that was read from the file. A file that yielded no text is also <code>FULL</code>, and so is a PDF whose scanned pages were not read: see the document's <code>ocr</code> and <code>extraction</code>. <code>PARTIAL</code>: not all of it; the rest is not found by search (<code>indexCoverageReason</code>, when present, says why). Values may be added; treat a value you do not know as <code>PARTIAL</code>.
+   */
+  @JsonProperty("indexCoverage")
+  public Optional<String> getIndexCoverage() {
+    return indexCoverage;
+  }
+
+  /**
+   * @return Why <code>indexCoverage</code> is <code>PARTIAL</code>; absent for any other value. <code>TEXT_LIMIT</code>: only part of the file's text was kept when it was extracted. <code>extraction.outcome</code>, when present, says which limit applied: <code>TRUNCATED</code> for too many characters or too many embedded documents, <code>CUT_SHORT</code> for a file whose reading was stopped for time or memory. <code>TEXT_UNAVAILABLE</code>: the file's text was not kept (<code>storeText</code> is false) or is no longer available, and it could not be read again when the document was last re-indexed, so search finds the document only by its field values. Uploading the file again makes its text searchable. If <code>storeText</code> is false, a later re-index can lose it again; to avoid that, upload it as a new document with <code>storeText</code> true. Also absent on a <code>PARTIAL</code> document that was re-indexed, for example after an edit, before the text of its file was available: a newly uploaded file is still being processed, or the original file is being read again. Until that ends, search finds the document only by its field values. The document is then indexed again, so check it again later; if it stays this way, upload the file again. Values may be added.
+   */
+  @JsonProperty("indexCoverageReason")
+  public Optional<String> getIndexCoverageReason() {
+    return indexCoverageReason;
+  }
+
   @JsonProperty("media")
   public Optional<DocumentMedia> getMedia() {
     return media;
@@ -195,7 +232,7 @@ public final class DocumentResponse {
   }
 
   /**
-   * @return Whether the document's text is retained after indexing — fixed at ingest time. Text-ingested documents always retain their body. File-uploaded documents retain their extracted text by default; uploaded with <code>storeText=false</code>, the extracted text is discarded once indexing completes (<code>/text</code> then returns 404 and <code>/ask</code> 409; search and the file download are unaffected). Note: documents created before this flag reached its current semantics may report <code>false</code> while their text was in fact retained (file documents from before the flag was settable, and text documents ingested under the old opt-in) — <code>GET /{id}/text</code> succeeding is the authoritative signal for those.
+   * @return Whether the document's text is retained after indexing, fixed at ingest time. Text-ingested documents always retain their body. File-uploaded documents retain their extracted text by default; uploaded with <code>storeText=false</code>, the extracted text is discarded once indexing completes (<code>/text</code> then returns 404 and <code>/ask</code> 409; the file download is unaffected). Indexed text stays searchable, but a later re-index, for example after an edit, has to read it from the original file again; if it cannot be read, search stops finding it, unless the edit changed only the title (see <code>indexStatus</code> and <code>indexCoverage</code>). Note: documents created before this flag reached its current semantics may report <code>false</code> while their text was in fact retained (file documents from before the flag was settable, and text documents ingested under the old opt-in); <code>GET /{id}/text</code> succeeding is the authoritative signal for those.
    */
   @JsonProperty("storeText")
   public Optional<Boolean> getStoreText() {
@@ -291,6 +328,38 @@ public final class DocumentResponse {
   }
 
   /**
+   * @return Whether scanned pages and images in this document are read with OCR, as decided when the document was created: <code>on</code> or <code>off</code>. <code>textSource</code> says whether OCR was used. While pages are being read, <code>indexStatus</code> stays in an in-flight state, which can last from seconds to hours. Present only for file-backed documents.
+   */
+  @JsonProperty("ocr")
+  public Optional<String> getOcr() {
+    return ocr;
+  }
+
+  /**
+   * @return Where the document's text came from: <code>EXTRACTED</code> (the file's own text), <code>OCR</code> (read from scanned pages or an image), <code>MIXED</code> (both) or <code>INLINE</code> (sent in the request). Absent while a file-backed document has no text.
+   */
+  @JsonProperty("textSource")
+  public Optional<String> getTextSource() {
+    return textSource;
+  }
+
+  /**
+   * @return The mean confidence, from 0 to 1, of the words OCR read. Absent when OCR read no words.
+   */
+  @JsonProperty("ocrConfidence")
+  public Optional<Double> getOcrConfidence() {
+    return ocrConfidence;
+  }
+
+  /**
+   * @return The share, from 0 to 1, of the words OCR read whose confidence is below 0.80. A high value suggests that a person should check the text against the scan. Absent when OCR read no words.
+   */
+  @JsonProperty("ocrLowConfidenceWordRatio")
+  public Optional<Double> getOcrLowConfidenceWordRatio() {
+    return ocrLowConfidenceWordRatio;
+  }
+
+  /**
    * @return Size of the uploaded file, in bytes. Present only for file-backed documents.
    */
   @JsonProperty("fileSize")
@@ -334,12 +403,12 @@ public final class DocumentResponse {
   }
 
   private boolean equalTo(DocumentResponse other) {
-    return created.equals(other.created) && id.equals(other.id) && title.equals(other.title) && externalId.equals(other.externalId) && status.equals(other.status) && indexStatus.equals(other.indexStatus) && indexFailure.equals(other.indexFailure) && extraction.equals(other.extraction) && media.equals(other.media) && indexMode.equals(other.indexMode) && storeText.equals(other.storeText) && folderId.equals(other.folderId) && payload.equals(other.payload) && payloadExternalized.equals(other.payloadExternalized) && payloadPartial.equals(other.payloadPartial) && schemaId.equals(other.schemaId) && schemaVersion.equals(other.schemaVersion) && textBytes.equals(other.textBytes) && userId.equals(other.userId) && scopes.equals(other.scopes) && fileType.equals(other.fileType) && detectedType.equals(other.detectedType) && fileSize.equals(other.fileSize) && createdAt.equals(other.createdAt) && lastModified.equals(other.lastModified) && version.equals(other.version);
+    return created.equals(other.created) && id.equals(other.id) && title.equals(other.title) && externalId.equals(other.externalId) && status.equals(other.status) && indexStatus.equals(other.indexStatus) && indexFailure.equals(other.indexFailure) && extraction.equals(other.extraction) && indexCoverage.equals(other.indexCoverage) && indexCoverageReason.equals(other.indexCoverageReason) && media.equals(other.media) && indexMode.equals(other.indexMode) && storeText.equals(other.storeText) && folderId.equals(other.folderId) && payload.equals(other.payload) && payloadExternalized.equals(other.payloadExternalized) && payloadPartial.equals(other.payloadPartial) && schemaId.equals(other.schemaId) && schemaVersion.equals(other.schemaVersion) && textBytes.equals(other.textBytes) && userId.equals(other.userId) && scopes.equals(other.scopes) && fileType.equals(other.fileType) && detectedType.equals(other.detectedType) && ocr.equals(other.ocr) && textSource.equals(other.textSource) && ocrConfidence.equals(other.ocrConfidence) && ocrLowConfidenceWordRatio.equals(other.ocrLowConfidenceWordRatio) && fileSize.equals(other.fileSize) && createdAt.equals(other.createdAt) && lastModified.equals(other.lastModified) && version.equals(other.version);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.created, this.id, this.title, this.externalId, this.status, this.indexStatus, this.indexFailure, this.extraction, this.media, this.indexMode, this.storeText, this.folderId, this.payload, this.payloadExternalized, this.payloadPartial, this.schemaId, this.schemaVersion, this.textBytes, this.userId, this.scopes, this.fileType, this.detectedType, this.fileSize, this.createdAt, this.lastModified, this.version);
+    return Objects.hash(this.created, this.id, this.title, this.externalId, this.status, this.indexStatus, this.indexFailure, this.extraction, this.indexCoverage, this.indexCoverageReason, this.media, this.indexMode, this.storeText, this.folderId, this.payload, this.payloadExternalized, this.payloadPartial, this.schemaId, this.schemaVersion, this.textBytes, this.userId, this.scopes, this.fileType, this.detectedType, this.ocr, this.textSource, this.ocrConfidence, this.ocrLowConfidenceWordRatio, this.fileSize, this.createdAt, this.lastModified, this.version);
   }
 
   @java.lang.Override
@@ -371,6 +440,10 @@ public final class DocumentResponse {
 
     private Optional<DocumentExtraction> extraction = Optional.empty();
 
+    private Optional<String> indexCoverage = Optional.empty();
+
+    private Optional<String> indexCoverageReason = Optional.empty();
+
     private Optional<DocumentMedia> media = Optional.empty();
 
     private Optional<String> indexMode = Optional.empty();
@@ -399,6 +472,14 @@ public final class DocumentResponse {
 
     private Optional<String> detectedType = Optional.empty();
 
+    private Optional<String> ocr = Optional.empty();
+
+    private Optional<String> textSource = Optional.empty();
+
+    private Optional<Double> ocrConfidence = Optional.empty();
+
+    private Optional<Double> ocrLowConfidenceWordRatio = Optional.empty();
+
     private Optional<Long> fileSize = Optional.empty();
 
     private Optional<String> createdAt = Optional.empty();
@@ -421,6 +502,8 @@ public final class DocumentResponse {
       indexStatus(other.getIndexStatus());
       indexFailure(other.getIndexFailure());
       extraction(other.getExtraction());
+      indexCoverage(other.getIndexCoverage());
+      indexCoverageReason(other.getIndexCoverageReason());
       media(other.getMedia());
       indexMode(other.getIndexMode());
       storeText(other.getStoreText());
@@ -435,6 +518,10 @@ public final class DocumentResponse {
       scopes(other.getScopes());
       fileType(other.getFileType());
       detectedType(other.getDetectedType());
+      ocr(other.getOcr());
+      textSource(other.getTextSource());
+      ocrConfidence(other.getOcrConfidence());
+      ocrLowConfidenceWordRatio(other.getOcrLowConfidenceWordRatio());
       fileSize(other.getFileSize());
       createdAt(other.getCreatedAt());
       lastModified(other.getLastModified());
@@ -528,7 +615,7 @@ public final class DocumentResponse {
     }
 
     /**
-     * <p>Processing status of the document (system-managed, read-only). PENDING_UPLOAD, UPLOADED, EXTRACTING, and PENDING_INDEX are in-flight states; INDEXED means indexing is complete and the document is searchable. Keyword (TEXT) matching is immediate the moment a document is INDEXED. In practice the semantic (vector) index is normally immediately queryable too — if a search still misses a document you just wrote, suspect your account's rate limit before indexing lag: a rate-limited request (including a retry the SDK made on your behalf) can silently take some time to actually run, which looks identical to &quot;my data isn't there yet.&quot; A freshly indexed document that matches a HYBRID or RAG query's keywords can surface without waiting on the vector index, on a best-effort basis that is not guaranteed. A query that can only match a document semantically (a <code>mode: SEMANTIC</code> search, or a HYBRID/RAG query sharing no words with the document) has no such fallback. SKIPPED means there was no indexable text, so there was nothing to index — the document is stored and retrievable, just not searchable (not an error). A schema-typed document with no indexable text but a readable <code>geo</code> location is indexed by its location and ends INDEXED; a <code>$near</code> search finds it. This does not apply when its <code>indexMode</code> is SEMANTIC: such a document ends SKIPPED and no search finds it. For a file document, <code>extraction</code> says why its file yielded no text, including a file whose type text is not extracted from (<code>NOT_EXTRACTED</code>); STORED means it is store-only (indexMode=NONE) — persisted and retrievable but by design not searchable; FAILED means processing failed.</p>
+     * <p>Processing status of the document (system-managed, read-only). PENDING_UPLOAD, UPLOADED, EXTRACTING, and PENDING_INDEX are in-flight states; INDEXED means indexing is complete and the document is searchable; <code>indexCoverage</code> says whether search covers all of its text. Keyword (TEXT) matching is immediate the moment a document is INDEXED. In practice the semantic (vector) index is normally immediately queryable too — if a search still misses a document you just wrote, suspect your account's rate limit before indexing lag: a rate-limited request (including a retry the SDK made on your behalf) can silently take some time to actually run, which looks identical to &quot;my data isn't there yet.&quot; A freshly indexed document that matches a HYBRID or RAG query's keywords can surface without waiting on the vector index, on a best-effort basis that is not guaranteed. A query that can only match a document semantically (a <code>mode: SEMANTIC</code> search, or a HYBRID/RAG query sharing no words with the document) has no such fallback. SKIPPED means there was no indexable text, so there was nothing to index — the document is stored and retrievable, just not searchable (not an error). A schema-typed document with no indexable text but a readable <code>geo</code> location is indexed by its location and ends INDEXED; a <code>$near</code> search finds it. This does not apply when its <code>indexMode</code> is SEMANTIC: such a document ends SKIPPED and no search finds it. A file uploaded with <code>storeText=false</code> can also end SKIPPED after a later re-index, when its text could not be read again. A document that is edited while a newly uploaded file is still being processed can also show SKIPPED for a time: <code>extraction</code> is absent until the new file has been read, and the document is then indexed again. For a file document, <code>extraction</code> says why its file yielded no text, including a file whose type text is not extracted from (<code>NOT_EXTRACTED</code>); STORED means it is store-only (indexMode=NONE) — persisted and retrievable but by design not searchable; FAILED means processing failed.</p>
      */
     @JsonSetter(
         value = "indexStatus",
@@ -572,6 +659,40 @@ public final class DocumentResponse {
       return this;
     }
 
+    /**
+     * <p>How much of this document's text search covers. Present only when <code>indexStatus</code> is INDEXED. <code>FULL</code>: all the text that was read from the file. A file that yielded no text is also <code>FULL</code>, and so is a PDF whose scanned pages were not read: see the document's <code>ocr</code> and <code>extraction</code>. <code>PARTIAL</code>: not all of it; the rest is not found by search (<code>indexCoverageReason</code>, when present, says why). Values may be added; treat a value you do not know as <code>PARTIAL</code>.</p>
+     */
+    @JsonSetter(
+        value = "indexCoverage",
+        nulls = Nulls.SKIP
+    )
+    public Builder indexCoverage(Optional<String> indexCoverage) {
+      this.indexCoverage = indexCoverage;
+      return this;
+    }
+
+    public Builder indexCoverage(String indexCoverage) {
+      this.indexCoverage = Optional.ofNullable(indexCoverage);
+      return this;
+    }
+
+    /**
+     * <p>Why <code>indexCoverage</code> is <code>PARTIAL</code>; absent for any other value. <code>TEXT_LIMIT</code>: only part of the file's text was kept when it was extracted. <code>extraction.outcome</code>, when present, says which limit applied: <code>TRUNCATED</code> for too many characters or too many embedded documents, <code>CUT_SHORT</code> for a file whose reading was stopped for time or memory. <code>TEXT_UNAVAILABLE</code>: the file's text was not kept (<code>storeText</code> is false) or is no longer available, and it could not be read again when the document was last re-indexed, so search finds the document only by its field values. Uploading the file again makes its text searchable. If <code>storeText</code> is false, a later re-index can lose it again; to avoid that, upload it as a new document with <code>storeText</code> true. Also absent on a <code>PARTIAL</code> document that was re-indexed, for example after an edit, before the text of its file was available: a newly uploaded file is still being processed, or the original file is being read again. Until that ends, search finds the document only by its field values. The document is then indexed again, so check it again later; if it stays this way, upload the file again. Values may be added.</p>
+     */
+    @JsonSetter(
+        value = "indexCoverageReason",
+        nulls = Nulls.SKIP
+    )
+    public Builder indexCoverageReason(Optional<String> indexCoverageReason) {
+      this.indexCoverageReason = indexCoverageReason;
+      return this;
+    }
+
+    public Builder indexCoverageReason(String indexCoverageReason) {
+      this.indexCoverageReason = Optional.ofNullable(indexCoverageReason);
+      return this;
+    }
+
     @JsonSetter(
         value = "media",
         nulls = Nulls.SKIP
@@ -604,7 +725,7 @@ public final class DocumentResponse {
     }
 
     /**
-     * <p>Whether the document's text is retained after indexing — fixed at ingest time. Text-ingested documents always retain their body. File-uploaded documents retain their extracted text by default; uploaded with <code>storeText=false</code>, the extracted text is discarded once indexing completes (<code>/text</code> then returns 404 and <code>/ask</code> 409; search and the file download are unaffected). Note: documents created before this flag reached its current semantics may report <code>false</code> while their text was in fact retained (file documents from before the flag was settable, and text documents ingested under the old opt-in) — <code>GET /{id}/text</code> succeeding is the authoritative signal for those.</p>
+     * <p>Whether the document's text is retained after indexing, fixed at ingest time. Text-ingested documents always retain their body. File-uploaded documents retain their extracted text by default; uploaded with <code>storeText=false</code>, the extracted text is discarded once indexing completes (<code>/text</code> then returns 404 and <code>/ask</code> 409; the file download is unaffected). Indexed text stays searchable, but a later re-index, for example after an edit, has to read it from the original file again; if it cannot be read, search stops finding it, unless the edit changed only the title (see <code>indexStatus</code> and <code>indexCoverage</code>). Note: documents created before this flag reached its current semantics may report <code>false</code> while their text was in fact retained (file documents from before the flag was settable, and text documents ingested under the old opt-in); <code>GET /{id}/text</code> succeeding is the authoritative signal for those.</p>
      */
     @JsonSetter(
         value = "storeText",
@@ -808,6 +929,74 @@ public final class DocumentResponse {
     }
 
     /**
+     * <p>Whether scanned pages and images in this document are read with OCR, as decided when the document was created: <code>on</code> or <code>off</code>. <code>textSource</code> says whether OCR was used. While pages are being read, <code>indexStatus</code> stays in an in-flight state, which can last from seconds to hours. Present only for file-backed documents.</p>
+     */
+    @JsonSetter(
+        value = "ocr",
+        nulls = Nulls.SKIP
+    )
+    public Builder ocr(Optional<String> ocr) {
+      this.ocr = ocr;
+      return this;
+    }
+
+    public Builder ocr(String ocr) {
+      this.ocr = Optional.ofNullable(ocr);
+      return this;
+    }
+
+    /**
+     * <p>Where the document's text came from: <code>EXTRACTED</code> (the file's own text), <code>OCR</code> (read from scanned pages or an image), <code>MIXED</code> (both) or <code>INLINE</code> (sent in the request). Absent while a file-backed document has no text.</p>
+     */
+    @JsonSetter(
+        value = "textSource",
+        nulls = Nulls.SKIP
+    )
+    public Builder textSource(Optional<String> textSource) {
+      this.textSource = textSource;
+      return this;
+    }
+
+    public Builder textSource(String textSource) {
+      this.textSource = Optional.ofNullable(textSource);
+      return this;
+    }
+
+    /**
+     * <p>The mean confidence, from 0 to 1, of the words OCR read. Absent when OCR read no words.</p>
+     */
+    @JsonSetter(
+        value = "ocrConfidence",
+        nulls = Nulls.SKIP
+    )
+    public Builder ocrConfidence(Optional<Double> ocrConfidence) {
+      this.ocrConfidence = ocrConfidence;
+      return this;
+    }
+
+    public Builder ocrConfidence(Double ocrConfidence) {
+      this.ocrConfidence = Optional.ofNullable(ocrConfidence);
+      return this;
+    }
+
+    /**
+     * <p>The share, from 0 to 1, of the words OCR read whose confidence is below 0.80. A high value suggests that a person should check the text against the scan. Absent when OCR read no words.</p>
+     */
+    @JsonSetter(
+        value = "ocrLowConfidenceWordRatio",
+        nulls = Nulls.SKIP
+    )
+    public Builder ocrLowConfidenceWordRatio(Optional<Double> ocrLowConfidenceWordRatio) {
+      this.ocrLowConfidenceWordRatio = ocrLowConfidenceWordRatio;
+      return this;
+    }
+
+    public Builder ocrLowConfidenceWordRatio(Double ocrLowConfidenceWordRatio) {
+      this.ocrLowConfidenceWordRatio = Optional.ofNullable(ocrLowConfidenceWordRatio);
+      return this;
+    }
+
+    /**
      * <p>Size of the uploaded file, in bytes. Present only for file-backed documents.</p>
      */
     @JsonSetter(
@@ -876,12 +1065,12 @@ public final class DocumentResponse {
     }
 
     public DocumentResponse build() {
-      return new DocumentResponse(created, id, title, externalId, status, indexStatus, indexFailure, extraction, media, indexMode, storeText, folderId, payload, payloadExternalized, payloadPartial, schemaId, schemaVersion, textBytes, userId, scopes, fileType, detectedType, fileSize, createdAt, lastModified, version, additionalProperties);
+      return new DocumentResponse(created, id, title, externalId, status, indexStatus, indexFailure, extraction, indexCoverage, indexCoverageReason, media, indexMode, storeText, folderId, payload, payloadExternalized, payloadPartial, schemaId, schemaVersion, textBytes, userId, scopes, fileType, detectedType, ocr, textSource, ocrConfidence, ocrLowConfidenceWordRatio, fileSize, createdAt, lastModified, version, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("title") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("indexStatus") || key.equalsIgnoreCase("indexFailure") || key.equalsIgnoreCase("extraction") || key.equalsIgnoreCase("media") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("storeText") || key.equalsIgnoreCase("folderId") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("payloadExternalized") || key.equalsIgnoreCase("payloadPartial") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("schemaVersion") || key.equalsIgnoreCase("textBytes") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("fileType") || key.equalsIgnoreCase("detectedType") || key.equalsIgnoreCase("fileSize") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("lastModified") || key.equalsIgnoreCase("version")) {
+      if (key.equalsIgnoreCase("created") || key.equalsIgnoreCase("id") || key.equalsIgnoreCase("title") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("status") || key.equalsIgnoreCase("indexStatus") || key.equalsIgnoreCase("indexFailure") || key.equalsIgnoreCase("extraction") || key.equalsIgnoreCase("indexCoverage") || key.equalsIgnoreCase("indexCoverageReason") || key.equalsIgnoreCase("media") || key.equalsIgnoreCase("indexMode") || key.equalsIgnoreCase("storeText") || key.equalsIgnoreCase("folderId") || key.equalsIgnoreCase("payload") || key.equalsIgnoreCase("payloadExternalized") || key.equalsIgnoreCase("payloadPartial") || key.equalsIgnoreCase("schemaId") || key.equalsIgnoreCase("schemaVersion") || key.equalsIgnoreCase("textBytes") || key.equalsIgnoreCase("userId") || key.equalsIgnoreCase("scopes") || key.equalsIgnoreCase("fileType") || key.equalsIgnoreCase("detectedType") || key.equalsIgnoreCase("ocr") || key.equalsIgnoreCase("textSource") || key.equalsIgnoreCase("ocrConfidence") || key.equalsIgnoreCase("ocrLowConfidenceWordRatio") || key.equalsIgnoreCase("fileSize") || key.equalsIgnoreCase("createdAt") || key.equalsIgnoreCase("lastModified") || key.equalsIgnoreCase("version")) {
         return;
       }
       this.additionalProperties.put(key, value);

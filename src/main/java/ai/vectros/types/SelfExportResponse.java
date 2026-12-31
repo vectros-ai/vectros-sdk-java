@@ -111,7 +111,7 @@ public final class SelfExportResponse {
   }
 
   /**
-   * @return True when some of the user's data in this app was left out of the export: data the app does not include in a person's export, or data that account deletion would keep because it also belongs to someone else. Absent until the export has completed.
+   * @return True when some of the user's data in this app was left out of the export: data the app does not include in a person's export, data that account deletion would keep because it also belongs to someone else, or data that could not be read. Absent until the export has completed.
    */
   @JsonProperty("someDataWithheld")
   public Optional<Boolean> getSomeDataWithheld() {
@@ -319,7 +319,7 @@ public final class SelfExportResponse {
     }
 
     /**
-     * <p>True when some of the user's data in this app was left out of the export: data the app does not include in a person's export, or data that account deletion would keep because it also belongs to someone else. Absent until the export has completed.</p>
+     * <p>True when some of the user's data in this app was left out of the export: data the app does not include in a person's export, data that account deletion would keep because it also belongs to someone else, or data that could not be read. Absent until the export has completed.</p>
      */
     @JsonSetter(
         value = "someDataWithheld",

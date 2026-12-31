@@ -14,6 +14,7 @@ import ai.vectros.resources.documents.DocumentsClient;
 import ai.vectros.resources.folders.FoldersClient;
 import ai.vectros.resources.identity.IdentityClient;
 import ai.vectros.resources.inference.InferenceClient;
+import ai.vectros.resources.migrations.MigrationsClient;
 import ai.vectros.resources.public_.PublicClient;
 import ai.vectros.resources.records.RecordsClient;
 import ai.vectros.resources.schemas.SchemasClient;
@@ -28,6 +29,8 @@ public class VectrosApiClient implements AutoCloseable {
   protected final ClientOptions clientOptions;
 
   protected final Supplier<AuthClient> authClient;
+
+  protected final Supplier<MigrationsClient> migrationsClient;
 
   protected final Supplier<AgentsClient> agentsClient;
 
@@ -58,6 +61,7 @@ public class VectrosApiClient implements AutoCloseable {
   public VectrosApiClient(ClientOptions clientOptions) {
     this.clientOptions = clientOptions;
     this.authClient = Suppliers.memoize(() -> new AuthClient(clientOptions));
+    this.migrationsClient = Suppliers.memoize(() -> new MigrationsClient(clientOptions));
     this.agentsClient = Suppliers.memoize(() -> new AgentsClient(clientOptions));
     this.connectorsClient = Suppliers.memoize(() -> new ConnectorsClient(clientOptions));
     this.documentsClient = Suppliers.memoize(() -> new DocumentsClient(clientOptions));
@@ -75,6 +79,10 @@ public class VectrosApiClient implements AutoCloseable {
 
   public AuthClient auth() {
     return this.authClient.get();
+  }
+
+  public MigrationsClient migrations() {
+    return this.migrationsClient.get();
   }
 
   public AgentsClient agents() {

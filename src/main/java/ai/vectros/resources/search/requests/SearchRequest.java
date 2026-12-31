@@ -292,7 +292,7 @@ public final class SearchRequest {
   }
 
   /**
-   * @return A fail-closed override. When true, the request returns HTTP 503 instead of partial results if one of the search engines is unavailable. Defaults to false, in which case an outage degrades to the surviving engine and the response carries <code>degraded: true</code> along with the failed engines in <code>degradedLegs</code>. Set this to true only when complete results are required and a degraded answer is unacceptable. It also returns a 503 instead of a search ordered by distance or by a field, or a search with filters and no query, that would carry <code>incompleteResults: true</code>.
+   * @return A fail-closed override. When true, the request returns HTTP 503 instead of partial results if one of the search engines is unavailable. Defaults to false, in which case an outage degrades to the surviving engine and the response carries <code>degraded: true</code> along with the failed engines in <code>degradedLegs</code>. Set this to true only when complete results are required and a degraded answer is unacceptable. If you have more memberships than one request reads, the call is refused with a <code>400</code> <code>MEMBERSHIPS_LIMITED</code> instead; trying again does not help. Any other answer that would carry <code>incompleteResults: true</code> is refused with a <code>503</code>.
    */
   @JsonProperty("requireComplete")
   public Optional<Boolean> getRequireComplete() {
@@ -787,7 +787,7 @@ public final class SearchRequest {
     }
 
     /**
-     * <p>A fail-closed override. When true, the request returns HTTP 503 instead of partial results if one of the search engines is unavailable. Defaults to false, in which case an outage degrades to the surviving engine and the response carries <code>degraded: true</code> along with the failed engines in <code>degradedLegs</code>. Set this to true only when complete results are required and a degraded answer is unacceptable. It also returns a 503 instead of a search ordered by distance or by a field, or a search with filters and no query, that would carry <code>incompleteResults: true</code>.</p>
+     * <p>A fail-closed override. When true, the request returns HTTP 503 instead of partial results if one of the search engines is unavailable. Defaults to false, in which case an outage degrades to the surviving engine and the response carries <code>degraded: true</code> along with the failed engines in <code>degradedLegs</code>. Set this to true only when complete results are required and a degraded answer is unacceptable. If you have more memberships than one request reads, the call is refused with a <code>400</code> <code>MEMBERSHIPS_LIMITED</code> instead; trying again does not help. Any other answer that would carry <code>incompleteResults: true</code> is refused with a <code>503</code>.</p>
      */
     @JsonSetter(
         value = "requireComplete",

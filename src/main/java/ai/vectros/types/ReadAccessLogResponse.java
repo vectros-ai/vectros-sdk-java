@@ -114,7 +114,7 @@ public final class ReadAccessLogResponse {
   }
 
   /**
-   * @return What the caller did: <code>read</code> (a single fetch, including a read of the version history of a record, document, entity, user or folder, and a create that returned one that already existed), <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code> (a data export that revealed sensitive values: one entry per exported context, <code>resourceType</code> <code>export</code> and the export job id as <code>resourceId</code>; a subject export's entries name the person, a tenant or context export's name no subject), or <code>aggregate</code> (a count or aggregate over a record type: one entry per call, naming no subject, with the record type as <code>resourceType</code> and the match, owner filter and aggregates, by field name and never by value, as <code>resourceId</code>).
+   * @return What the caller did: <code>read</code> (a single fetch, including a read of the version history of a record, document, entity, user or folder, a create that returned one that already existed, and an update whose answer shows a sensitive value unmasked), <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code> (a data export that revealed sensitive values: one entry per exported context, <code>resourceType</code> <code>export</code> and the export job id as <code>resourceId</code>; a subject export's entries name the person, a tenant or context export's name no subject), or <code>aggregate</code> (a count or aggregate over a record type: one entry per call, naming no subject, with the record type as <code>resourceType</code> and the match, owner filter and aggregates, by field name and never by value, as <code>resourceId</code>).
    */
   @JsonProperty("action")
   public Optional<String> getAction() {
@@ -162,7 +162,7 @@ public final class ReadAccessLogResponse {
   }
 
   /**
-   * @return For a disclosure into a model call that you routed to your own model provider (a <code>providerAlias</code> request): the alias of the provider configuration the call was sent through. It is recorded when the content is disclosed to the call, before the provider answers. Null for every other read.
+   * @return The alias of the configuration of your own model provider that the content was read for. Set for content added to a model call routed with <code>providerAlias</code>, and for a read made by a tool of an agent run on that provider, because the run can send what its tools return there. Recorded when the content is read, before the provider is called, so it does not confirm that the provider received it. Null for every other read.
    */
   @JsonProperty("destinationAlias")
   public Optional<String> getDestinationAlias() {
@@ -170,7 +170,7 @@ public final class ReadAccessLogResponse {
   }
 
   /**
-   * @return For a disclosure into a routed model call: the host of the endpoint address the call is sent to, as saved on the provider configuration when the call was made (host only, no path). Null for every other read.
+   * @return The host of that provider's endpoint (host only, no path). For a routed model call, as saved on the configuration when the call was made; for an agent run, as saved when the run started. Null for every other read.
    */
   @JsonProperty("destinationHost")
   public Optional<String> getDestinationHost() {
@@ -343,7 +343,7 @@ public final class ReadAccessLogResponse {
     }
 
     /**
-     * <p>What the caller did: <code>read</code> (a single fetch, including a read of the version history of a record, document, entity, user or folder, and a create that returned one that already existed), <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code> (a data export that revealed sensitive values: one entry per exported context, <code>resourceType</code> <code>export</code> and the export job id as <code>resourceId</code>; a subject export's entries name the person, a tenant or context export's name no subject), or <code>aggregate</code> (a count or aggregate over a record type: one entry per call, naming no subject, with the record type as <code>resourceType</code> and the match, owner filter and aggregates, by field name and never by value, as <code>resourceId</code>).</p>
+     * <p>What the caller did: <code>read</code> (a single fetch, including a read of the version history of a record, document, entity, user or folder, a create that returned one that already existed, and an update whose answer shows a sensitive value unmasked), <code>list</code>, <code>lookup</code>, <code>search</code>, <code>rag</code>, or <code>export</code> (a data export that revealed sensitive values: one entry per exported context, <code>resourceType</code> <code>export</code> and the export job id as <code>resourceId</code>; a subject export's entries name the person, a tenant or context export's name no subject), or <code>aggregate</code> (a count or aggregate over a record type: one entry per call, naming no subject, with the record type as <code>resourceType</code> and the match, owner filter and aggregates, by field name and never by value, as <code>resourceId</code>).</p>
      */
     @JsonSetter(
         value = "action",
@@ -445,7 +445,7 @@ public final class ReadAccessLogResponse {
     }
 
     /**
-     * <p>For a disclosure into a model call that you routed to your own model provider (a <code>providerAlias</code> request): the alias of the provider configuration the call was sent through. It is recorded when the content is disclosed to the call, before the provider answers. Null for every other read.</p>
+     * <p>The alias of the configuration of your own model provider that the content was read for. Set for content added to a model call routed with <code>providerAlias</code>, and for a read made by a tool of an agent run on that provider, because the run can send what its tools return there. Recorded when the content is read, before the provider is called, so it does not confirm that the provider received it. Null for every other read.</p>
      */
     @JsonSetter(
         value = "destinationAlias",
@@ -462,7 +462,7 @@ public final class ReadAccessLogResponse {
     }
 
     /**
-     * <p>For a disclosure into a routed model call: the host of the endpoint address the call is sent to, as saved on the provider configuration when the call was made (host only, no path). Null for every other read.</p>
+     * <p>The host of that provider's endpoint (host only, no path). For a routed model call, as saved on the configuration when the call was made; for an agent run, as saved when the run started. Null for every other read.</p>
      */
     @JsonSetter(
         value = "destinationHost",

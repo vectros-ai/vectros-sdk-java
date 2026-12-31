@@ -21,6 +21,7 @@ import java.lang.Long;
 import java.lang.Object;
 import java.lang.String;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -42,12 +43,17 @@ public final class RecordAggregateResponse {
 
   private final Optional<String> nextCursor;
 
+  private final Optional<Boolean> incompleteResults;
+
+  private final Optional<List<String>> incompleteReasons;
+
   private final Map<String, Object> additionalProperties;
 
   private RecordAggregateResponse(Optional<Long> count, Optional<Boolean> complete,
       Optional<String> stoppedBy,
       Optional<Map<String, Optional<RecordAggregateFieldStats>>> metrics,
       Optional<RecordAggregateGroups> groups, Optional<String> nextCursor,
+      Optional<Boolean> incompleteResults, Optional<List<String>> incompleteReasons,
       Map<String, Object> additionalProperties) {
     this.count = count;
     this.complete = complete;
@@ -55,6 +61,8 @@ public final class RecordAggregateResponse {
     this.metrics = metrics;
     this.groups = groups;
     this.nextCursor = nextCursor;
+    this.incompleteResults = incompleteResults;
+    this.incompleteReasons = incompleteReasons;
     this.additionalProperties = additionalProperties;
   }
 
@@ -115,6 +123,28 @@ public final class RecordAggregateResponse {
     return nextCursor;
   }
 
+  /**
+   * @return True when records you can read may be missing from the figures. <code>incompleteReasons</code> says why. Absent otherwise. <code>complete</code> still says only whether this pass reached the end.
+   */
+  @JsonIgnore
+  public Optional<Boolean> getIncompleteResults() {
+    if (incompleteResults == null) {
+      return Optional.empty();
+    }
+    return incompleteResults;
+  }
+
+  /**
+   * @return Why records may be missing. <code>memberships_limited</code>: you have more memberships than one request reads, so records you can read only through the others are left out.
+   */
+  @JsonIgnore
+  public Optional<List<String>> getIncompleteReasons() {
+    if (incompleteReasons == null) {
+      return Optional.empty();
+    }
+    return incompleteReasons;
+  }
+
   @JsonInclude(
       value = JsonInclude.Include.CUSTOM,
       valueFilter = NullableNonemptyFilter.class
@@ -151,6 +181,24 @@ public final class RecordAggregateResponse {
     return nextCursor;
   }
 
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("incompleteResults")
+  private Optional<Boolean> _getIncompleteResults() {
+    return incompleteResults;
+  }
+
+  @JsonInclude(
+      value = JsonInclude.Include.CUSTOM,
+      valueFilter = NullableNonemptyFilter.class
+  )
+  @JsonProperty("incompleteReasons")
+  private Optional<List<String>> _getIncompleteReasons() {
+    return incompleteReasons;
+  }
+
   @java.lang.Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -163,12 +211,12 @@ public final class RecordAggregateResponse {
   }
 
   private boolean equalTo(RecordAggregateResponse other) {
-    return count.equals(other.count) && complete.equals(other.complete) && stoppedBy.equals(other.stoppedBy) && metrics.equals(other.metrics) && groups.equals(other.groups) && nextCursor.equals(other.nextCursor);
+    return count.equals(other.count) && complete.equals(other.complete) && stoppedBy.equals(other.stoppedBy) && metrics.equals(other.metrics) && groups.equals(other.groups) && nextCursor.equals(other.nextCursor) && incompleteResults.equals(other.incompleteResults) && incompleteReasons.equals(other.incompleteReasons);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.count, this.complete, this.stoppedBy, this.metrics, this.groups, this.nextCursor);
+    return Objects.hash(this.count, this.complete, this.stoppedBy, this.metrics, this.groups, this.nextCursor, this.incompleteResults, this.incompleteReasons);
   }
 
   @java.lang.Override
@@ -196,6 +244,10 @@ public final class RecordAggregateResponse {
 
     private Optional<String> nextCursor = Optional.empty();
 
+    private Optional<Boolean> incompleteResults = Optional.empty();
+
+    private Optional<List<String>> incompleteReasons = Optional.empty();
+
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -208,6 +260,8 @@ public final class RecordAggregateResponse {
       metrics(other.getMetrics());
       groups(other.getGroups());
       nextCursor(other.getNextCursor());
+      incompleteResults(other.getIncompleteResults());
+      incompleteReasons(other.getIncompleteReasons());
       return this;
     }
 
@@ -362,13 +416,73 @@ public final class RecordAggregateResponse {
       return this;
     }
 
+    /**
+     * <p>True when records you can read may be missing from the figures. <code>incompleteReasons</code> says why. Absent otherwise. <code>complete</code> still says only whether this pass reached the end.</p>
+     */
+    @JsonSetter(
+        value = "incompleteResults",
+        nulls = Nulls.SKIP
+    )
+    public Builder incompleteResults(Optional<Boolean> incompleteResults) {
+      this.incompleteResults = incompleteResults;
+      return this;
+    }
+
+    public Builder incompleteResults(Boolean incompleteResults) {
+      this.incompleteResults = Optional.ofNullable(incompleteResults);
+      return this;
+    }
+
+    public Builder incompleteResults(Nullable<Boolean> incompleteResults) {
+      if (incompleteResults.isNull()) {
+        this.incompleteResults = null;
+      }
+      else if (incompleteResults.isEmpty()) {
+        this.incompleteResults = Optional.empty();
+      }
+      else {
+        this.incompleteResults = Optional.of(incompleteResults.get());
+      }
+      return this;
+    }
+
+    /**
+     * <p>Why records may be missing. <code>memberships_limited</code>: you have more memberships than one request reads, so records you can read only through the others are left out.</p>
+     */
+    @JsonSetter(
+        value = "incompleteReasons",
+        nulls = Nulls.SKIP
+    )
+    public Builder incompleteReasons(Optional<List<String>> incompleteReasons) {
+      this.incompleteReasons = incompleteReasons;
+      return this;
+    }
+
+    public Builder incompleteReasons(List<String> incompleteReasons) {
+      this.incompleteReasons = Optional.ofNullable(incompleteReasons);
+      return this;
+    }
+
+    public Builder incompleteReasons(Nullable<List<String>> incompleteReasons) {
+      if (incompleteReasons.isNull()) {
+        this.incompleteReasons = null;
+      }
+      else if (incompleteReasons.isEmpty()) {
+        this.incompleteReasons = Optional.empty();
+      }
+      else {
+        this.incompleteReasons = Optional.of(incompleteReasons.get());
+      }
+      return this;
+    }
+
     public RecordAggregateResponse build() {
-      return new RecordAggregateResponse(count, complete, stoppedBy, metrics, groups, nextCursor, additionalProperties);
+      return new RecordAggregateResponse(count, complete, stoppedBy, metrics, groups, nextCursor, incompleteResults, incompleteReasons, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("count") || key.equalsIgnoreCase("complete") || key.equalsIgnoreCase("stoppedBy") || key.equalsIgnoreCase("metrics") || key.equalsIgnoreCase("groups") || key.equalsIgnoreCase("nextCursor")) {
+      if (key.equalsIgnoreCase("count") || key.equalsIgnoreCase("complete") || key.equalsIgnoreCase("stoppedBy") || key.equalsIgnoreCase("metrics") || key.equalsIgnoreCase("groups") || key.equalsIgnoreCase("nextCursor") || key.equalsIgnoreCase("incompleteResults") || key.equalsIgnoreCase("incompleteReasons")) {
         return;
       }
       this.additionalProperties.put(key, value);

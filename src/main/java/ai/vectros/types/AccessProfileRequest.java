@@ -82,7 +82,7 @@ public final class AccessProfileRequest {
   }
 
   /**
-   * @return Deprecated single-role form of <code>roleIds</code>, accepted for backward compatibility and equivalent to <code>roleIds: [&quot;&lt;value&gt;&quot;]</code>. Setting both is a 400 — send <code>roleIds</code> alone. Reads always return <code>roleIds</code>; <code>roleId</code> is also returned, but only when exactly one role composes.
+   * @return Deprecated single-role form of <code>roleIds</code>, accepted for backward compatibility and equivalent to <code>roleIds: [&quot;&lt;value&gt;&quot;]</code>. You can send both only when they name the same one role, as a read returns them; otherwise it is a 400. Reads always return <code>roleIds</code>; <code>roleId</code> is also returned, but only when exactly one role composes.
    */
   @JsonProperty("roleId")
   public Optional<String> getRoleId() {
@@ -229,7 +229,7 @@ public final class AccessProfileRequest {
     }
 
     /**
-     * <p>Deprecated single-role form of <code>roleIds</code>, accepted for backward compatibility and equivalent to <code>roleIds: [&quot;&lt;value&gt;&quot;]</code>. Setting both is a 400 — send <code>roleIds</code> alone. Reads always return <code>roleIds</code>; <code>roleId</code> is also returned, but only when exactly one role composes.</p>
+     * <p>Deprecated single-role form of <code>roleIds</code>, accepted for backward compatibility and equivalent to <code>roleIds: [&quot;&lt;value&gt;&quot;]</code>. You can send both only when they name the same one role, as a read returns them; otherwise it is a 400. Reads always return <code>roleIds</code>; <code>roleId</code> is also returned, but only when exactly one role composes.</p>
      */
     @JsonSetter(
         value = "roleId",

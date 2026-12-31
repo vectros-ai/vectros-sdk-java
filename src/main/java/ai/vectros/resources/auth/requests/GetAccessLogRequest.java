@@ -158,7 +158,7 @@ public final class GetAccessLogRequest {
   }
 
   /**
-   * @return Return only reads made through this kind of execution: <code>agent-run</code>, <code>script</code> or <code>mcp-connector</code> (a session of one of your hosted MCP connectors). Like the other filters, it can make a page shorter than <code>limit</code>; keep paging until <code>nextCursor</code> is null.
+   * @return Return only reads made through this kind of execution: <code>agent-run</code>, <code>script</code>, <code>mcp-connector</code> (a session of one of your hosted MCP connectors) or <code>migration-run</code> (a migration). Like the other filters, it can make a page shorter than <code>limit</code>; keep paging until <code>nextCursor</code> is null.
    */
   @JsonProperty("actingViaKind")
   public Optional<String> getActingViaKind() {
@@ -433,7 +433,7 @@ public final class GetAccessLogRequest {
     }
 
     /**
-     * <p>Return only reads made through this kind of execution: <code>agent-run</code>, <code>script</code> or <code>mcp-connector</code> (a session of one of your hosted MCP connectors). Like the other filters, it can make a page shorter than <code>limit</code>; keep paging until <code>nextCursor</code> is null.</p>
+     * <p>Return only reads made through this kind of execution: <code>agent-run</code>, <code>script</code>, <code>mcp-connector</code> (a session of one of your hosted MCP connectors) or <code>migration-run</code> (a migration). Like the other filters, it can make a page shorter than <code>limit</code>; keep paging until <code>nextCursor</code> is null.</p>
      */
     @JsonSetter(
         value = "actingViaKind",

@@ -182,7 +182,7 @@ public final class RagSearch {
   }
 
   /**
-   * @return Require complete retrieval. When true, if a search backend is unavailable the request returns HTTP 503 before any answer is streamed, rather than grounding the answer on partial results. Defaults to false, in which case an outage degrades to the surviving search engine and the <code>search_results</code> event reports <code>degraded: true</code>. Set this to true when an answer grounded on incomplete retrieval is unacceptable.
+   * @return Require complete retrieval. When true, if a search backend is unavailable the request returns HTTP 503 before any answer is streamed, rather than grounding the answer on partial results. Defaults to false, in which case an outage degrades to the surviving search engine and the <code>search_results</code> event reports <code>degraded: true</code>. Set this to true when an answer grounded on incomplete retrieval is unacceptable. If you have more memberships than one request reads, the call is refused with a <code>400</code> <code>MEMBERSHIPS_LIMITED</code> instead; trying again does not help. Any other answer that would carry <code>incompleteResults: true</code> is refused with a <code>503</code>.
    */
   @JsonProperty("requireComplete")
   public Optional<Boolean> getRequireComplete() {
@@ -497,7 +497,7 @@ public final class RagSearch {
     }
 
     /**
-     * <p>Require complete retrieval. When true, if a search backend is unavailable the request returns HTTP 503 before any answer is streamed, rather than grounding the answer on partial results. Defaults to false, in which case an outage degrades to the surviving search engine and the <code>search_results</code> event reports <code>degraded: true</code>. Set this to true when an answer grounded on incomplete retrieval is unacceptable.</p>
+     * <p>Require complete retrieval. When true, if a search backend is unavailable the request returns HTTP 503 before any answer is streamed, rather than grounding the answer on partial results. Defaults to false, in which case an outage degrades to the surviving search engine and the <code>search_results</code> event reports <code>degraded: true</code>. Set this to true when an answer grounded on incomplete retrieval is unacceptable. If you have more memberships than one request reads, the call is refused with a <code>400</code> <code>MEMBERSHIPS_LIMITED</code> instead; trying again does not help. Any other answer that would carry <code>incompleteResults: true</code> is refused with a <code>503</code>.</p>
      */
     @JsonSetter(
         value = "requireComplete",

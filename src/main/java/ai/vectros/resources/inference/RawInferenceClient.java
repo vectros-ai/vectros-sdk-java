@@ -55,14 +55,14 @@ public class RawInferenceClient {
   }
 
   /**
-   * Returns the whole platform model catalog, whatever your plan: <code>availableOn</code> names each model's plan tiers. Each entry also carries the context window and the credit rates per 1K input and output tokens: <code>regionPricing.base</code> for global-region requests, <code>regionPricing.us</code> for default requests, <code>longContext</code> for prompts over its threshold, and <code>cachePricing</code> for prompt-cache tokens on a model that has cache prices. A model reached through a <code>providerAlias</code> is not listed. Use this to populate model pickers and to validate a request before calling <code>/v1/chat</code>, <code>/v1/rag</code>, or <code>/v1/documents/{id}/ask</code>.
+   * Returns every model that at least one plan includes, whatever your plan: <code>availableOn</code> names each model's plan tiers. Each entry also carries the context window and the credit rates per 1K input and output tokens: <code>regionPricing.base</code> for global-region requests, <code>regionPricing.us</code> for default requests, <code>longContext</code> for prompts over its threshold, and <code>cachePricing</code> for prompt-cache tokens on a model that has cache prices. A model reached through a <code>providerAlias</code> is not listed. Use this to populate model pickers and to validate a request before calling <code>/v1/chat</code>, <code>/v1/rag</code>, or <code>/v1/documents/{id}/ask</code>.
    */
   public VectrosApiHttpResponse<ModelsResponse> listInferenceModels() {
     return listInferenceModels(null);
   }
 
   /**
-   * Returns the whole platform model catalog, whatever your plan: <code>availableOn</code> names each model's plan tiers. Each entry also carries the context window and the credit rates per 1K input and output tokens: <code>regionPricing.base</code> for global-region requests, <code>regionPricing.us</code> for default requests, <code>longContext</code> for prompts over its threshold, and <code>cachePricing</code> for prompt-cache tokens on a model that has cache prices. A model reached through a <code>providerAlias</code> is not listed. Use this to populate model pickers and to validate a request before calling <code>/v1/chat</code>, <code>/v1/rag</code>, or <code>/v1/documents/{id}/ask</code>.
+   * Returns every model that at least one plan includes, whatever your plan: <code>availableOn</code> names each model's plan tiers. Each entry also carries the context window and the credit rates per 1K input and output tokens: <code>regionPricing.base</code> for global-region requests, <code>regionPricing.us</code> for default requests, <code>longContext</code> for prompts over its threshold, and <code>cachePricing</code> for prompt-cache tokens on a model that has cache prices. A model reached through a <code>providerAlias</code> is not listed. Use this to populate model pickers and to validate a request before calling <code>/v1/chat</code>, <code>/v1/rag</code>, or <code>/v1/documents/{id}/ask</code>.
    */
   public VectrosApiHttpResponse<ModelsResponse> listInferenceModels(RequestOptions requestOptions) {
     HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl()).newBuilder()

@@ -63,7 +63,7 @@ public final class ExecutionSection {
   }
 
   /**
-   * @return Script executions metered this period: trigger, synchronous and agent script tool. Counts every execution that ran your script, including those that ended in an error and those that owed no charge; excludes firings refused before your script ran, which are never metered.
+   * @return Script executions metered this period: trigger, synchronous, agent script tool and migration batch. Counts every execution that ran your script, including those that ended in an error and those that owed no charge; excludes firings refused before your script ran, which are never metered.
    */
   @JsonProperty("executions")
   public Optional<Long> getExecutions() {
@@ -79,7 +79,7 @@ public final class ExecutionSection {
   }
 
   /**
-   * @return Execution time included at no charge and actually applied against your execution time this period. A record or identity write or delete, or a document update or delete, earns 350 ms; a document ingest 1000 ms; a read charged as overage 150 ms (a read inside your plan's allowance earns nothing). This figure is the exact total applied, so you do not have to reconstruct it. Note it reports the allowance CONSUMED, not the allowance earned: an execution that finished well inside its included time contributes only what it used. It also absorbs the full duration of any execution we do not charge for at all — an internal platform error, for instance — so this figure can exceed what your own operations earned. Both are what keep the arithmetic above exact.
+   * @return Execution time included at no charge and actually applied against your execution time this period. A record or identity write or delete, or a document update or delete, earns 350 ms; a document ingest 1000 ms; a read charged as overage 150 ms (a read inside your plan's allowance earns nothing). This figure is the exact total applied, so you do not have to reconstruct it. Note it reports the allowance CONSUMED, not the allowance earned: an execution that finished well inside its included time contributes only what it used. It also absorbs the full duration of any execution whose time we do not charge (one that ended with <code>RATE_LIMITED</code>, <code>CREDIT_LIMIT_EXCEEDED</code>, <code>WRITE_FROZEN</code> or <code>INTERNAL_ERROR</code>), so this figure can exceed what your own operations earned. Both are what keep the arithmetic above exact.
    */
   @JsonProperty("includedMillis")
   public Optional<Long> getIncludedMillis() {
@@ -111,7 +111,7 @@ public final class ExecutionSection {
   }
 
   /**
-   * @return Executions charged the per-execution fee of 10 milli-credits this period. An execution that ended in an internal platform error is not charged.
+   * @return Executions charged the per-execution fee of 10 milli-credits this period. An execution that ended with <code>RATE_LIMITED</code>, <code>CREDIT_LIMIT_EXCEEDED</code>, <code>WRITE_FROZEN</code> or <code>INTERNAL_ERROR</code> is not charged this fee.
    */
   @JsonProperty("chargedExecutions")
   public Optional<Long> getChargedExecutions() {
@@ -204,7 +204,7 @@ public final class ExecutionSection {
     }
 
     /**
-     * <p>Script executions metered this period: trigger, synchronous and agent script tool. Counts every execution that ran your script, including those that ended in an error and those that owed no charge; excludes firings refused before your script ran, which are never metered.</p>
+     * <p>Script executions metered this period: trigger, synchronous, agent script tool and migration batch. Counts every execution that ran your script, including those that ended in an error and those that owed no charge; excludes firings refused before your script ran, which are never metered.</p>
      */
     @JsonSetter(
         value = "executions",
@@ -238,7 +238,7 @@ public final class ExecutionSection {
     }
 
     /**
-     * <p>Execution time included at no charge and actually applied against your execution time this period. A record or identity write or delete, or a document update or delete, earns 350 ms; a document ingest 1000 ms; a read charged as overage 150 ms (a read inside your plan's allowance earns nothing). This figure is the exact total applied, so you do not have to reconstruct it. Note it reports the allowance CONSUMED, not the allowance earned: an execution that finished well inside its included time contributes only what it used. It also absorbs the full duration of any execution we do not charge for at all — an internal platform error, for instance — so this figure can exceed what your own operations earned. Both are what keep the arithmetic above exact.</p>
+     * <p>Execution time included at no charge and actually applied against your execution time this period. A record or identity write or delete, or a document update or delete, earns 350 ms; a document ingest 1000 ms; a read charged as overage 150 ms (a read inside your plan's allowance earns nothing). This figure is the exact total applied, so you do not have to reconstruct it. Note it reports the allowance CONSUMED, not the allowance earned: an execution that finished well inside its included time contributes only what it used. It also absorbs the full duration of any execution whose time we do not charge (one that ended with <code>RATE_LIMITED</code>, <code>CREDIT_LIMIT_EXCEEDED</code>, <code>WRITE_FROZEN</code> or <code>INTERNAL_ERROR</code>), so this figure can exceed what your own operations earned. Both are what keep the arithmetic above exact.</p>
      */
     @JsonSetter(
         value = "includedMillis",
@@ -306,7 +306,7 @@ public final class ExecutionSection {
     }
 
     /**
-     * <p>Executions charged the per-execution fee of 10 milli-credits this period. An execution that ended in an internal platform error is not charged.</p>
+     * <p>Executions charged the per-execution fee of 10 milli-credits this period. An execution that ended with <code>RATE_LIMITED</code>, <code>CREDIT_LIMIT_EXCEEDED</code>, <code>WRITE_FROZEN</code> or <code>INTERNAL_ERROR</code> is not charged this fee.</p>
      */
     @JsonSetter(
         value = "chargedExecutions",

@@ -131,7 +131,7 @@ public final class SchemaBackfill {
   }
 
   /**
-   * @return Records read so far.
+   * @return Records checked so far. Each is charged (see Pricing).
    */
   @JsonProperty("examined")
   public Optional<Long> getExamined() {
@@ -147,7 +147,7 @@ public final class SchemaBackfill {
   }
 
   /**
-   * @return Records that already matched and were not changed or charged.
+   * @return Records that already matched and were not changed. Only their check is charged.
    */
   @JsonProperty("unchanged")
   public Optional<Long> getUnchanged() {
@@ -187,7 +187,7 @@ public final class SchemaBackfill {
   }
 
   /**
-   * @return Credits charged so far (for a dry run: the estimated charge for the whole backfill at current prices, based on your records as they were read). The charge for text over 2 KB is not included: it is charged separately, when the text is indexed.
+   * @return Credits charged so far, for checking records and for changing them (for a dry run: the estimated charge for the whole backfill at current prices, its check included, based on your records as they were read; the dry run itself costs one setup operation and the price of the records it checks). The charge for text over 2 KB is not included: it is charged separately, when the text is indexed.
    */
   @JsonProperty("credits")
   public Optional<Double> getCredits() {
@@ -394,7 +394,7 @@ public final class SchemaBackfill {
     }
 
     /**
-     * <p>Records read so far.</p>
+     * <p>Records checked so far. Each is charged (see Pricing).</p>
      */
     @JsonSetter(
         value = "examined",
@@ -428,7 +428,7 @@ public final class SchemaBackfill {
     }
 
     /**
-     * <p>Records that already matched and were not changed or charged.</p>
+     * <p>Records that already matched and were not changed. Only their check is charged.</p>
      */
     @JsonSetter(
         value = "unchanged",
@@ -513,7 +513,7 @@ public final class SchemaBackfill {
     }
 
     /**
-     * <p>Credits charged so far (for a dry run: the estimated charge for the whole backfill at current prices, based on your records as they were read). The charge for text over 2 KB is not included: it is charged separately, when the text is indexed.</p>
+     * <p>Credits charged so far, for checking records and for changing them (for a dry run: the estimated charge for the whole backfill at current prices, its check included, based on your records as they were read; the dry run itself costs one setup operation and the price of the records it checks). The charge for text over 2 KB is not included: it is charged separately, when the text is indexed.</p>
      */
     @JsonSetter(
         value = "credits",

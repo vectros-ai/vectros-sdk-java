@@ -6,8 +6,10 @@ package ai.vectros.resources.compliance.requests;
 
 import ai.vectros.core.ObjectMappers;
 import ai.vectros.resources.compliance.types.ErasureRequestAuditDisposition;
+import ai.vectros.resources.compliance.types.ErasureRequestRetainedRows;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -28,6 +30,8 @@ import org.jetbrains.annotations.NotNull;
     builder = ErasureRequest.Builder.class
 )
 public final class ErasureRequest {
+  private final Optional<String> idempotencyKey;
+
   private final String subjectType;
 
   private final Optional<String> subjectId;
@@ -38,18 +42,30 @@ public final class ErasureRequest {
 
   private final Optional<ErasureRequestAuditDisposition> auditDisposition;
 
+  private final Optional<ErasureRequestRetainedRows> retainedRows;
+
   private final Map<String, Object> additionalProperties;
 
-  private ErasureRequest(String subjectType, Optional<String> subjectId,
-      Optional<String> externalId, Optional<List<String>> contextScope,
+  private ErasureRequest(Optional<String> idempotencyKey, String subjectType,
+      Optional<String> subjectId, Optional<String> externalId, Optional<List<String>> contextScope,
       Optional<ErasureRequestAuditDisposition> auditDisposition,
-      Map<String, Object> additionalProperties) {
+      Optional<ErasureRequestRetainedRows> retainedRows, Map<String, Object> additionalProperties) {
+    this.idempotencyKey = idempotencyKey;
     this.subjectType = subjectType;
     this.subjectId = subjectId;
     this.externalId = externalId;
     this.contextScope = contextScope;
     this.auditDisposition = auditDisposition;
+    this.retainedRows = retainedRows;
     this.additionalProperties = additionalProperties;
+  }
+
+  /**
+   * @return Optional. 1–128 characters of letters, digits, <code>.</code>, <code>_</code>, <code>:</code> or <code>-</code>. A request repeated under the same key within 24 hours, by the same credential, receives the first attempt's response, with the same <code>requestId</code>, and starts no second erasure; a refused attempt is not remembered. An erasure that was accepted and later ended <code>failed</code> needs a new key to be requested again. In the rare case that our servers stop just after accepting the first request, a repeat can start a second job. Nothing is deleted or charged twice. The body is compared byte for byte; the same key with a different request is <code>422</code>.
+   */
+  @JsonIgnore
+  public Optional<String> getIdempotencyKey() {
+    return idempotencyKey;
   }
 
   /**
@@ -85,11 +101,19 @@ public final class ErasureRequest {
   }
 
   /**
-   * @return How to handle the subject's audit and version-history trail. This governs only the audit data — which of the subject's records and documents are erased does not depend on it. <code>retain-redacted</code> (the default) keeps the compliance audit trail with sensitive data redacted. <code>purge</code> additionally hard-removes the audit history of the rows this request erased, including the subject's own identity history and the audit payloads stored outside the database for those rows. <code>purge</code> works for every subject type: <code>user</code> or an entity-backed namespace. It never removes the history of a row that was retained because another principal also owns it. <code>purge</code> finds history through every owner each version carried when it was written, so it is a primitive, not a completeness guarantee: versions written while a row belonged to a different owner are not found, and the history of an already-deleted row that another owner shared is removed together with the erased owner's. The request completes only when those audit records and payloads are gone; a payload delete that cannot complete is retried and raised to Vectros operations, and the request does not complete until it has worked. <code>purge</code> is subject to your own legal-retention obligations; it does not consult a retention setting.
+   * @return How to handle the subject's audit and version-history trail. This governs only the audit data — which of the subject's records and documents are erased does not depend on it. <code>retain-redacted</code> (the default) keeps the compliance audit trail with sensitive data redacted. <code>purge</code> additionally hard-removes the audit history of the subject's erased data, including the subject's own identity history and the audit payloads in secondary storage for that data. <code>purge</code> works for every subject type: <code>user</code> or an entity-backed namespace. It never removes the history of an item that was retained because another principal also owns it. <code>purge</code> finds history through every owner each version carried when it was written, so it is a primitive, not a completeness guarantee: versions written while a row belonged to a different owner are not found, and the history of an already-deleted row that another owner shared is removed together with the erased owner's. The request completes only when those audit records and payloads are gone; a payload delete that cannot complete is retried and raised to Vectros operations, and the request does not complete until it has worked. <code>purge</code> is subject to your own legal-retention obligations; it does not consult a retention setting.
    */
   @JsonProperty("auditDisposition")
   public Optional<ErasureRequestAuditDisposition> getAuditDisposition() {
     return auditDisposition;
+  }
+
+  /**
+   * @return What to do with the rows this request keeps because another owner also owns them. <code>keep</code> (the default) leaves them unchanged, so they still name the subject as an owner. <code>clearAttribution</code> removes the subject as an owner, so a lookup by the subject no longer finds them. Choose before you erase: after the subject's identity is deleted, you can no longer send a request to clear these rows. The content of a kept row is not changed, and its version history is kept, so either can still name the subject. Clearing a row is an update: it is recorded in the row's version history and can run your update triggers. It also changes who can reach the row, which then has no owner in that dimension. A credential whose <code>dataScope</code> lists <code>null</code> for that dimension, or whose <code>*</code> rule did not match only because of the subject's value, can then read the row (search included) and, if its scope allows, change it. A credential that needs an owner there no longer matches. Two kinds of row are not cleared and still name the subject: a row whose only other owner is erased or being erased too (<code>retainedRowsOtherOwnerErased</code>), and a row that could not be updated. A folder that only the subject owns and that is kept because it is not empty (<code>foldersKeptNotEmpty</code>) is not cleared either. A record schema that only the subject owns stays as well if something the erasure does not delete still uses it (<code>schemasKeptInUse</code>). Clearing a record or document is charged at the usual write fee for an update. A searchable one is also indexed again at the usual indexing fee. The usual charges also apply to any webhook deliveries and trigger scripts that clearing sets off, and to storing any version history entry it adds. Clearing a folder or schema has no write fee.
+   */
+  @JsonProperty("retainedRows")
+  public Optional<ErasureRequestRetainedRows> getRetainedRows() {
+    return retainedRows;
   }
 
   @java.lang.Override
@@ -104,12 +128,12 @@ public final class ErasureRequest {
   }
 
   private boolean equalTo(ErasureRequest other) {
-    return subjectType.equals(other.subjectType) && subjectId.equals(other.subjectId) && externalId.equals(other.externalId) && contextScope.equals(other.contextScope) && auditDisposition.equals(other.auditDisposition);
+    return idempotencyKey.equals(other.idempotencyKey) && subjectType.equals(other.subjectType) && subjectId.equals(other.subjectId) && externalId.equals(other.externalId) && contextScope.equals(other.contextScope) && auditDisposition.equals(other.auditDisposition) && retainedRows.equals(other.retainedRows);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.subjectType, this.subjectId, this.externalId, this.contextScope, this.auditDisposition);
+    return Objects.hash(this.idempotencyKey, this.subjectType, this.subjectId, this.externalId, this.contextScope, this.auditDisposition, this.retainedRows);
   }
 
   @java.lang.Override
@@ -138,6 +162,13 @@ public final class ErasureRequest {
     _FinalStage additionalProperties(Map<String, Object> additionalProperties);
 
     /**
+     * <p>Optional. 1–128 characters of letters, digits, <code>.</code>, <code>_</code>, <code>:</code> or <code>-</code>. A request repeated under the same key within 24 hours, by the same credential, receives the first attempt's response, with the same <code>requestId</code>, and starts no second erasure; a refused attempt is not remembered. An erasure that was accepted and later ended <code>failed</code> needs a new key to be requested again. In the rare case that our servers stop just after accepting the first request, a repeat can start a second job. Nothing is deleted or charged twice. The body is compared byte for byte; the same key with a different request is <code>422</code>.</p>
+     */
+    _FinalStage idempotencyKey(Optional<String> idempotencyKey);
+
+    _FinalStage idempotencyKey(String idempotencyKey);
+
+    /**
      * <p>The platform id of the subject to erase (the Vectros-assigned id returned when the subject was created). Provide exactly one of <code>subjectId</code> or <code>externalId</code>.</p>
      */
     _FinalStage subjectId(Optional<String> subjectId);
@@ -159,11 +190,18 @@ public final class ErasureRequest {
     _FinalStage contextScope(List<String> contextScope);
 
     /**
-     * <p>How to handle the subject's audit and version-history trail. This governs only the audit data — which of the subject's records and documents are erased does not depend on it. <code>retain-redacted</code> (the default) keeps the compliance audit trail with sensitive data redacted. <code>purge</code> additionally hard-removes the audit history of the rows this request erased, including the subject's own identity history and the audit payloads stored outside the database for those rows. <code>purge</code> works for every subject type: <code>user</code> or an entity-backed namespace. It never removes the history of a row that was retained because another principal also owns it. <code>purge</code> finds history through every owner each version carried when it was written, so it is a primitive, not a completeness guarantee: versions written while a row belonged to a different owner are not found, and the history of an already-deleted row that another owner shared is removed together with the erased owner's. The request completes only when those audit records and payloads are gone; a payload delete that cannot complete is retried and raised to Vectros operations, and the request does not complete until it has worked. <code>purge</code> is subject to your own legal-retention obligations; it does not consult a retention setting.</p>
+     * <p>How to handle the subject's audit and version-history trail. This governs only the audit data — which of the subject's records and documents are erased does not depend on it. <code>retain-redacted</code> (the default) keeps the compliance audit trail with sensitive data redacted. <code>purge</code> additionally hard-removes the audit history of the subject's erased data, including the subject's own identity history and the audit payloads in secondary storage for that data. <code>purge</code> works for every subject type: <code>user</code> or an entity-backed namespace. It never removes the history of an item that was retained because another principal also owns it. <code>purge</code> finds history through every owner each version carried when it was written, so it is a primitive, not a completeness guarantee: versions written while a row belonged to a different owner are not found, and the history of an already-deleted row that another owner shared is removed together with the erased owner's. The request completes only when those audit records and payloads are gone; a payload delete that cannot complete is retried and raised to Vectros operations, and the request does not complete until it has worked. <code>purge</code> is subject to your own legal-retention obligations; it does not consult a retention setting.</p>
      */
     _FinalStage auditDisposition(Optional<ErasureRequestAuditDisposition> auditDisposition);
 
     _FinalStage auditDisposition(ErasureRequestAuditDisposition auditDisposition);
+
+    /**
+     * <p>What to do with the rows this request keeps because another owner also owns them. <code>keep</code> (the default) leaves them unchanged, so they still name the subject as an owner. <code>clearAttribution</code> removes the subject as an owner, so a lookup by the subject no longer finds them. Choose before you erase: after the subject's identity is deleted, you can no longer send a request to clear these rows. The content of a kept row is not changed, and its version history is kept, so either can still name the subject. Clearing a row is an update: it is recorded in the row's version history and can run your update triggers. It also changes who can reach the row, which then has no owner in that dimension. A credential whose <code>dataScope</code> lists <code>null</code> for that dimension, or whose <code>*</code> rule did not match only because of the subject's value, can then read the row (search included) and, if its scope allows, change it. A credential that needs an owner there no longer matches. Two kinds of row are not cleared and still name the subject: a row whose only other owner is erased or being erased too (<code>retainedRowsOtherOwnerErased</code>), and a row that could not be updated. A folder that only the subject owns and that is kept because it is not empty (<code>foldersKeptNotEmpty</code>) is not cleared either. A record schema that only the subject owns stays as well if something the erasure does not delete still uses it (<code>schemasKeptInUse</code>). Clearing a record or document is charged at the usual write fee for an update. A searchable one is also indexed again at the usual indexing fee. The usual charges also apply to any webhook deliveries and trigger scripts that clearing sets off, and to storing any version history entry it adds. Clearing a folder or schema has no write fee.</p>
+     */
+    _FinalStage retainedRows(Optional<ErasureRequestRetainedRows> retainedRows);
+
+    _FinalStage retainedRows(ErasureRequestRetainedRows retainedRows);
   }
 
   @JsonIgnoreProperties(
@@ -171,6 +209,8 @@ public final class ErasureRequest {
   )
   public static final class Builder implements SubjectTypeStage, _FinalStage {
     private String subjectType;
+
+    private Optional<ErasureRequestRetainedRows> retainedRows = Optional.empty();
 
     private Optional<ErasureRequestAuditDisposition> auditDisposition = Optional.empty();
 
@@ -180,6 +220,8 @@ public final class ErasureRequest {
 
     private Optional<String> subjectId = Optional.empty();
 
+    private Optional<String> idempotencyKey = Optional.empty();
+
     private Map<String, Object> additionalProperties = new HashMap<>();
 
     private Builder() {
@@ -187,11 +229,13 @@ public final class ErasureRequest {
 
     @java.lang.Override
     public Builder from(ErasureRequest other) {
+      idempotencyKey(other.getIdempotencyKey());
       subjectType(other.getSubjectType());
       subjectId(other.getSubjectId());
       externalId(other.getExternalId());
       contextScope(other.getContextScope());
       auditDisposition(other.getAuditDisposition());
+      retainedRows(other.getRetainedRows());
       return this;
     }
 
@@ -207,7 +251,30 @@ public final class ErasureRequest {
     }
 
     /**
-     * <p>How to handle the subject's audit and version-history trail. This governs only the audit data — which of the subject's records and documents are erased does not depend on it. <code>retain-redacted</code> (the default) keeps the compliance audit trail with sensitive data redacted. <code>purge</code> additionally hard-removes the audit history of the rows this request erased, including the subject's own identity history and the audit payloads stored outside the database for those rows. <code>purge</code> works for every subject type: <code>user</code> or an entity-backed namespace. It never removes the history of a row that was retained because another principal also owns it. <code>purge</code> finds history through every owner each version carried when it was written, so it is a primitive, not a completeness guarantee: versions written while a row belonged to a different owner are not found, and the history of an already-deleted row that another owner shared is removed together with the erased owner's. The request completes only when those audit records and payloads are gone; a payload delete that cannot complete is retried and raised to Vectros operations, and the request does not complete until it has worked. <code>purge</code> is subject to your own legal-retention obligations; it does not consult a retention setting.</p>
+     * <p>What to do with the rows this request keeps because another owner also owns them. <code>keep</code> (the default) leaves them unchanged, so they still name the subject as an owner. <code>clearAttribution</code> removes the subject as an owner, so a lookup by the subject no longer finds them. Choose before you erase: after the subject's identity is deleted, you can no longer send a request to clear these rows. The content of a kept row is not changed, and its version history is kept, so either can still name the subject. Clearing a row is an update: it is recorded in the row's version history and can run your update triggers. It also changes who can reach the row, which then has no owner in that dimension. A credential whose <code>dataScope</code> lists <code>null</code> for that dimension, or whose <code>*</code> rule did not match only because of the subject's value, can then read the row (search included) and, if its scope allows, change it. A credential that needs an owner there no longer matches. Two kinds of row are not cleared and still name the subject: a row whose only other owner is erased or being erased too (<code>retainedRowsOtherOwnerErased</code>), and a row that could not be updated. A folder that only the subject owns and that is kept because it is not empty (<code>foldersKeptNotEmpty</code>) is not cleared either. A record schema that only the subject owns stays as well if something the erasure does not delete still uses it (<code>schemasKeptInUse</code>). Clearing a record or document is charged at the usual write fee for an update. A searchable one is also indexed again at the usual indexing fee. The usual charges also apply to any webhook deliveries and trigger scripts that clearing sets off, and to storing any version history entry it adds. Clearing a folder or schema has no write fee.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage retainedRows(ErasureRequestRetainedRows retainedRows) {
+      this.retainedRows = Optional.ofNullable(retainedRows);
+      return this;
+    }
+
+    /**
+     * <p>What to do with the rows this request keeps because another owner also owns them. <code>keep</code> (the default) leaves them unchanged, so they still name the subject as an owner. <code>clearAttribution</code> removes the subject as an owner, so a lookup by the subject no longer finds them. Choose before you erase: after the subject's identity is deleted, you can no longer send a request to clear these rows. The content of a kept row is not changed, and its version history is kept, so either can still name the subject. Clearing a row is an update: it is recorded in the row's version history and can run your update triggers. It also changes who can reach the row, which then has no owner in that dimension. A credential whose <code>dataScope</code> lists <code>null</code> for that dimension, or whose <code>*</code> rule did not match only because of the subject's value, can then read the row (search included) and, if its scope allows, change it. A credential that needs an owner there no longer matches. Two kinds of row are not cleared and still name the subject: a row whose only other owner is erased or being erased too (<code>retainedRowsOtherOwnerErased</code>), and a row that could not be updated. A folder that only the subject owns and that is kept because it is not empty (<code>foldersKeptNotEmpty</code>) is not cleared either. A record schema that only the subject owns stays as well if something the erasure does not delete still uses it (<code>schemasKeptInUse</code>). Clearing a record or document is charged at the usual write fee for an update. A searchable one is also indexed again at the usual indexing fee. The usual charges also apply to any webhook deliveries and trigger scripts that clearing sets off, and to storing any version history entry it adds. Clearing a folder or schema has no write fee.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "retainedRows",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage retainedRows(Optional<ErasureRequestRetainedRows> retainedRows) {
+      this.retainedRows = retainedRows;
+      return this;
+    }
+
+    /**
+     * <p>How to handle the subject's audit and version-history trail. This governs only the audit data — which of the subject's records and documents are erased does not depend on it. <code>retain-redacted</code> (the default) keeps the compliance audit trail with sensitive data redacted. <code>purge</code> additionally hard-removes the audit history of the subject's erased data, including the subject's own identity history and the audit payloads in secondary storage for that data. <code>purge</code> works for every subject type: <code>user</code> or an entity-backed namespace. It never removes the history of an item that was retained because another principal also owns it. <code>purge</code> finds history through every owner each version carried when it was written, so it is a primitive, not a completeness guarantee: versions written while a row belonged to a different owner are not found, and the history of an already-deleted row that another owner shared is removed together with the erased owner's. The request completes only when those audit records and payloads are gone; a payload delete that cannot complete is retried and raised to Vectros operations, and the request does not complete until it has worked. <code>purge</code> is subject to your own legal-retention obligations; it does not consult a retention setting.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -217,7 +284,7 @@ public final class ErasureRequest {
     }
 
     /**
-     * <p>How to handle the subject's audit and version-history trail. This governs only the audit data — which of the subject's records and documents are erased does not depend on it. <code>retain-redacted</code> (the default) keeps the compliance audit trail with sensitive data redacted. <code>purge</code> additionally hard-removes the audit history of the rows this request erased, including the subject's own identity history and the audit payloads stored outside the database for those rows. <code>purge</code> works for every subject type: <code>user</code> or an entity-backed namespace. It never removes the history of a row that was retained because another principal also owns it. <code>purge</code> finds history through every owner each version carried when it was written, so it is a primitive, not a completeness guarantee: versions written while a row belonged to a different owner are not found, and the history of an already-deleted row that another owner shared is removed together with the erased owner's. The request completes only when those audit records and payloads are gone; a payload delete that cannot complete is retried and raised to Vectros operations, and the request does not complete until it has worked. <code>purge</code> is subject to your own legal-retention obligations; it does not consult a retention setting.</p>
+     * <p>How to handle the subject's audit and version-history trail. This governs only the audit data — which of the subject's records and documents are erased does not depend on it. <code>retain-redacted</code> (the default) keeps the compliance audit trail with sensitive data redacted. <code>purge</code> additionally hard-removes the audit history of the subject's erased data, including the subject's own identity history and the audit payloads in secondary storage for that data. <code>purge</code> works for every subject type: <code>user</code> or an entity-backed namespace. It never removes the history of an item that was retained because another principal also owns it. <code>purge</code> finds history through every owner each version carried when it was written, so it is a primitive, not a completeness guarantee: versions written while a row belonged to a different owner are not found, and the history of an already-deleted row that another owner shared is removed together with the erased owner's. The request completes only when those audit records and payloads are gone; a payload delete that cannot complete is retried and raised to Vectros operations, and the request does not complete until it has worked. <code>purge</code> is subject to your own legal-retention obligations; it does not consult a retention setting.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -298,14 +365,33 @@ public final class ErasureRequest {
       return this;
     }
 
+    /**
+     * <p>Optional. 1–128 characters of letters, digits, <code>.</code>, <code>_</code>, <code>:</code> or <code>-</code>. A request repeated under the same key within 24 hours, by the same credential, receives the first attempt's response, with the same <code>requestId</code>, and starts no second erasure; a refused attempt is not remembered. An erasure that was accepted and later ended <code>failed</code> needs a new key to be requested again. In the rare case that our servers stop just after accepting the first request, a repeat can start a second job. Nothing is deleted or charged twice. The body is compared byte for byte; the same key with a different request is <code>422</code>.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage idempotencyKey(String idempotencyKey) {
+      this.idempotencyKey = Optional.ofNullable(idempotencyKey);
+      return this;
+    }
+
+    /**
+     * <p>Optional. 1–128 characters of letters, digits, <code>.</code>, <code>_</code>, <code>:</code> or <code>-</code>. A request repeated under the same key within 24 hours, by the same credential, receives the first attempt's response, with the same <code>requestId</code>, and starts no second erasure; a refused attempt is not remembered. An erasure that was accepted and later ended <code>failed</code> needs a new key to be requested again. In the rare case that our servers stop just after accepting the first request, a repeat can start a second job. Nothing is deleted or charged twice. The body is compared byte for byte; the same key with a different request is <code>422</code>.</p>
+     */
+    @java.lang.Override
+    public _FinalStage idempotencyKey(Optional<String> idempotencyKey) {
+      this.idempotencyKey = idempotencyKey;
+      return this;
+    }
+
     @java.lang.Override
     public ErasureRequest build() {
-      return new ErasureRequest(subjectType, subjectId, externalId, contextScope, auditDisposition, additionalProperties);
+      return new ErasureRequest(idempotencyKey, subjectType, subjectId, externalId, contextScope, auditDisposition, retainedRows, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("subjectType") || key.equalsIgnoreCase("subjectId") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("contextScope") || key.equalsIgnoreCase("auditDisposition")) {
+      if (key.equalsIgnoreCase("subjectType") || key.equalsIgnoreCase("subjectId") || key.equalsIgnoreCase("externalId") || key.equalsIgnoreCase("contextScope") || key.equalsIgnoreCase("auditDisposition") || key.equalsIgnoreCase("retainedRows")) {
         return;
       }
       this.additionalProperties.put(key, value);

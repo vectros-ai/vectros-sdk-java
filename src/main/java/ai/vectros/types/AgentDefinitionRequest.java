@@ -36,6 +36,8 @@ public final class AgentDefinitionRequest {
 
   private final String model;
 
+  private final Optional<String> providerAlias;
+
   private final Optional<String> system;
 
   private final Optional<List<AgentToolEntry>> tools;
@@ -51,14 +53,15 @@ public final class AgentDefinitionRequest {
   private final Map<String, Object> additionalProperties;
 
   private AgentDefinitionRequest(Optional<String> name, Optional<String> description,
-      Optional<String> authority, String model, Optional<String> system,
-      Optional<List<AgentToolEntry>> tools, Optional<AgentLimits> limits,
+      Optional<String> authority, String model, Optional<String> providerAlias,
+      Optional<String> system, Optional<List<AgentToolEntry>> tools, Optional<AgentLimits> limits,
       Optional<AgentBudget> budget, Optional<Integer> expectedVersion,
       Optional<String> provisionedBy, Map<String, Object> additionalProperties) {
     this.name = name;
     this.description = description;
     this.authority = authority;
     this.model = model;
+    this.providerAlias = providerAlias;
     this.system = system;
     this.tools = tools;
     this.limits = limits;
@@ -93,11 +96,19 @@ public final class AgentDefinitionRequest {
   }
 
   /**
-   * @return The model the agent runs on, by its id in the model catalog. It must be a model agents can run on: another catalog model is refused with errorCode <code>MODEL_NOT_SUPPORTED_IN_RUNS</code>.
+   * @return The model the agent runs on, by its id in the model catalog. It must be a model agents can run on: another catalog model is refused with errorCode <code>MODEL_NOT_SUPPORTED_IN_RUNS</code>. With <code>providerAlias</code>, the provider's own model id instead, 1 to 200 characters, which Vectros does not check.
    */
   @JsonProperty("model")
   public String getModel() {
     return model;
+  }
+
+  /**
+   * @return Runs the agent on your own model provider: the alias of one of your provider configurations, exactly as stored. <code>model</code> is then the provider's own model id. Every model call of a run sends that provider the system prompt, the run's input, the tool definitions and the conversation so far, tool results included; an Anthropic-type provider is also sent the reasoning in the model's earlier tool-calling replies, where possible. An owner must have signed version 3 or later of the provider waiver and, if your account has accepted the Business Associate Agreement with Vectros in the developer portal, attested on the configuration. This is checked when the agent is saved, when a run starts and before each model call. Your credential needs <code>inference:r</code>, and so does the one that starts a run. Cannot be combined with <code>budget</code> or the <code>rag_ask</code> tool. Leave it out to run on a platform model; an update that leaves it out removes it.
+   */
+  @JsonProperty("providerAlias")
+  public Optional<String> getProviderAlias() {
+    return providerAlias;
   }
 
   /**
@@ -154,12 +165,12 @@ public final class AgentDefinitionRequest {
   }
 
   private boolean equalTo(AgentDefinitionRequest other) {
-    return name.equals(other.name) && description.equals(other.description) && authority.equals(other.authority) && model.equals(other.model) && system.equals(other.system) && tools.equals(other.tools) && limits.equals(other.limits) && budget.equals(other.budget) && expectedVersion.equals(other.expectedVersion) && provisionedBy.equals(other.provisionedBy);
+    return name.equals(other.name) && description.equals(other.description) && authority.equals(other.authority) && model.equals(other.model) && providerAlias.equals(other.providerAlias) && system.equals(other.system) && tools.equals(other.tools) && limits.equals(other.limits) && budget.equals(other.budget) && expectedVersion.equals(other.expectedVersion) && provisionedBy.equals(other.provisionedBy);
   }
 
   @java.lang.Override
   public int hashCode() {
-    return Objects.hash(this.name, this.description, this.authority, this.model, this.system, this.tools, this.limits, this.budget, this.expectedVersion, this.provisionedBy);
+    return Objects.hash(this.name, this.description, this.authority, this.model, this.providerAlias, this.system, this.tools, this.limits, this.budget, this.expectedVersion, this.provisionedBy);
   }
 
   @java.lang.Override
@@ -173,7 +184,7 @@ public final class AgentDefinitionRequest {
 
   public interface ModelStage {
     /**
-     * <p>The model the agent runs on, by its id in the model catalog. It must be a model agents can run on: another catalog model is refused with errorCode <code>MODEL_NOT_SUPPORTED_IN_RUNS</code>.</p>
+     * <p>The model the agent runs on, by its id in the model catalog. It must be a model agents can run on: another catalog model is refused with errorCode <code>MODEL_NOT_SUPPORTED_IN_RUNS</code>. With <code>providerAlias</code>, the provider's own model id instead, 1 to 200 characters, which Vectros does not check.</p>
      */
     _FinalStage model(@NotNull String model);
 
@@ -207,6 +218,13 @@ public final class AgentDefinitionRequest {
     _FinalStage authority(Optional<String> authority);
 
     _FinalStage authority(String authority);
+
+    /**
+     * <p>Runs the agent on your own model provider: the alias of one of your provider configurations, exactly as stored. <code>model</code> is then the provider's own model id. Every model call of a run sends that provider the system prompt, the run's input, the tool definitions and the conversation so far, tool results included; an Anthropic-type provider is also sent the reasoning in the model's earlier tool-calling replies, where possible. An owner must have signed version 3 or later of the provider waiver and, if your account has accepted the Business Associate Agreement with Vectros in the developer portal, attested on the configuration. This is checked when the agent is saved, when a run starts and before each model call. Your credential needs <code>inference:r</code>, and so does the one that starts a run. Cannot be combined with <code>budget</code> or the <code>rag_ask</code> tool. Leave it out to run on a platform model; an update that leaves it out removes it.</p>
+     */
+    _FinalStage providerAlias(Optional<String> providerAlias);
+
+    _FinalStage providerAlias(String providerAlias);
 
     /**
      * <p>The agent's system prompt. At most 32,000 characters.</p>
@@ -263,6 +281,8 @@ public final class AgentDefinitionRequest {
 
     private Optional<String> system = Optional.empty();
 
+    private Optional<String> providerAlias = Optional.empty();
+
     private Optional<String> authority = Optional.empty();
 
     private Optional<String> description = Optional.empty();
@@ -280,6 +300,7 @@ public final class AgentDefinitionRequest {
       description(other.getDescription());
       authority(other.getAuthority());
       model(other.getModel());
+      providerAlias(other.getProviderAlias());
       system(other.getSystem());
       tools(other.getTools());
       limits(other.getLimits());
@@ -290,7 +311,7 @@ public final class AgentDefinitionRequest {
     }
 
     /**
-     * <p>The model the agent runs on, by its id in the model catalog. It must be a model agents can run on: another catalog model is refused with errorCode <code>MODEL_NOT_SUPPORTED_IN_RUNS</code>.</p>
+     * <p>The model the agent runs on, by its id in the model catalog. It must be a model agents can run on: another catalog model is refused with errorCode <code>MODEL_NOT_SUPPORTED_IN_RUNS</code>. With <code>providerAlias</code>, the provider's own model id instead, 1 to 200 characters, which Vectros does not check.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -425,6 +446,29 @@ public final class AgentDefinitionRequest {
     }
 
     /**
+     * <p>Runs the agent on your own model provider: the alias of one of your provider configurations, exactly as stored. <code>model</code> is then the provider's own model id. Every model call of a run sends that provider the system prompt, the run's input, the tool definitions and the conversation so far, tool results included; an Anthropic-type provider is also sent the reasoning in the model's earlier tool-calling replies, where possible. An owner must have signed version 3 or later of the provider waiver and, if your account has accepted the Business Associate Agreement with Vectros in the developer portal, attested on the configuration. This is checked when the agent is saved, when a run starts and before each model call. Your credential needs <code>inference:r</code>, and so does the one that starts a run. Cannot be combined with <code>budget</code> or the <code>rag_ask</code> tool. Leave it out to run on a platform model; an update that leaves it out removes it.</p>
+     * @return Reference to {@code this} so that method calls can be chained together.
+     */
+    @java.lang.Override
+    public _FinalStage providerAlias(String providerAlias) {
+      this.providerAlias = Optional.ofNullable(providerAlias);
+      return this;
+    }
+
+    /**
+     * <p>Runs the agent on your own model provider: the alias of one of your provider configurations, exactly as stored. <code>model</code> is then the provider's own model id. Every model call of a run sends that provider the system prompt, the run's input, the tool definitions and the conversation so far, tool results included; an Anthropic-type provider is also sent the reasoning in the model's earlier tool-calling replies, where possible. An owner must have signed version 3 or later of the provider waiver and, if your account has accepted the Business Associate Agreement with Vectros in the developer portal, attested on the configuration. This is checked when the agent is saved, when a run starts and before each model call. Your credential needs <code>inference:r</code>, and so does the one that starts a run. Cannot be combined with <code>budget</code> or the <code>rag_ask</code> tool. Leave it out to run on a platform model; an update that leaves it out removes it.</p>
+     */
+    @java.lang.Override
+    @JsonSetter(
+        value = "providerAlias",
+        nulls = Nulls.SKIP
+    )
+    public _FinalStage providerAlias(Optional<String> providerAlias) {
+      this.providerAlias = providerAlias;
+      return this;
+    }
+
+    /**
      * <p>Whose identity the agent's tool calls run with. <code>CALLER</code> (the default, and the only value accepted today): every tool call runs with the identity and permissions of the caller who starts the run, further limited by the tool whitelist. Other values may be added; a value this server does not support is refused with <code>400</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
@@ -495,12 +539,12 @@ public final class AgentDefinitionRequest {
 
     @java.lang.Override
     public AgentDefinitionRequest build() {
-      return new AgentDefinitionRequest(name, description, authority, model, system, tools, limits, budget, expectedVersion, provisionedBy, additionalProperties);
+      return new AgentDefinitionRequest(name, description, authority, model, providerAlias, system, tools, limits, budget, expectedVersion, provisionedBy, additionalProperties);
     }
 
     @JsonAnySetter
     private void putAdditionalPropertyFromJson(String key, Object value) {
-      if (key.equalsIgnoreCase("name") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("authority") || key.equalsIgnoreCase("model") || key.equalsIgnoreCase("system") || key.equalsIgnoreCase("tools") || key.equalsIgnoreCase("limits") || key.equalsIgnoreCase("budget") || key.equalsIgnoreCase("expectedVersion") || key.equalsIgnoreCase("provisionedBy")) {
+      if (key.equalsIgnoreCase("name") || key.equalsIgnoreCase("description") || key.equalsIgnoreCase("authority") || key.equalsIgnoreCase("model") || key.equalsIgnoreCase("providerAlias") || key.equalsIgnoreCase("system") || key.equalsIgnoreCase("tools") || key.equalsIgnoreCase("limits") || key.equalsIgnoreCase("budget") || key.equalsIgnoreCase("expectedVersion") || key.equalsIgnoreCase("provisionedBy")) {
         return;
       }
       this.additionalProperties.put(key, value);

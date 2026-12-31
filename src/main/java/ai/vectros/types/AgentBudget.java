@@ -44,7 +44,7 @@ public final class AgentBudget {
   }
 
   /**
-   * @return The most a run of this agent may spend on model calls, in US cents, up to 500. A minimum applies; a value of 1 or more but below the minimum is refused with errorCode <code>BUDGET_TOO_LOW</code>, whose message names the minimum; a value outside 1 to 500 is a plain <code>400</code>. Defaults to 100.
+   * @return The most a run of this agent may spend on model calls, in US cents, up to 500. A minimum applies; a value of 1 or more but below the minimum is refused with errorCode <code>BUDGET_TOO_LOW</code>, whose message names the minimum; a value outside 1 to 500 is a plain <code>400</code>. Defaults to 100. Not accepted with <code>providerAlias</code>, and no default then applies.
    */
   @JsonProperty("maxInferenceCents")
   public Optional<Long> getMaxInferenceCents() {
@@ -52,7 +52,7 @@ public final class AgentBudget {
   }
 
   /**
-   * @return Optional caps on what all runs of this agent may spend on model calls in a calendar period, at most one per period. Absent or empty means no period cap. Each run counts in the periods it STARTS in: it reserves its whole per-run budget against them when it starts and gets back what it did not spend when it ends, so the runs started in a period never commit more than the cap in force when each one started. A run that would go over is refused with errorCode <code>AGENT_BUDGET_EXHAUSTED</code>; a run whose budget is larger than a cap (a run of an older version, or a caller's budget) with <code>BUDGET_EXCEEDS_PERIOD_CAP</code>. Lowering a cap stops new runs; it does not undo what was already spent or reserved. The caps of the agent's newest version apply to every run of the agent, whichever version the run uses.
+   * @return Optional caps on what all runs of this agent may spend on model calls in a calendar period, at most one per period. Absent or empty means no period cap. Each run counts in the periods it STARTS in: it reserves its whole per-run budget against them when it starts and gets back what it did not spend when it ends, so the runs started in a period never commit more than the cap in force when each one started. A run that would go over is refused with errorCode <code>AGENT_BUDGET_EXHAUSTED</code>; a run whose budget is larger than a cap (a run of an older version, or a caller's budget) with <code>BUDGET_EXCEEDS_PERIOD_CAP</code>. Lowering a cap stops new runs; it does not undo what was already spent or reserved. The caps in force are those of the agent's newest version that runs on a platform model. They apply to every run on a platform model, whichever version it uses, and never to a run on your own provider. Not accepted with <code>providerAlias</code>.
    */
   @JsonProperty("periods")
   public Optional<List<AgentBudgetPeriod>> getPeriods() {
@@ -119,7 +119,7 @@ public final class AgentBudget {
     }
 
     /**
-     * <p>The most a run of this agent may spend on model calls, in US cents, up to 500. A minimum applies; a value of 1 or more but below the minimum is refused with errorCode <code>BUDGET_TOO_LOW</code>, whose message names the minimum; a value outside 1 to 500 is a plain <code>400</code>. Defaults to 100.</p>
+     * <p>The most a run of this agent may spend on model calls, in US cents, up to 500. A minimum applies; a value of 1 or more but below the minimum is refused with errorCode <code>BUDGET_TOO_LOW</code>, whose message names the minimum; a value outside 1 to 500 is a plain <code>400</code>. Defaults to 100. Not accepted with <code>providerAlias</code>, and no default then applies.</p>
      */
     @JsonSetter(
         value = "maxInferenceCents",
@@ -136,7 +136,7 @@ public final class AgentBudget {
     }
 
     /**
-     * <p>Optional caps on what all runs of this agent may spend on model calls in a calendar period, at most one per period. Absent or empty means no period cap. Each run counts in the periods it STARTS in: it reserves its whole per-run budget against them when it starts and gets back what it did not spend when it ends, so the runs started in a period never commit more than the cap in force when each one started. A run that would go over is refused with errorCode <code>AGENT_BUDGET_EXHAUSTED</code>; a run whose budget is larger than a cap (a run of an older version, or a caller's budget) with <code>BUDGET_EXCEEDS_PERIOD_CAP</code>. Lowering a cap stops new runs; it does not undo what was already spent or reserved. The caps of the agent's newest version apply to every run of the agent, whichever version the run uses.</p>
+     * <p>Optional caps on what all runs of this agent may spend on model calls in a calendar period, at most one per period. Absent or empty means no period cap. Each run counts in the periods it STARTS in: it reserves its whole per-run budget against them when it starts and gets back what it did not spend when it ends, so the runs started in a period never commit more than the cap in force when each one started. A run that would go over is refused with errorCode <code>AGENT_BUDGET_EXHAUSTED</code>; a run whose budget is larger than a cap (a run of an older version, or a caller's budget) with <code>BUDGET_EXCEEDS_PERIOD_CAP</code>. Lowering a cap stops new runs; it does not undo what was already spent or reserved. The caps in force are those of the agent's newest version that runs on a platform model. They apply to every run on a platform model, whichever version it uses, and never to a run on your own provider. Not accepted with <code>providerAlias</code>.</p>
      */
     @JsonSetter(
         value = "periods",

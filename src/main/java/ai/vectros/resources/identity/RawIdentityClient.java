@@ -458,14 +458,14 @@ public class RawIdentityClient {
           }
 
           /**
-           * Permanently deletes an entity. This action cannot be undone. Requires the <code>entities:d:&lt;namespace&gt;</code> scope.
+           * Permanently deletes an entity. This action cannot be undone. Requires the <code>entities:d:&lt;namespace&gt;</code> scope: without it, or when another rule refuses the delete, the answer is a <code>403</code> and nothing is deleted.
            */
           public VectrosApiHttpResponse<Void> deleteEntity(String namespace, String id) {
             return deleteEntity(namespace,id,DeleteEntityRequest.builder().build());
           }
 
           /**
-           * Permanently deletes an entity. This action cannot be undone. Requires the <code>entities:d:&lt;namespace&gt;</code> scope.
+           * Permanently deletes an entity. This action cannot be undone. Requires the <code>entities:d:&lt;namespace&gt;</code> scope: without it, or when another rule refuses the delete, the answer is a <code>403</code> and nothing is deleted.
            */
           public VectrosApiHttpResponse<Void> deleteEntity(String namespace, String id,
               RequestOptions requestOptions) {
@@ -473,7 +473,7 @@ public class RawIdentityClient {
           }
 
           /**
-           * Permanently deletes an entity. This action cannot be undone. Requires the <code>entities:d:&lt;namespace&gt;</code> scope.
+           * Permanently deletes an entity. This action cannot be undone. Requires the <code>entities:d:&lt;namespace&gt;</code> scope: without it, or when another rule refuses the delete, the answer is a <code>403</code> and nothing is deleted.
            */
           public VectrosApiHttpResponse<Void> deleteEntity(String namespace, String id,
               DeleteEntityRequest request) {
@@ -481,7 +481,7 @@ public class RawIdentityClient {
           }
 
           /**
-           * Permanently deletes an entity. This action cannot be undone. Requires the <code>entities:d:&lt;namespace&gt;</code> scope.
+           * Permanently deletes an entity. This action cannot be undone. Requires the <code>entities:d:&lt;namespace&gt;</code> scope: without it, or when another rule refuses the delete, the answer is a <code>403</code> and nothing is deleted.
            */
           public VectrosApiHttpResponse<Void> deleteEntity(String namespace, String id,
               DeleteEntityRequest request, RequestOptions requestOptions) {
@@ -630,7 +630,7 @@ public class RawIdentityClient {
               }
 
               /**
-               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
+               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values. A page can hold fewer entries than usual, or none, while <code>nextCursor</code> is set. Keep paging until <code>nextCursor</code> is null.
                */
               public VectrosApiHttpResponse<ModelDataVersionPage> getEntityVersions(
                   String namespace, String id) {
@@ -638,7 +638,7 @@ public class RawIdentityClient {
               }
 
               /**
-               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
+               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values. A page can hold fewer entries than usual, or none, while <code>nextCursor</code> is set. Keep paging until <code>nextCursor</code> is null.
                */
               public VectrosApiHttpResponse<ModelDataVersionPage> getEntityVersions(
                   String namespace, String id, RequestOptions requestOptions) {
@@ -646,7 +646,7 @@ public class RawIdentityClient {
               }
 
               /**
-               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
+               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values. A page can hold fewer entries than usual, or none, while <code>nextCursor</code> is set. Keep paging until <code>nextCursor</code> is null.
                */
               public VectrosApiHttpResponse<ModelDataVersionPage> getEntityVersions(
                   String namespace, String id, GetEntityVersionsRequest request) {
@@ -654,7 +654,7 @@ public class RawIdentityClient {
               }
 
               /**
-               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values.
+               * Returns the audit trail of changes made to an entity, newest first. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. Requires the <code>entities:r:&lt;namespace&gt;</code> scope. History follows the item: a caller who can read the item now reads all of its history, including entries recorded while it had a different owner, different scopes or, for a document, a different type. One exception: a credential that may update the item and has no reveal scope is not shown entries that changed only sensitive values. A page can hold fewer entries than usual, or none, while <code>nextCursor</code> is set. Keep paging until <code>nextCursor</code> is null.
                */
               public VectrosApiHttpResponse<ModelDataVersionPage> getEntityVersions(
                   String namespace, String id, GetEntityVersionsRequest request,
@@ -1697,7 +1697,7 @@ public class RawIdentityClient {
                                         }
 
                                         /**
-                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. A page can hold fewer entries than usual, or none, while <code>nextCursor</code> is set. Keep paging until <code>nextCursor</code> is null. Requires the <code>users:r</code> scope.
                                          */
                                         public VectrosApiHttpResponse<ModelDataVersionPage> getUserVersions(
                                             String id) {
@@ -1705,7 +1705,7 @@ public class RawIdentityClient {
                                         }
 
                                         /**
-                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. A page can hold fewer entries than usual, or none, while <code>nextCursor</code> is set. Keep paging until <code>nextCursor</code> is null. Requires the <code>users:r</code> scope.
                                          */
                                         public VectrosApiHttpResponse<ModelDataVersionPage> getUserVersions(
                                             String id, RequestOptions requestOptions) {
@@ -1713,7 +1713,7 @@ public class RawIdentityClient {
                                         }
 
                                         /**
-                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. A page can hold fewer entries than usual, or none, while <code>nextCursor</code> is set. Keep paging until <code>nextCursor</code> is null. Requires the <code>users:r</code> scope.
                                          */
                                         public VectrosApiHttpResponse<ModelDataVersionPage> getUserVersions(
                                             String id, GetUserVersionsRequest request) {
@@ -1721,7 +1721,7 @@ public class RawIdentityClient {
                                         }
 
                                         /**
-                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. Requires the <code>users:r</code> scope.
+                                         * Returns the audit trail of changes to a user, most recent first, including after the user has been deleted. Identity history is always recorded. Post-delete, this is readable by an account-level (root) API key only — a context-confined credential 404s after the delete, the same response it would get for a nonexistent id. Sensitive field values are redacted when an entry is written; an entry stored without that redaction (if the schema declared the field sensitive after the entry was written) has them masked when served, unless your credential may reveal them. A credential that may update users and has no reveal scope is not shown entries that changed only sensitive values. Returns a page in the <code>{data, nextCursor}</code> envelope. A page can hold fewer entries than usual, or none, while <code>nextCursor</code> is set. Keep paging until <code>nextCursor</code> is null. Requires the <code>users:r</code> scope.
                                          */
                                         public VectrosApiHttpResponse<ModelDataVersionPage> getUserVersions(
                                             String id, GetUserVersionsRequest request,

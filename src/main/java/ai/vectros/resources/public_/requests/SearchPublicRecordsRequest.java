@@ -142,7 +142,7 @@ public final class SearchPublicRecordsRequest {
   }
 
   /**
-   * @return How many results to skip, 0 to 200 (default 0).
+   * @return How many results to skip, 0 to 200 (default 0). For the next page, add the number of results you received to this value.
    */
   @JsonProperty("offset")
   public Optional<Integer> getOffset() {
@@ -246,7 +246,7 @@ public final class SearchPublicRecordsRequest {
   }
 
   /**
-   * @return The search radius in whole metres, 1 to 200000. Send with <code>near.lat</code> and <code>near.lon</code>.
+   * @return The search radius in whole meters, 1 to 200000. Send with <code>near.lat</code> and <code>near.lon</code>.
    */
   @JsonProperty("near.radius")
   public Optional<Integer> getNearRadius() {
@@ -344,7 +344,7 @@ public final class SearchPublicRecordsRequest {
     _FinalStage mode(String mode);
 
     /**
-     * <p>How many results to skip, 0 to 200 (default 0).</p>
+     * <p>How many results to skip, 0 to 200 (default 0). For the next page, add the number of results you received to this value.</p>
      */
     _FinalStage offset(Optional<Integer> offset);
 
@@ -435,7 +435,7 @@ public final class SearchPublicRecordsRequest {
     _FinalStage nearLon(String nearLon);
 
     /**
-     * <p>The search radius in whole metres, 1 to 200000. Send with <code>near.lat</code> and <code>near.lon</code>.</p>
+     * <p>The search radius in whole meters, 1 to 200000. Send with <code>near.lat</code> and <code>near.lon</code>.</p>
      */
     _FinalStage nearRadius(Optional<Integer> nearRadius);
 
@@ -632,7 +632,7 @@ public final class SearchPublicRecordsRequest {
     }
 
     /**
-     * <p>The search radius in whole metres, 1 to 200000. Send with <code>near.lat</code> and <code>near.lon</code>.</p>
+     * <p>The search radius in whole meters, 1 to 200000. Send with <code>near.lat</code> and <code>near.lon</code>.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -642,7 +642,7 @@ public final class SearchPublicRecordsRequest {
     }
 
     /**
-     * <p>The search radius in whole metres, 1 to 200000. Send with <code>near.lat</code> and <code>near.lon</code>.</p>
+     * <p>The search radius in whole meters, 1 to 200000. Send with <code>near.lat</code> and <code>near.lon</code>.</p>
      */
     @java.lang.Override
     @JsonSetter(
@@ -931,7 +931,7 @@ public final class SearchPublicRecordsRequest {
     }
 
     /**
-     * <p>How many results to skip, 0 to 200 (default 0).</p>
+     * <p>How many results to skip, 0 to 200 (default 0). For the next page, add the number of results you received to this value.</p>
      * @return Reference to {@code this} so that method calls can be chained together.
      */
     @java.lang.Override
@@ -941,7 +941,7 @@ public final class SearchPublicRecordsRequest {
     }
 
     /**
-     * <p>How many results to skip, 0 to 200 (default 0).</p>
+     * <p>How many results to skip, 0 to 200 (default 0). For the next page, add the number of results you received to this value.</p>
      */
     @java.lang.Override
     @JsonSetter(

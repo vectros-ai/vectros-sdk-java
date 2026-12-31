@@ -15,14 +15,14 @@ Maven:
 <dependency>
     <groupId>ai.vectros</groupId>
     <artifactId>vectros-sdk</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation("ai.vectros:vectros-sdk:1.0.0")
+implementation("ai.vectros:vectros-sdk:1.1.0")
 ```
 
 Requires Java 11+.
@@ -100,10 +100,12 @@ scoped token on your backend and pass it via `.token(...)`. See the
   transaction. Each push creates a new immutable version; a stored version
   cannot be edited (the update call is always refused).
 - **Triggers** — `client.triggers()` — declare, list, retrieve, update, and
-  delete async trigger rules ("when a schema record fires this event, invoke
-  this script version under this grant"), and list the trigger executions that
-  failed. The rule fires: a matching record write runs the script asynchronously
-  under the rule's own grant.
+  delete async trigger rules ("when a schema record fires this event, or on this
+  schedule, invoke this script version under this grant"), and list the trigger executions that
+  failed. The rule fires: a matching record write, or the schedule, runs the script
+  asynchronously under the rule's own grant.
+- **Migrations** — `client.migrations()` — run a stored script over the records a type
+  already has, in batches, with dry run, stop and resume.
 - **Stored agents & runs** — `client.agents()` — store named, versioned agent definitions (a model, a system
   prompt, a tool whitelist, limits and a spending cap) and run them: start a run, stream what it
   does, read it back, or cancel it.

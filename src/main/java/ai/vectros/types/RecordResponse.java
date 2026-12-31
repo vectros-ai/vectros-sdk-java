@@ -184,7 +184,7 @@ public final class RecordResponse {
   }
 
   /**
-   * @return Size in bytes of the full externalized payload. Present only when <code>payloadExternalized</code> is true.
+   * @return Size in bytes of the whole stored payload, including fields that this response leaves out or redacts. Present only when <code>payloadExternalized</code> is true.
    */
   @JsonProperty("payloadBytes")
   public Optional<Long> getPayloadBytes() {
@@ -570,7 +570,7 @@ public final class RecordResponse {
     }
 
     /**
-     * <p>Size in bytes of the full externalized payload. Present only when <code>payloadExternalized</code> is true.</p>
+     * <p>Size in bytes of the whole stored payload, including fields that this response leaves out or redacts. Present only when <code>payloadExternalized</code> is true.</p>
      */
     @JsonSetter(
         value = "payloadBytes",
